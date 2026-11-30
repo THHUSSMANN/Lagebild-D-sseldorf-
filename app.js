@@ -3452,7 +3452,10 @@ const WD=["So","Mo","Di","Mi","Do","Fr","Sa"];
 const d0=d=>{const x=new Date(d);x.setHours(0,0,0,0);return x;};
 const dayLbl=d=>{const n=Math.round((d0(d)-d0(new Date()))/864e5);return n===0?"heute":n===1?"morgen":n===2?"übermorgen":WD[d.getDay()]+" "+d.getDate()+"."+(d.getMonth()+1)+".";};
 const tm=d=>d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
-const parse=txt=>{const out=[];String(txt||"").split(/\r?\n/).forEach(l=>{const p=l.split("|");if(p.length<3)return;let ds=p[1].trim();if(/^\d{4}-\d\d-\d\d$/.test(ds))ds+="T00:00:00";const d=new Date(ds);if(isNaN(d))return;
+const parse=txt=>{const out=[];String(txt||"").split(/\r?\n/).forEach(l=>{
+  /* tolerant: Datum darf auch ohne Trennstrich direkt vor dem Titel stehen */
+  const m=/^\s*([BbTt])\s*\|\s*(\d{4}-\d\d-\d\d(?:[T ]\d\d:\d\d(?::\d\d)?(?:Z|[+-]\d\d:?\d\d)?)?)\s*\|?\s*(.*)$/.exec(l);if(!m)return;
+  const r=m[3].split("|");const p=[m[1],m[2],r[0]||"",r[1]||"",r[2]||""];if(!p[2].trim())return;let ds=p[1].trim().replace(" ","T");if(/^\d{4}-\d\d-\d\d$/.test(ds))ds+="T00:00:00";const d=new Date(ds);if(isNaN(d))return;
   const allday=/^(ja|yes|true|1|wahr)$/i.test((p[4]||"").trim())||(d.getHours()===0&&d.getMinutes()===0&&/^b/i.test(p[0].trim()));
   out.push({k:/^b/i.test(p[0].trim())?"B":"T",d,t:p[2].trim(),o:(p[3]||"").trim(),a:allday});});return out;};
 const gebName=t=>t.replace(/^Geburtstag (von )?/i,"").replace(/[’']?s?\s+Geburtstag$/i,"").trim()||t;
