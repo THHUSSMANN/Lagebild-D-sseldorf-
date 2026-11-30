@@ -3442,6 +3442,49 @@ function sendLageMail(btn){const lbl=btn.querySelector(".qa-ml");
   const b=$("lm-save");if(b)b.addEventListener("click",()=>{const v=$("lm-to").value.trim();const bad=v&&v.split(/[,;\s]+/).filter(Boolean).some(x=>!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));const msg=$("lm-msg");
     if(bad){msg.textContent="Bitte gültige Mail-Adresse(n) eintragen.";msg.style.color="var(--bad)";return;}
     store("lagemail_to",v||null);msg.textContent=v?"Gespeichert ✓":"Gelöscht.";msg.style.color="";});}
+/* 30.11.: Termine & Geburtstage aus dem Apple-Kalender.
+   Der Kurzbefehl „Kalender Dashboard“ schickt Zeilen „T|ISO-Datum|Titel|Ort|ganztägig“ bzw. „B|ISO-Datum|Titel“
+   an einen geheimen ntfy-Kanal; das Dashboard holt die letzte Nachricht ab und merkt sie sich lokal. */
+{
+const TM_SC="shortcuts://run-shortcut?name=Kalender%20Dashboard";
+const tmTopic=()=>{let t=load("cal_topic");if(!t){t="lbk-"+[...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(16).padStart(2,"0")).join("");store("cal_topic",t);}return t;};
+const WD=["So","Mo","Di","Mi","Do","Fr","Sa"];
+const d0=d=>{const x=new Date(d);x.setHours(0,0,0,0);return x;};
+const dayLbl=d=>{const n=Math.round((d0(d)-d0(new Date()))/864e5);return n===0?"heute":n===1?"morgen":n===2?"übermorgen":WD[d.getDay()]+" "+d.getDate()+"."+(d.getMonth()+1)+".";};
+const tm=d=>d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
+const parse=txt=>{const out=[];String(txt||"").split(/\r?\n/).forEach(l=>{const p=l.split("|");if(p.length<3)return;let ds=p[1].trim();if(/^\d{4}-\d\d-\d\d$/.test(ds))ds+="T00:00:00";const d=new Date(ds);if(isNaN(d))return;
+  const allday=/^(ja|yes|true|1|wahr)$/i.test((p[4]||"").trim())||(d.getHours()===0&&d.getMinutes()===0&&/^b/i.test(p[0].trim()));
+  out.push({k:/^b/i.test(p[0].trim())?"B":"T",d,t:p[2].trim(),o:(p[3]||"").trim(),a:allday});});return out;};
+const gebName=t=>t.replace(/^Geburtstag (von )?/i,"").replace(/[’']?s?\s+Geburtstag$/i,"").trim()||t;
+function tmRender(){const c=load("cal_data");const url=$("tm-url");if(url)url.textContent="https://ntfy.sh/"+tmTopic();
+  if(!c){setKpi("k-termine","einrichten","Apple-Kalender","info");if($("tm-next"))$("tm-next").innerHTML='<div class="state">Noch keine Termine empfangen. Kurzbefehl „Kalender Dashboard“ einrichten (siehe unten) und einmal ausführen.</div>';if($("tm-geb"))$("tm-geb").innerHTML="";if($("tm-sub"))$("tm-sub").textContent="";return;}
+  const all=parse(c.txt),now=Date.now(),today=+d0(new Date());
+  const T=all.filter(e=>e.k==="T"&&(e.a?+d0(e.d)>=today:+e.d>=now-30*60e3)).sort((a,b)=>a.d-b.d).slice(0,2);
+  const B=all.filter(e=>e.k==="B"&&+d0(e.d)>=today&&+d0(e.d)<=today+8*864e5).sort((a,b)=>a.d-b.d);
+  const bt=B.find(e=>+d0(e.d)===today);
+  if(T.length){const e=T[0];setKpi("k-termine",dayLbl(e.d)+(e.a?"":" "+tm(e.d)),(bt?"🎂 "+gebName(bt.t)+" · ":"")+e.t,+d0(e.d)===today?"warn":"info");}
+  else setKpi("k-termine",bt?"🎂 heute":"frei",bt?gebName(bt.t):"keine Termine","info");
+  const row=(e,geb)=>'<div class="tm-row'+(+d0(e.d)===today?" today":"")+'">'+(geb?'<span class="tm-cake">🎂</span>':'')+'<div class="tm-when">'+esc(dayLbl(e.d))+'<small>'+(geb?(()=>{const n=Math.round((d0(e.d)-d0(new Date()))/864e5);return n<=2?esc(WD[e.d.getDay()]+", "+e.d.getDate()+"."+(e.d.getMonth()+1)+"."):"in "+n+" Tagen";})():e.a?"ganztägig":esc(tm(e.d))+" Uhr")+'</small></div><div class="tm-what">'+esc(geb?gebName(e.t):e.t)+(e.o?'<small>'+esc(e.o)+'</small>':'')+'</div></div>';
+  if($("tm-next"))$("tm-next").innerHTML=T.length?T.map(e=>row(e)).join(""):'<div class="state">Keine anstehenden Termine.</div>';
+  if($("tm-geb"))$("tm-geb").innerHTML=B.length?B.map(e=>row(e,1)).join(""):'<div class="state">Keine Geburtstage in den nächsten 8 Tagen.</div>';
+  if($("tm-sub"))$("tm-sub").textContent="Stand "+new Date(c.at).toLocaleString("de-DE",{weekday:"short",hour:"2-digit",minute:"2-digit"})+" Uhr";}
+let TMBUSY=0;
+async function tmFetch(){const t=load("cal_topic");if(!t||TMBUSY){tmRender();return;}TMBUSY=1;
+  try{const r=await fetch("https://ntfy.sh/"+encodeURIComponent(t)+"/json?poll=1&since=all",{cache:"no-store"});const tx=await r.text();let last=null;
+    tx.split("\n").forEach(l=>{try{const m=JSON.parse(l);if(m.event==="message"&&(!last||m.time>=last.time))last=m;}catch(e){}});
+    if(last){let msg=last.message||"";if(last.attachment&&last.attachment.url){try{msg=await(await fetch(last.attachment.url)).text();}catch(e){}}
+      const c=load("cal_data");if(msg&&(!c||last.time*1000>=c.at))store("cal_data",{at:last.time*1000,txt:msg});}}catch(e){}
+  TMBUSY=0;tmRender();}
+window.tmFetch=tmFetch;
+tmTopic();tmRender();tmFetch();
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){tmFetch();setTimeout(tmFetch,4000);}});
+setInterval(()=>{if(!document.hidden)tmFetch();},15*60e3);
+document.addEventListener("click",e=>{
+  if(e.target.closest("#tm-run")){e.preventDefault();location.href=scUrl(TM_SC);return;}
+  if(e.target.closest("#tm-copy")){const u="https://ntfy.sh/"+tmTopic(),b=$("tm-copy");(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>{b.textContent="Kopiert ✓";setTimeout(()=>b.textContent="Kopieren",1800);}).catch(()=>{});return;}
+  if(e.target.closest("#tm-topic-save")){const v=($("tm-topic-in").value||"").trim().replace(/^https?:\/\/ntfy\.sh\//,"");if(/^[\w-]{8,64}$/.test(v)){store("cal_topic",v);store("cal_data",null);$("tm-topic-in").value="";tmFetch();}return;}
+});
+}
 })();
 
 

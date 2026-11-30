@@ -591,6 +591,15 @@ details.cr>summary.route-h::-webkit-details-marker{display:none}
 .abd-t{font-weight:600;overflow-wrap:anywhere}
 .abd-s,.abd-f{grid-column:2/-1;font-size:13.5px;color:var(--muted);overflow-wrap:anywhere}
 .abd-b{font-size:14px;line-height:1.5;padding:0 0 10px;overflow-wrap:anywhere}
+#v-termine .tm-row{display:flex;gap:12px;align-items:center;padding:11px 2px;border-top:1px solid var(--line)}
+#v-termine .tm-row:first-child{border-top:0}
+#v-termine .tm-when{flex:0 0 86px;font:700 15px/1.25 var(--f-body)}#v-termine .tm-when small{display:block;font-weight:500;font-size:13px;color:var(--muted)}
+#v-termine .tm-what{flex:1;min-width:0;font-size:16px;line-height:1.3}#v-termine .tm-what small{display:block;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#v-termine .tm-row.today .tm-when{color:var(--accent,#0a84ff)}
+#v-termine .tm-cake{font-size:22px;flex:0 0 auto}
+#v-termine .tm-run{display:block;text-align:center;padding:13px 14px;border-radius:14px;background:linear-gradient(180deg,#0a84ff,#0060df);color:#fff;font-weight:700;font-size:16px;text-decoration:none}
+#v-termine .tm-url{display:flex;gap:8px;align-items:center}#v-termine .tm-url code{flex:1;min-width:0;overflow-wrap:anywhere;font-size:13px;padding:9px 10px;border-radius:10px;background:var(--panel-2)}
+#v-termine .tm-url button{flex:0 0 auto}
 .btn{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--fg);text-decoration:none;font-weight:600}
 .btn.sm{font-size:13px;padding:4px 10px;min-height:30px}
 .mk{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:8px}
@@ -1567,6 +1576,7 @@ body.radio-on.rc-light .qapp.qa-radio,body.radio-on.rc-light .qapp.qa-radio .mi{
     <div role="button" tabindex="0" class="kpi tile" data-view="rhein" id="k-rhein"><div class="lbl" id="k-rhein-lbl">Pegel</div><div class="val">–</div><div class="note">&nbsp;</div></div>
     <div role="button" tabindex="0" class="kpi tile" data-view="alltag" id="k-strom"><div class="lbl">Events Kultur</div><div class="val">–</div><div class="note">Kultur · Kalender · Ferien</div></div>
     <div role="button" tabindex="0" class="kpi tile" data-view="fussball" id="k-fb"><div class="lbl">Events Sport</div><div class="val">–</div><div class="note">Fortuna · DEG · BVB</div></div>
+    <div role="button" tabindex="0" class="kpi tile s-info" data-view="termine" id="k-termine"><div class="lbl">Termine</div><div class="val">–</div><div class="note">Apple-Kalender</div></div>
     <div role="button" tabindex="0" class="kpi tile s-info" data-view="oepnv" id="k-oepnv"><div class="lbl">ÖPNV</div><div class="val">Abfahrten</div><div class="note">Knopp-Platz · Arena · Taki</div></div>
     <div role="button" tabindex="0" class="kpi tile" data-view="urlaub" id="k-urlaub"><div class="lbl">Urlaub</div><div class="val">–</div><div class="note">Wagrain</div></div>
     <div role="button" tabindex="0" class="kpi tile" data-view="quellen" id="k-src"><div class="lbl">Schnittstellen</div><div class="val">–</div><div class="note">Status der Quellen</div></div>
@@ -1752,6 +1762,21 @@ body.radio-on.rc-light .qapp.qa-radio,body.radio-on.rc-light .qapp.qa-radio .mi{
   </div>
   <div id="fl-list"></div>
 </section>
+</div>
+<div class="view" id="v-termine" data-view="termine" hidden>
+<section><div class="sec-title"><h2>Termine</h2><span class="muted small" id="tm-sub"></span></div></section>
+<div class="grid">
+  <section class="card wide"><div class="card-head"><h2>Nächste Termine</h2><span class="src">Apple-Kalender</span></div><div id="tm-next"><div class="state">wird geladen …</div></div></section>
+  <section class="card wide"><div class="card-head"><h2>Geburtstage</h2><span class="src">nächste 8 Tage</span></div><div id="tm-geb"></div></section>
+  <section class="card wide"><a class="tm-run" id="tm-run" href="#termine">↻ Jetzt aus dem Kalender holen</a>
+    <p class="muted small" style="margin:8px 2px 0">Startet den Kurzbefehl „Kalender Dashboard“. Danach zurück ins Dashboard wechseln – die Termine erscheinen nach wenigen Sekunden.</p></section>
+  <section class="card wide"><div class="card-head"><h2>Einrichtung</h2><span class="src">nur auf diesem Gerät · wird mit „Übertragen“ mitgeschickt</span></div>
+    <p class="small" style="margin:0 0 8px">Dein geheimer Kanal – diese Adresse kommt in den Kurzbefehl (Aktion „Inhalte von URL abrufen“):</p>
+    <div class="tm-url"><code id="tm-url">–</code><button type="button" id="tm-copy">Kopieren</button></div>
+    <details style="margin-top:10px"><summary class="muted small">Kanal von einem anderen Gerät übernehmen</summary>
+      <div class="inline" style="margin-top:8px"><input id="tm-topic-in" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="lbk-…"><button type="button" id="tm-topic-save">Speichern</button></div></details>
+    <p class="muted small" style="margin:10px 2px 0">Die Termine laufen über eine verschlüsselte Verbindung via ntfy.sh, werden dort höchstens 12 Stunden zwischengespeichert und sind nur mit dieser zufälligen Adresse abrufbar.</p></section>
+</div>
 </div>
 <div class="view" id="v-einsaetze" data-view="einsaetze" hidden>
 <section class="card wide" id="einsaetze-card">
