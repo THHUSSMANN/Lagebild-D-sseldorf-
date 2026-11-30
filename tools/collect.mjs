@@ -101,12 +101,19 @@ async function ninaAll() {
 // ---------- Umweltbundesamt ----------
 let UBA_ST = null;
 async function ubaStations() {
+  // nur EINE Abfrage für alle Orte (früher parallel je Ort → gelegentlich HTTP 410), mit Wiederholung und v4 als Ersatz
   if (UBA_ST) return UBA_ST;
-  const d = await get("https://luftdaten.umweltbundesamt.de/api/air-data/v3/stations/json?lang=de", { ms: 40000 });
-  const ix = d.indices || []; const I = n => ix.indexOf(n);
-  const iId = Math.max(0, I("station id")), iCode = I("station code"), iName = I("station name"), iTo = I("station active to"), iLat = I("station latitude"), iLon = I("station longitude");
-  UBA_ST = Object.values(d.data || {}).filter(a => Array.isArray(a) && (iTo < 0 || !a[iTo]))
-    .map(a => ({ id: a[iId], code: a[iCode], name: a[iName], lat: parseFloat(a[iLat]), lon: parseFloat(a[iLon]) })).filter(s => isFinite(s.lat) && isFinite(s.lon));
+  UBA_ST = (async () => {
+    let d, err;
+    for (const u of ["https://luftdaten.umweltbundesamt.de/api/air-data/v3/stations/json?lang=de", "https://luftdaten.umweltbundesamt.de/api/air-data/v4/stations/json?lang=de", "https://luftdaten.umweltbundesamt.de/api/air-data/v3/stations/json?lang=de"]) {
+      try { d = await get(u, { ms: 40000 }); if (d && d.data) break; } catch (e) { err = e; await sleep(3000); } }
+    if (!d || !d.data) throw err || new Error("Stationsliste leer");
+    const ix = d.indices || []; const I = n => ix.indexOf(n);
+    const iId = Math.max(0, I("station id")), iCode = I("station code"), iName = I("station name"), iTo = I("station active to"), iLat = I("station latitude"), iLon = I("station longitude");
+    return Object.values(d.data || {}).filter(a => Array.isArray(a) && (iTo < 0 || !a[iTo]))
+      .map(a => ({ id: a[iId], code: a[iCode], name: a[iName], lat: parseFloat(a[iLat]), lon: parseFloat(a[iLon]) })).filter(s => isFinite(s.lat) && isFinite(s.lon));
+  })();
+  UBA_ST.catch(() => { UBA_ST = null; });
   return UBA_ST;
 }
 async function uba(p) {
@@ -219,8 +226,13 @@ async function stopId(name) {
 async function trips() {
   const out = [];
   let prev = null; try { prev = await get(LIVE + "trips.json", { ms: 15000 }); } catch {}
-  for (const [key, from, to, allModes, slow] of TRIPS) {
-    if (slow && prev) { const p = (prev.data || []).find(x => x.key === key); if (p && p.at && Date.now() - p.at < 30 * 60e3 && (p.journeys || []).length) { out.push(p); continue; } }
+  // 4 Verbindungen gleichzeitig abfragen (nacheinander dauerte das ~11 Minuten); Reihenfolge bleibt erhalten
+  const queue = TRIPS.map((t, i) => [i, ...t]);
+  await Promise.all(Array.from({ length: 4 }, async () => { while (queue.length) { const [idx, key, from, to, allModes, slow] = queue.shift(); await oneTrip(idx, key, from, to, allModes, slow); } }));
+  return out.filter(Boolean);
+  async function oneTrip(idx, key, from, to, allModes, slow) {
+    // Alpen/Winsen: 30 Minuten den letzten Stand nutzen (auch wenn er leer war)
+    if (slow && prev) { const p = (prev.data || []).find(x => x.key === key); if (p && p.at && !p.error && Date.now() - p.at < 30 * 60e3) { out[idx] = p; return; } }
     try {
       const a = await stopId(from), b = await stopId(to);
       // Nur Züge (Fern-, Regionalverkehr, S-Bahn): Busse, U-/Straßenbahn usw. ausgeschlossen.
@@ -250,11 +262,10 @@ async function trips() {
       journeys.push(...fern.filter(j => j.arr && j.dep && dur(j) > 0 && dur(j) <= Math.max(best + 30, 120)));
       const list = journeys.filter(j => j.dep && !seen.has(j.dep + "|" + j.legs.map(l => l.line).join(">")) && seen.add(j.dep + "|" + j.legs.map(l => l.line).join(">")))
         .filter(j => allModes || j.trainsOnly).sort((x, y) => new Date(x.dep) - new Date(y.dep));
-      out.push({ key, from, to, journeys: list, at: Date.now() });
+      out[idx] = { key, from, to, journeys: list, at: Date.now() };
       console.log("::notice::Verbindung " + key + " (" + a.name + " → " + b.name + "): " + list.length + " Zugverbindungen (" + list.filter(j => j.legs.some(l => /^(ICE|IC|EC|ECE)/i.test(l.line))).length + " mit Fernverkehr) – " + list.map(j => j.dep.slice(11, 16) + " " + j.legs.filter(l => !l.walk).map(l => l.line).join(">")).join(" | "));
-    } catch (e) { out.push({ key, from, to, error: String(e.message || e), journeys: [] }); console.log("::warning::Verbindung " + key + ": " + (e.message || e)); }
+    } catch (e) { out[idx] = { key, from, to, error: String(e.message || e), journeys: [] }; console.log("::warning::Verbindung " + key + ": " + (e.message || e)); }
   }
-  return out;
 }
 
 // ---------- DB-Fernverkehr direkt aus dem Bahn-Fahrplansystem (IRIS) ----------
@@ -410,6 +421,21 @@ if (process.env.MODUS === "oepnv") {
   console.log(JSON.stringify(results, null, 1));
   process.exit(0);
 }
+// ---------- Notbremse: nach 16 Minuten mit dem bisherigen Stand veröffentlichen ----------
+// GitHub bricht den Lauf nach 20 Minuten ab – dann würde gar nichts veröffentlicht. Fehlende Dateien kommen vom letzten Stand.
+setTimeout(async () => {
+  console.log("::warning::Zeitlimit erreicht – veröffentliche den bisherigen Stand");
+  try {
+    let names = []; try { names = Object.keys((await get(LIVE + "status.json", { ms: 15000 })).data || {}).filter(n => /\.json$/.test(n)); } catch {}
+    for (const extra of ["osm-poi.json", "push-state.json"]) if (!names.includes(extra)) names.push(extra);
+    const missing = []; for (const n of names) { try { await fs.access(path.join(OUT, n)); } catch { missing.push(n); } }
+    await Promise.all(Array.from({ length: 8 }, async () => { while (missing.length) { const n = missing.shift();
+      try { const d = await get(LIVE + n, { ms: 15000 }); d.stale = true; await fs.writeFile(path.join(OUT, n), JSON.stringify(d)); results[n] = results[n] || "Zeitlimit – letzter Stand"; } catch {} } }));
+    try { await fs.access(path.join(OUT, "ev", "index.json")); } catch { console.log("::notice::" + await evCopy()); }
+    await write("status.json", results);
+  } catch (e) { console.log("::warning::Notbremse: " + (e.message || e)); }
+  process.exit(0);
+}, 16 * 60e3).unref();
 const tasks = [];
 for (const [k, p] of Object.entries(PLACES)) {
   tasks.push(job("blaulicht-" + k + ".json", () => blaulicht(k, p)));
@@ -645,11 +671,11 @@ await job("medien.json", async () => {
 // Der Browser fragt OpenStreetMap sonst selbst ab – das ist abends oft überlastet. Hier vorab gesammelt.
 // Ladesäulenregister der Bundesnetzagentur (amtlich, vollständiger als OpenStreetMap)
 const EVT = {}; // Ladesäulen ganz Deutschland, Kachel "lat2_lon2" (0,5°)
-async function bnetza(RC) {
+async function bnetza(RC, maxMs = 240000) {
   const page = await get("https://www.bundesnetzagentur.de/ladeinfrastruktur", { type: "text" });
   let m = page.match(/href="([^"]*Ladesaeulenregister[^"]*\.csv[^"]*)"/i); if (!m) throw new Error("CSV-Link nicht gefunden");
   let url = decode(m[1]); if (!/^https?:/.test(url)) url = new URL(url, "https://www.bundesnetzagentur.de/").href;
-  const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(120000) }); if (!r.ok) throw new Error("CSV HTTP " + r.status);
+  const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(Math.max(30000, Math.min(120000, maxMs))) }); if (!r.ok) throw new Error("CSV HTTP " + r.status);
   const buf = new Uint8Array(await r.arrayBuffer()); let txt = new TextDecoder("utf-8").decode(buf);
   if ((txt.match(/�/g) || []).length > 20) txt = new TextDecoder("windows-1252").decode(buf);
   const lines = txt.split(/\r?\n/); const hi = lines.findIndex(l => /Breitengrad/i.test(l)); if (hi < 0) throw new Error("Kopfzeile fehlt");
@@ -691,7 +717,9 @@ async function osmPoi() {
   try { const prev = await get(LIVE + "osm-poi.json", { ms: 20000 });
     if (prev && prev.data && prev.data.c && (prev.stale ? Date.now() - new Date(prev.staleAt || 0) < 6 * 3600e3 : Date.now() - new Date(prev.generated) < 20 * 3600e3) && Object.keys(PLACES).every(k => prev.data.places && prev.data.places[k])) { await fs.writeFile(path.join(OUT, "osm-poi.json"), JSON.stringify(prev)); let ev = await evCopy(); if (!/^ev \d+\/\d+/.test(ev) || /^ev 0\//.test(ev)) { try { await bnetza(15); await evWrite(); ev = "ev neu: " + Object.keys(EVT).length + " Kacheln"; } catch (e) { ev = "ev Fehler: " + (e.message || e); } } return "ok (vom " + prev.generated.slice(0, 16) + ", " + ev + ")"; } } catch {}
   const SERVERS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter"];
-  const op = async q => { let err; for (const u of SERVERS) { try { const r = await fetch(u, { method: "POST", headers: { ...UA, "Content-Type": "application/x-www-form-urlencoded" }, body: "data=" + encodeURIComponent(q), signal: AbortSignal.timeout(75000) });
+  // Zeitbudget: höchstens 5 Minuten für die Neuabfrage, sonst bleibt der letzte Stand (sonst bricht der ganze Lauf nach 20 min ab)
+  const DEADLINE = Date.now() + 5 * 60e3; const left = () => DEADLINE - Date.now();
+  const op = async q => { let err; for (const u of SERVERS) { if (left() < 10000) throw err || new Error("Zeitbudget aufgebraucht"); try { const r = await fetch(u, { method: "POST", headers: { ...UA, "Content-Type": "application/x-www-form-urlencoded" }, body: "data=" + encodeURIComponent(q), signal: AbortSignal.timeout(Math.min(75000, left())) });
     if (!r.ok) throw new Error("HTTP " + r.status); const d = JSON.parse(await r.text()); if (!Array.isArray(d.elements)) throw new Error("Format"); return d.elements; } catch (e) { err = e; await sleep(2000); } } throw err; };
   const keepC = k => /^(name|operator|network|brand|addr:(street|housenumber|city)|capacity|fee|opening_hours|amenity)$/.test(k) || /^socket:/.test(k) || /(^|:)output$/.test(k);
   const slim = (els, keep) => els.map(e => { const lat = e.lat ?? (e.center && e.center.lat), lon = e.lon ?? (e.center && e.center.lon); if (!isFinite(lat)) return null;
@@ -702,14 +730,17 @@ async function osmPoi() {
     for (const e of slim(c, keepC)) { const id = e.lat + "," + e.lon; if (!seenC.has(id)) { seenC.add(id); out.c.push(e); } }
     out.places[k] = { lat: p.lat, lon: p.lon, rc: RC };
   }
-  try { out.b = await bnetza(RC); } catch (e) { out.b = []; out.bErr = String(e.message || e); }
+  try { if (left() < 60000) throw new Error("Zeitbudget aufgebraucht"); out.b = await bnetza(RC, left()); } catch (e) { out.b = []; out.bErr = String(e.message || e); }
   await write("osm-poi.json", out);
-  await evWrite();
+  if (Object.keys(EVT).length) await evWrite(); else await evCopy();
   return "ok (" + out.c.length + " Ladestationen OSM, " + out.b.length + " Ladeeinrichtungen BNetzA" + (out.bErr ? " – BNetzA: " + out.bErr : "") + ")";
 }
 /* 30.11.: Zeitgrenze – die tägliche OSM/BNetzA-Abfrage ließ den ganzen Lauf über 20 Min. laufen; dann Vortagesstand nehmen */
 try { results["osm-poi.json"] = await Promise.race([osmPoi(), new Promise((_, rej) => setTimeout(() => rej(new Error("Zeitlimit 7 Min. – Vortagesstand")), 7 * 60e3))]); } catch (e) { results["osm-poi.json"] = "Fehler: " + (e.message || e);
-  try { const prev = await get(LIVE + "osm-poi.json", { ms: 15000 }); if (!(prev.stale && Date.now() - new Date(prev.staleAt || 0) < 6 * 3600e3)) prev.staleAt = new Date().toISOString(); prev.stale = true; await fs.writeFile(path.join(OUT, "osm-poi.json"), JSON.stringify(prev)); } catch {} }
+  try { const prev = await get(LIVE + "osm-poi.json", { ms: 15000 }); if (!(prev.stale && Date.now() - new Date(prev.staleAt || 0) < 6 * 3600e3)) prev.staleAt = new Date().toISOString(); prev.stale = true; await fs.writeFile(path.join(OUT, "osm-poi.json"), JSON.stringify(prev)); } catch {}
+  try { if (!Object.keys(EVT).length) { let ev = await evCopy();
+      if (!/^ev \d+\/\d+/.test(ev) || /^ev 0\//.test(ev)) { try { await bnetza(15, 150000); await evWrite(); ev = "ev neu: " + Object.keys(EVT).length + " Kacheln"; } catch (e) { ev += ", BNetzA: " + (e.message || e); } }
+      results["osm-poi.json"] += " – " + ev; } } catch {} }
 console.log("::notice::OSM-Daten: " + results["osm-poi.json"]);
 // ---------- Push-Benachrichtigung (ntfy) bei neuen Warnungen in den Lieblingsstädten ----------
 async function pushAlarms() {
