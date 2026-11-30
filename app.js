@@ -3454,7 +3454,12 @@ const dayLbl=d=>{const n=Math.round((d0(d)-d0(new Date()))/864e5);return n===0?"
 const tm=d=>d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
 const parse=txt=>{const out=[];String(txt||"").split(/\r?\n/).forEach(l=>{
   /* tolerant: Datum darf auch ohne Trennstrich direkt vor dem Titel stehen */
-  const m=/^\s*([BbTt])\s*\|\s*(\d{4}-\d\d-\d\d(?:[T ]\d\d:\d\d(?::\d\d)?(?:Z|[+-]\d\d:?\d\d)?)?)\s*\|?\s*(.*)$/.exec(l);if(!m)return;
+  let m=/^\s*([BbTt])\s*\|\s*(\d{4}-\d\d-\d\d(?:[T ]\d\d:\d\d(?::\d\d)?(?:Z|[+-]\d\d:?\d\d)?)?)\s*\|?\s*(.*)$/.exec(l);
+  if(!m){/* deutsches Datumsformat aus Kurzbefehlen, z. B. „05.12.26, 09:00“ oder „5. Dezember 2026 um 09:00“ */
+    const MO={jan:1,feb:2,"mär":3,mar:3,apr:4,mai:5,jun:6,jul:7,aug:8,sep:9,okt:10,oct:10,nov:11,dez:12,dec:12};
+    const g=/^\s*([BbTt])\s*\|\s*(\d{1,2})\.\s*(\d{1,2}\.|[A-Za-zäÄ]+\.?)\s*(\d{2,4})?(?:,?\s*(?:um\s*)?(\d{1,2}):(\d\d))?(?:\s*Uhr)?\s*\|?\s*(.*)$/.exec(l);if(!g)return;
+    const mo=/^\d/.test(g[3])?parseInt(g[3]):MO[g[3].toLowerCase().slice(0,3)];if(!mo)return;let y=g[4]?+g[4]:new Date().getFullYear();if(y<100)y+=2000;
+    const pd=n=>String(n).padStart(2,"0");m=[0,g[1],y+"-"+pd(mo)+"-"+pd(+g[2])+(g[5]?"T"+pd(+g[5])+":"+g[6]+":00":""),g[7]];}
   const r=m[3].split("|");const p=[m[1],m[2],r[0]||"",r[1]||"",r[2]||""];if(!p[2].trim())return;let ds=p[1].trim().replace(" ","T");if(/^\d{4}-\d\d-\d\d$/.test(ds))ds+="T00:00:00";const d=new Date(ds);if(isNaN(d))return;
   const allday=/^(ja|yes|true|1|wahr)$/i.test((p[4]||"").trim())||(d.getHours()===0&&d.getMinutes()===0&&/^b/i.test(p[0].trim()));
   out.push({k:/^b/i.test(p[0].trim())?"B":"T",d,t:p[2].trim(),o:(p[3]||"").trim(),a:allday});});return out;};
