@@ -3378,7 +3378,7 @@ const parse=txt=>{const out=[];String(txt||"").split(/\r?\n/).forEach(l=>{
 const gebAge=t=>{const m=/(\d+)\.\s*Geburtstag/i.exec(t);return m?+m[1]:0;};
 const gebName=t=>t.replace(/\s*\((\d+\.\s*)?Geburtstag\)\s*$/i,"").replace(/^Geburtstag (von )?/i,"").replace(/[’']?s?\s+(\d+\.\s*)?Geburtstag$/i,"").trim()||t;
 function tmRender(){const c=load("cal_data");const url=$("tm-url");if(url)url.textContent="https://ntfy.sh/"+tmTopic();
-  if(!c){setKpi("k-termine","einrichten","Apple-Kalender","info");if($("tm-next"))$("tm-next").innerHTML='<div class="state">Noch keine Termine empfangen. Kurzbefehl „Kalender Dashboard“ einrichten (siehe unten) und einmal ausführen.</div>';if($("tm-geb"))$("tm-geb").innerHTML="";if($("tm-sub"))$("tm-sub").textContent="";return;}
+  if(!c){setKpi("k-termine","einrichten","Apple-Kalender","info");if($("tm-next"))$("tm-next").innerHTML='<div class="state">Noch keine Termine empfangen. Kurzbefehl „Kalender Dashboard“ einrichten (Einstellungen → Termine) und einmal ausführen.</div>';if($("tm-geb"))$("tm-geb").innerHTML="";if($("tm-sub"))$("tm-sub").textContent="";return;}
   const all=parse(c.txt),now=Date.now(),today=+d0(new Date());
   const T=all.filter(e=>e.k==="T"&&(e.a?+d0(e.d)>=today:+e.d>=now-30*60e3)).sort((a,b)=>a.d-b.d).slice(0,10);
   const B=all.filter(e=>e.k==="B"&&+d0(e.d)>=today&&+d0(e.d)<=today+8*864e5).sort((a,b)=>a.d-b.d);
