@@ -2927,9 +2927,19 @@ function applyTileOrder(){
   if(!load("ord_bahn2")){order=order.filter(v=>v!=="bahn");const i=order.indexOf("staus");order.splice(i<0?order.length:i+1,0,"bahn");store("ord_bahn2",1);if(load("tile_order"))store("tile_order",order);}
   /* einmalig: gewünschte Reihenfolge wiederherstellen – Reise & Verkehr, Wetter, darunter Feuerwehreinsätze */
   if(!load("ord_fix_1116")){const top=["staus","wetter","einsaetze"];order=[...top,...order.filter(v=>!top.includes(v))];store("tile_order",order);store("ord_fix_1116",1);}
+  /* einmalig 30.11.: durch den alten Fehler nach vorn gerutschte Kacheln zurücksetzen */
+  if(!load("ord_fix_1130")){const mv=(v,after)=>{if(!order.includes(v))return;order=order.filter(x=>x!==v);const j=order.indexOf(after);order.splice(j<0?order.length:j+1,0,v);};
+    order=order.filter(x=>x!=="warnungen");order.unshift("warnungen");mv("bahn","staus");mv("einsaetze","wetter");
+    order=[...order.filter(x=>x!=="quellen"&&x!=="einstellungen"),"quellen","einstellungen"];store("tile_order",order);store("ord_fix_1130",1);}
   TILE_DEFAULT.forEach((v,i)=>{if(!order.includes(v)){const prev=TILE_DEFAULT[i-1];const j=order.indexOf(prev);order.splice(j<0?order.length:j+1,0,v);}});
   [...order,...TILE_DEFAULT.filter(v=>!order.includes(v))].forEach(v=>{const t=box.querySelector('.tile[data-view="'+v+'"]');if(t)box.appendChild(t);});
 }
+/* 30.11.: Kopf-Reihenfolge übernehmen, ohne ausgeblendete Kacheln (z. B. Feuerwehreinsätze außerhalb Datteln) nach vorne zu schieben –
+   nur die Plätze der im Kopf sichtbaren Knöpfe werden neu belegt, alle anderen Kacheln bleiben, wo sie sind */
+function headToTiles(){const tiles=$("tiles"),hn=$("headnav");if(!tiles||!hn)return;
+  const hv=[...hn.querySelectorAll("[data-v]")].map(x=>x.dataset.v),set=new Set(hv);let k=0;
+  const seq=[...tiles.querySelectorAll(".tile")].map(t=>set.has(t.dataset.view)?hv[k++]:t.dataset.view);
+  seq.forEach(v=>{const t=tiles.querySelector('.tile[data-view="'+v+'"]');if(t)tiles.appendChild(t);});saveTileOrder();}
 function saveTileOrder(){store("tile_order",[...document.querySelectorAll("#tiles .tile")].map(t=>t.dataset.view));buildViewbar();}
 function buildViewbar(){
   const cur=location.hash.slice(1).split("/")[0];
@@ -3051,12 +3061,11 @@ $("arrange-tool").addEventListener("click",()=>{HEDIT=!HEDIT;document.body.class
   document.querySelectorAll("#headnav a[href],#toolgrid a[href]").forEach(x=>{if(HEDIT){x.dataset.href=x.getAttribute("href");x.removeAttribute("href");}});
   if(!HEDIT)document.querySelectorAll("#headnav [data-href],#toolgrid [data-href]").forEach(x=>{x.setAttribute("href",x.dataset.href);delete x.dataset.href;});
   if(HEDIT&&!HSORT){HSORT=reorder($("headnav"),"[data-v]");reorder($("toolgrid"),"[data-tool]:not([data-tool='arrange'])");}
-  if(!HEDIT){const tiles=$("tiles");[...$("headnav").querySelectorAll("[data-v]")].forEach(x=>{const t=tiles.querySelector('.tile[data-view="'+x.dataset.v+'"]');if(t)tiles.appendChild(t);});
-    saveTileOrder();store("tool_order",[...$("toolgrid").children].map(x=>x.dataset.tool));}});
+  if(!HEDIT){headToTiles();store("tool_order",[...$("toolgrid").children].map(x=>x.dataset.tool));}});
 document.addEventListener("click",e=>{if(!HEDIT)return;const t=e.target.closest("#headnav a,#toolgrid [data-tool]");if(t&&!(t.dataset&&t.dataset.tool==="arrange")){e.preventDefault();e.stopImmediatePropagation();}},true);
 /* Immer sortierbar: Knopf gedrückt halten und ziehen – kein „Anordnen“-Modus mehr nötig */
 {const hn=$("headnav"),tg=$("toolgrid");
-  const saveHead=()=>{const tiles=$("tiles");[...hn.querySelectorAll("[data-v]")].forEach(x=>{const t=tiles.querySelector('.tile[data-view="'+x.dataset.v+'"]');if(t)tiles.appendChild(t);});saveTileOrder();};
+  const saveHead=headToTiles;
   const saveTools=()=>store("tool_order",[...tg.children].map(x=>x.dataset.tool));
   [hn,tg].forEach(b=>{b.addEventListener("dragstart",e=>e.preventDefault());b.addEventListener("contextmenu",e=>e.preventDefault());});
   /* 16.11.: Verschieben nur noch im Modus „Anordnen“ (Tools) – sonst rutschten Kacheln beim Scrollen versehentlich weg */
