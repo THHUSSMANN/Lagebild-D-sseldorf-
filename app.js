@@ -3380,13 +3380,13 @@ const gebName=t=>t.replace(/\s*\((\d+\.\s*)?Geburtstag\)\s*$/i,"").replace(/^Geb
 function tmRender(){const c=load("cal_data");const url=$("tm-url");if(url)url.textContent="https://ntfy.sh/"+tmTopic();
   if(!c){setKpi("k-termine","einrichten","Apple-Kalender","info");if($("tm-next"))$("tm-next").innerHTML='<div class="state">Noch keine Termine empfangen. Kurzbefehl „Kalender Dashboard“ einrichten (siehe unten) und einmal ausführen.</div>';if($("tm-geb"))$("tm-geb").innerHTML="";if($("tm-sub"))$("tm-sub").textContent="";return;}
   const all=parse(c.txt),now=Date.now(),today=+d0(new Date());
-  const T=all.filter(e=>e.k==="T"&&(e.a?+d0(e.d)>=today:+e.d>=now-30*60e3)).filter(e=>+d0(e.d)<=today+10*864e5).sort((a,b)=>a.d-b.d).slice(0,40);
+  const T=all.filter(e=>e.k==="T"&&(e.a?+d0(e.d)>=today:+e.d>=now-30*60e3)).sort((a,b)=>a.d-b.d).slice(0,10);
   const B=all.filter(e=>e.k==="B"&&+d0(e.d)>=today&&+d0(e.d)<=today+8*864e5).sort((a,b)=>a.d-b.d);
   const bt=B.find(e=>+d0(e.d)===today);
   if(T.length){const e=T[0];setKpi("k-termine",dayLbl(e.d)+(e.a?"":" "+tm(e.d)),(bt?"🎂 "+gebName(bt.t)+" · ":"")+e.t,+d0(e.d)===today?"warn":"info");}
   else setKpi("k-termine",bt?"🎂 heute":"frei",bt?gebName(bt.t):"keine Termine","info");
   const row=(e,geb)=>'<div class="tm-row'+(+d0(e.d)===today?" today":"")+'">'+(geb?'<span class="tm-cake">🎂</span>':'')+'<div class="tm-when">'+esc(dayLbl(e.d))+'<small>'+(geb?(()=>{const n=Math.round((d0(e.d)-d0(new Date()))/864e5);return n<=2?esc(WD[e.d.getDay()]+", "+e.d.getDate()+"."+(e.d.getMonth()+1)+"."):"in "+n+" Tagen";})():e.a?"ganztägig":esc(tm(e.d))+" Uhr")+'</small></div><div class="tm-what">'+esc(geb?gebName(e.t):e.t)+(geb&&gebAge(e.t)?'<small>wird '+gebAge(e.t)+'</small>':e.o?'<small>'+esc(e.o)+'</small>':'')+'</div></div>';
-  if($("tm-next"))$("tm-next").innerHTML=T.length?T.map(e=>row(e)).join(""):'<div class="state">Keine Termine in den nächsten 10 Tagen.</div>';
+  if($("tm-next"))$("tm-next").innerHTML=T.length?T.map(e=>row(e)).join(""):'<div class="state">Keine anstehenden Termine.</div>';
   if($("tm-geb"))$("tm-geb").innerHTML=B.length?B.map(e=>row(e,1)).join(""):'<div class="state">Keine Geburtstage in den nächsten 8 Tagen.</div>';
   if($("tm-sub"))$("tm-sub").textContent="Stand "+new Date(c.at).toLocaleString("de-DE",{weekday:"short",hour:"2-digit",minute:"2-digit"})+" Uhr";}
 let TMBUSY=0;
