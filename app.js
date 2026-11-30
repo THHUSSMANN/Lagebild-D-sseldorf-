@@ -3369,10 +3369,14 @@ const parse=txt=>{const out=[];String(txt||"").split(/\r?\n/).forEach(l=>{
     const g=/^\s*([BbTt])\s*\|\s*(\d{1,2})\.\s*(\d{1,2}\.|[A-Za-zäÄ]+\.?)\s*(\d{2,4})?(?:,?\s*(?:um\s*)?(\d{1,2}):(\d\d))?(?:\s*Uhr)?\s*\|?\s*(.*)$/.exec(l);if(!g)return;
     const mo=/^\d/.test(g[3])?parseInt(g[3]):MO[g[3].toLowerCase().slice(0,3)];if(!mo)return;let y=g[4]?+g[4]:new Date().getFullYear();if(y<100)y+=2000;
     const pd=n=>String(n).padStart(2,"0");m=[0,g[1],y+"-"+pd(mo)+"-"+pd(+g[2])+(g[5]?"T"+pd(+g[5])+":"+g[6]+":00":""),g[7]];}
-  const r=m[3].split("|");const p=[m[1],m[2],r[0]||"",r[1]||"",r[2]||""];if(!p[2].trim())return;let ds=p[1].trim().replace(" ","T");if(/^\d{4}-\d\d-\d\d$/.test(ds))ds+="T00:00:00";const d=new Date(ds);if(isNaN(d))return;
+  const r=m[3].split("|").map(x=>x.trim());
+  /* Striche im Titel (z. B. „Spiel | DFB-Pokal | Achtelfinale“) gehören zum Titel; Ort/ganztägig nur im alten Format mit ja/nein am Ende */
+  const old5=r.length>=3&&/^(ja|nein|yes|no|true|false|wahr|falsch|1|0)$/i.test(r[r.length-1]);
+  const p=old5?[m[1],m[2],r.slice(0,-2).join(" · "),r[r.length-2],r[r.length-1]]:[m[1],m[2],r.filter(Boolean).join(" · "),"",""];if(!p[2].trim())return;let ds=p[1].trim().replace(" ","T");if(/^\d{4}-\d\d-\d\d$/.test(ds))ds+="T00:00:00";const d=new Date(ds);if(isNaN(d))return;
   const allday=/^(ja|yes|true|1|wahr)$/i.test((p[4]||"").trim())||(d.getHours()===0&&d.getMinutes()===0&&/^b/i.test(p[0].trim()));
   out.push({k:/^b/i.test(p[0].trim())?"B":"T",d,t:p[2].trim(),o:(p[3]||"").trim(),a:allday});});return out;};
-const gebName=t=>t.replace(/^Geburtstag (von )?/i,"").replace(/[’']?s?\s+Geburtstag$/i,"").trim()||t;
+const gebAge=t=>{const m=/(\d+)\.\s*Geburtstag/i.exec(t);return m?+m[1]:0;};
+const gebName=t=>t.replace(/\s*\((\d+\.\s*)?Geburtstag\)\s*$/i,"").replace(/^Geburtstag (von )?/i,"").replace(/[’']?s?\s+(\d+\.\s*)?Geburtstag$/i,"").trim()||t;
 function tmRender(){const c=load("cal_data");const url=$("tm-url");if(url)url.textContent="https://ntfy.sh/"+tmTopic();
   if(!c){setKpi("k-termine","einrichten","Apple-Kalender","info");if($("tm-next"))$("tm-next").innerHTML='<div class="state">Noch keine Termine empfangen. Kurzbefehl „Kalender Dashboard“ einrichten (siehe unten) und einmal ausführen.</div>';if($("tm-geb"))$("tm-geb").innerHTML="";if($("tm-sub"))$("tm-sub").textContent="";return;}
   const all=parse(c.txt),now=Date.now(),today=+d0(new Date());
@@ -3381,7 +3385,7 @@ function tmRender(){const c=load("cal_data");const url=$("tm-url");if(url)url.te
   const bt=B.find(e=>+d0(e.d)===today);
   if(T.length){const e=T[0];setKpi("k-termine",dayLbl(e.d)+(e.a?"":" "+tm(e.d)),(bt?"🎂 "+gebName(bt.t)+" · ":"")+e.t,+d0(e.d)===today?"warn":"info");}
   else setKpi("k-termine",bt?"🎂 heute":"frei",bt?gebName(bt.t):"keine Termine","info");
-  const row=(e,geb)=>'<div class="tm-row'+(+d0(e.d)===today?" today":"")+'">'+(geb?'<span class="tm-cake">🎂</span>':'')+'<div class="tm-when">'+esc(dayLbl(e.d))+'<small>'+(geb?(()=>{const n=Math.round((d0(e.d)-d0(new Date()))/864e5);return n<=2?esc(WD[e.d.getDay()]+", "+e.d.getDate()+"."+(e.d.getMonth()+1)+"."):"in "+n+" Tagen";})():e.a?"ganztägig":esc(tm(e.d))+" Uhr")+'</small></div><div class="tm-what">'+esc(geb?gebName(e.t):e.t)+(e.o?'<small>'+esc(e.o)+'</small>':'')+'</div></div>';
+  const row=(e,geb)=>'<div class="tm-row'+(+d0(e.d)===today?" today":"")+'">'+(geb?'<span class="tm-cake">🎂</span>':'')+'<div class="tm-when">'+esc(dayLbl(e.d))+'<small>'+(geb?(()=>{const n=Math.round((d0(e.d)-d0(new Date()))/864e5);return n<=2?esc(WD[e.d.getDay()]+", "+e.d.getDate()+"."+(e.d.getMonth()+1)+"."):"in "+n+" Tagen";})():e.a?"ganztägig":esc(tm(e.d))+" Uhr")+'</small></div><div class="tm-what">'+esc(geb?gebName(e.t):e.t)+(geb&&gebAge(e.t)?'<small>wird '+gebAge(e.t)+'</small>':e.o?'<small>'+esc(e.o)+'</small>':'')+'</div></div>';
   if($("tm-next"))$("tm-next").innerHTML=T.length?T.map(e=>row(e)).join(""):'<div class="state">Keine anstehenden Termine.</div>';
   if($("tm-geb"))$("tm-geb").innerHTML=B.length?B.map(e=>row(e,1)).join(""):'<div class="state">Keine Geburtstage in den nächsten 8 Tagen.</div>';
   if($("tm-sub"))$("tm-sub").textContent="Stand "+new Date(c.at).toLocaleString("de-DE",{weekday:"short",hour:"2-digit",minute:"2-digit"})+" Uhr";}
