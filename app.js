@@ -49,11 +49,10 @@ const SRC={
   fuel:{name:"Spritpreise",prov:"Tankerkönig (MTS-K)",url:"https://creativecommons.tankerkoenig.de/",ep:"creativecommons.tankerkoenig.de/json/list.php"},
   efa:{name:"Rheinbahn & Bus vor Ort",prov:"Rheinbahn / Fahrplanauskunft",url:"https://www.rheinbahn.de/",ep:"Fahrplanauskunft (über Datensammler)"},
   bike:{name:"Leihräder",prov:"nextbike",url:"https://www.nextbike.de/",ep:"maps.nextbike.net/maps/nextbike-live.json"},
-  vt:{name:"Stadtverkehr & Parkhäuser live",prov:"Verkehrszentrale Düsseldorf",url:"https://vtmanager.duesseldorf.de/info/",ep:"vtmanager.duesseldorf.de/geoserverwfs"},
+  vt:{name:"Stadtverkehr live",prov:"Verkehrszentrale Düsseldorf",url:"https://vtmanager.duesseldorf.de/info/",ep:"vtmanager.duesseldorf.de/geoserverwfs"},
   trips:{name:"Deutsche Bahn Düsseldorf ⇄ Recklinghausen",prov:"Deutsche Bahn (IRIS) & Fahrplanauskunft",url:"https://www.bahn.de/",ep:"über Datensammler"},
   einsaetze:{name:"Feuerwehreinsätze Kreis Recklinghausen",prov:"Kreisleitstelle Recklinghausen",url:"https://www.kreis-re.de/inhalte/buergerservice/leben_und_wohnen/feuerwehr-_und_rettungsleitstelle/_einsaetze_der_feuerwehren/index.asp",ep:"kreis-re.de (über Datensammler)"},
   blaulicht:{name:"Polizei & Feuerwehr",prov:"Presseportal Blaulicht",url:"https://www.presseportal.de/blaulicht/",ep:"presseportal.de/rss (über Datensammler)"},
-  park:{name:"P+R, Behindertenparkplätze, AED, WC, Radstationen",prov:"Open Data Düsseldorf",url:"https://opendata.duesseldorf.de/",ep:"opendata.duesseldorf.de (über Datensammler)"},
   windy:{name:"Öffentliche Webcams",prov:"Windy Webcams API",url:"https://api.windy.com/webcams",ep:"api.windy.com/webcams/api/v3"},
   sammler:{name:"Datensammler (alle 10 Minuten)",prov:"GitHub Actions",url:"https://github.com/THHUSSMANN/Lagebild-D-sseldorf-/actions",ep:"data/*.json"},
   hol:{name:"Feiertage",prov:"Nager.Date",url:"https://date.nager.at/Api",ep:"date.nager.at/api/v3"},
@@ -204,7 +203,7 @@ const routesFor=k=>load("routes_"+k)??(ROUTES_DEFAULTS[k]||"");
 let ROUTES_TXT=routesFor(String(load("sel")||"dus-4").startsWith("dus-")?"dus":String(load("sel")).replace(/^p-/,""));
 function parseRoutes(t){return String(t||"").split(/[;\n]+/).map(x=>x.trim()).filter(Boolean).map(x=>{const m=x.match(/^A?\s*(\d{1,3})\s*(?:Richtung|Ri\.|→|->|>|nach)?\s*(.+)$/i);return m?{ab:"A"+m[1],dir:m[2].trim()}:null;}).filter(Boolean);}
 let ROUTES=parseRoutes(ROUTES_TXT);
-let WX=null,AQ=null,HOL=null,SCHOOL=null,PARK=load("park")||{},BIKE=null,OBS=null;
+let WX=null,AQ=null,HOL=null,SCHOOL=null,BIKE=null,OBS=null;
 const theme=load("theme")||"";if(theme)document.documentElement.setAttribute("data-theme",theme);
 
 function allPlaces(){return[...FAVS,...CUSTOM];}
@@ -803,11 +802,11 @@ function choose(v,scroll){
   const before=C.key;sel=v;store("sel",v);C=ctx();selEl.value=v;
   if(typeof RS!=="undefined"&&!RS.lock){RS.city=null;RS.at=0;}
   applyPlaceUi();
-  if(before===C.key&&C.isDus){renderWeather();renderAir();renderParking();renderBike();loadFuel();}
+  if(before===C.key&&C.isDus){renderWeather();renderAir();renderBike();loadFuel();}
   else{WX=null;AQ=null;OBS=null;BIKE=null;clearPlaceViews();refreshAll(true);}
   if(scroll)window.scrollTo({top:0,behavior:"smooth"});
   // Ort oben gewechselt, während Reise & Verkehr offen ist → Ansicht für den neuen Ort neu aufbauen
-  if(/^#(staus|parken|tanken|eladen)/.test(location.hash))setTimeout(()=>{try{route();}catch(e){}},60);
+  if(/^#(staus|tanken|eladen)/.test(location.hash))setTimeout(()=>{try{route();}catch(e){}},60);
 }
 function clearPlaceViews(){
   TILE_PARTS.traffic={};TILE_PARTS.mobil={};
@@ -1276,46 +1275,6 @@ function normalizePlaces(j){
     const note=pickKey(o,/zeit|hinweis|bemerkung|note/i)||"";
     return {name:String(name),addr:String(addr),ort:String(ort),anz,note:String(note),lat:parseFloat(String(lat).replace(",",".")),lon:parseFloat(String(lon).replace(",","."))};
   }).filter(p=>isFinite(p.lat)&&isFinite(p.lon));
-}
-async function loadParking(){
-  const parts=[["pr","odd-pr.json"],["bh","odd-bh.json"]];
-  let ok=0;
-  await Promise.all(parts.map(async([k,f])=>{try{PARK[k]=(await getData(f)).data;ok++;}catch(e){}}));
-  setStatus("park",ok>0,ok?(ok<parts.length?"teilweise":""):"Daten fehlen");
-  renderParking();
-}
-function PKREF(){return C.isDus?{lat:C.lat,lon:C.lon}:(HOMES.dus&&isFinite(HOMES.dus.lat)?HOMES.dus:{lat:51.2254,lon:6.7763});}
-function renderParking(){
-  const R=PKREF();
-  const near=(list,n,max)=>(list||[]).map(p=>({...p,km:distKm(R.lat,R.lon,p.lat,p.lon)})).filter(p=>!max||p.km<=max).sort((x,y)=>x.km-y.km).slice(0,n);
-  const route=p=>NAVTO(p.lat,p.lon,p.addr||p.vti_anschrift);
-  const box=(id,list,label,n,max)=>{
-    if(!list){$(id).innerHTML=stateBox(label+" nicht verfügbar.");return;}
-    const s=near(list,n||5,max);
-    if(!s.length){$(id).innerHTML=stateBox("Keine Einträge in der Nähe.");return;}
-    $(id).innerHTML='<div class="list">'+s.map(p=>'<div class="li"><span class="tag alt">'+fmt(p.km,1)+' km</span><div class="t">'+esc(p.name||p.addr||label)+'</div><div class="r"></div><div class="d">'+esc([p.name?p.addr:"",p.info].filter(Boolean).join(" · "))+route(p)+'</div></div>').join("")+'</div>';
-  };
-  box("park-pr",PARK.pr,"P+R-Anlagen",6);box("park-bh",PARK.bh,"Behindertenparkplätze",6);
-  renderGarages();
-}
-// Parkhäuser live (Verkehrszentrale)
-let GARAGES=null;
-async function loadGarages(){
-  try{const d=await getJSON(VT+"vtinfo:Parkhaeuser",20000);GARAGES=(d.features||[]).map(f=>({...f.properties,lon:f.geometry&&f.geometry.coordinates[0],lat:f.geometry&&f.geometry.coordinates[1]}));setStatus("vt",true);}
-  catch(e){GARAGES=null;setStatus("vt",false,errText(e));}
-  renderGarages();
-}
-function renderGarages(){
-  const R=PKREF();
-  if(!GARAGES){$("park-ph").innerHTML=stateBox("Parkhaus-Belegung nicht verfügbar.",link("https://vtmanager.duesseldorf.de/info/?parkquartier#main","Verkehrszentrale"));return;}
-  const s=GARAGES.map(p=>({...p,km:distKm(R.lat,R.lon,p.lat,p.lon)})).sort((a,b)=>a.km-b.km).slice(0,8);
-  {const g=s.find(p=>p.status===1&&p.kurzparkermax&&p.kurzparkerbelegt!=null);if(g){TILE_PARTS.traffic.park=fmt(Math.max(0,g.kurzparkermax-g.kurzparkerbelegt))+" frei im Parkhaus "+(g.bezeichnung||g.name);composeTile("k-traffic","traffic");}if(false)setKpi("k-park",fmt(Math.max(0,g.kurzparkermax-g.kurzparkerbelegt))+"<small> frei</small>",(g.bezeichnung||g.name)+" · "+fmt(g.km,1)+" km",(g.kurzparkerbelegt/g.kurzparkermax)>=.95?"bad":"ok");}
-  const tr=t=>t>0?"↑":t<0?"↓":"";
-  $("park-ph").innerHTML='<div class="list">'+s.map(p=>{const max=p.kurzparkermax,used=p.kurzparkerbelegt,free=(max!=null&&used!=null)?Math.max(0,max-used):null;
-    const q=max&&used!=null?used/max:null;const cls=q==null||p.status!==1?"":q>=.95?"bad":q>=.8?"warn":"ok";
-    return '<div class="li"><span class="tag alt">'+fmt(p.km,1)+' km</span><div class="t">'+esc(p.bezeichnung||p.name)+'</div>'+
-      '<div class="r">'+(free!=null&&p.status===1?'<span class="pill p-'+cls+'"><i></i>'+fmt(free)+' frei '+tr(p.tendenz)+'</span>':'<span class="muted small">keine Belegung</span>')+'</div>'+
-      '<div class="d">'+[max?fmt(max)+" Plätze":"",p.durchfahrtshoehe?"Höhe "+fmt(p.durchfahrtshoehe,2)+" m":""].filter(Boolean).join(" · ")+'</div>'+NAVTO(p.lat,p.lon,p.vti_anschrift)+'</div>';}).join("")+'</div>';
 }
 
 // ================= Stadtverkehr Düsseldorf (Verkehrszentrale) =================
@@ -2603,7 +2562,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-rscity]");
   EFAK=EFACITY[k];RS.city=k;RS.at=0;
   RS.lock=1;try{if(k==="dus"){if(!C.isDus)choose("dus-4");}else if(C.key!==k)choose("p-"+k);}finally{RS.lock=0;}
   rsCity(k);keep();if(location.hash==="#staus/karte")mapGo(k);
-  {const h=location.hash.slice(1);if(h==="parken")pkShow(k);else if(h==="eladen"){ELP=null;loadEL();}else if(h==="tanken")loadFuel();}
+  {const h=location.hash.slice(1);if(h==="eladen"){ELP=null;loadEL();}else if(h==="tanken")loadFuel();}
   // Seite bleibt, wo sie ist, solange die Daten neu geladen werden (außer man scrollt selbst)
   let touched=false;const tt=()=>{touched=true;};addEventListener("touchstart",tt,{once:true,passive:true});addEventListener("wheel",tt,{once:true,passive:true});
   const guard=()=>{if(!touched&&Math.abs(window.scrollY-y)>120)window.scrollTo(0,y);};addEventListener("scroll",guard,{passive:true});
@@ -2841,64 +2800,15 @@ document.addEventListener("submit",async e=>{if(e.target.id!=="el-form")return;e
     hb.innerHTML=r.map(x=>'<button type="button" data-elhit="'+x.lat+','+x.lon+'" data-n="'+esc(x.name||q)+'">'+esc(x.display_name)+'</button>').join("");
   }catch(err){hb.innerHTML='<div class="muted small">Ortssuche nicht erreichbar – '+esc(errText(err))+'.</div>';}});
 
-// ================= Parken Datteln (OpenStreetMap) =================
-var PKS=null,PKDAT=null,PKGPS=null,PKPOS=null;
-function pkShow(k){PKS=k;{const gb=document.querySelector('#pk-seg [data-pks="gps"]');if(gb){const n=CITYN[(typeof RS!=="undefined"&&RS.city)||"dus"]||"Ort";gb.lastChild.textContent=k==="gps"?"Zurück zu "+n:"An meinem Standort suchen (2 km)";}}const pane=k==="gps"||k==="dus"||k==="datteln"?k:"city";document.querySelectorAll("#pk-seg [data-pks]").forEach(b=>b.classList.toggle("on",b.dataset.pks===k));
-  document.querySelectorAll("#v-parken [data-pk]").forEach(d=>d.hidden=d.dataset.pk!==pane);if(k==="datteln"&&!PKDAT)loadPkDat();if(k==="gps")pkGPS();if(pane==="city")loadPkCity(k);}
-const PKC={};
-const PKCENTER={dortmund:{lat:51.4926,lon:7.4519,lbl:"um das Westfalenstadion"}};
-async function loadPkCity(k){const box=$("pk-city");if(!box)return;const Z=PKCENTER[k]||FIXHOME[k]||TOWNS[k];const n=CITYN[k]||k;$("pk-city-h").textContent="Parken in "+n+(PKCENTER[k]?" · Westfalenstadion":"");
-  if(PKC[k]){renderPk("pk-city",PKC[k],'Öffentliche Parkmöglichkeiten bis 3 km '+(PKCENTER[k]?PKCENTER[k].lbl:'um deine Adresse in '+esc(n))+', die nächste zuerst. Antippen öffnet die Route in Google Maps.');return;}
-  box.innerHTML='<div class="state">wird geladen …</div>';
-  try{const d=await pkQuery(Z,3000);PKC[k]=pkParse(d,Z);if(PKS===k)loadPkCity(k);}catch(e){box.innerHTML=stateBox("Parkdaten für "+esc(n)+" nicht verfügbar – "+errText(e)+".");}}
-document.addEventListener("click",e=>{const b=e.target.closest("[data-pks]");if(b){e.preventDefault();AUTOMAN.pk=true;
-  // Standort-Knopf ist ein Umschalter: erneut antippen führt zurück zum gewählten Ort
-  if(b.dataset.pks==="gps"&&PKS==="gps"&&b.closest("#pk-seg"))pkShow((typeof RS!=="undefined"&&RS.city)||"dus");else pkShow(b.dataset.pks);}});
-function pkParse(d,R){return (d.elements||[]).map(e=>{const t=e.tags||{};const lat=e.lat??(e.center&&e.center.lat),lon=e.lon??(e.center&&e.center.lon);
-      const kind=t.amenity==="parking_space"||(t.parking_space==="disabled")?"bh":t.park_ride&&t.park_ride!=="no"?"pr":/multi-storey|underground/.test(t.parking||"")?"ph":"pp";
-      return {kind,name:t.name||({ph:t.parking==="underground"?"Tiefgarage":"Parkhaus",pr:"Park + Ride",bh:"Behindertenparkplatz",pp:"Parkplatz"})[kind],cap:t.capacity,dis:t["capacity:disabled"],
-        fee:t.fee,max:t.maxstay,oh:t.opening_hours,access:t.access,pk:t.parking||"",addr:[t["addr:street"],t["addr:housenumber"]].filter(Boolean).join(" "),lat,lon,km:distKm(R.lat,R.lon,lat,lon)};})
-      // nur öffentliche Anlagen: keine privaten, Kunden-, Anwohner- oder Mitarbeiterparkplätze, keine Garagenhöfe/Carports;
-      // einfache Parkplätze nur, wenn ausdrücklich öffentlich, gebührenpflichtig, benannt oder größer
-      .filter(x=>isFinite(x.lat)&&!/^(private|no|customers|delivery|residents|permit|employees|agricultural|forestry)$/.test(x.access||"")&&!/garage_boxes|carports|garage$/.test(x.pk)
-        &&(x.kind!=="pp"||/^(yes|public|permissive|destination)$/.test(x.access||"")||x.fee==="yes"||(x.name&&x.name!=="Parkplatz")||Number(x.cap)>=20)).sort((a,b)=>a.km-b.km);}
-async function pkQuery(Z,r){const loc=await osmLocal("p",Z.lat,Z.lon,r/1000);if(loc)return loc;const q='[out:json][timeout:25];(nwr["amenity"="parking"](around:'+r+','+Z.lat+','+Z.lon+');nwr["amenity"="parking_space"]["parking_space"="disabled"](around:'+r+','+Z.lat+','+Z.lon+'););out center tags;';
-  return overpass(q);}
-async function loadPkDat(){const box=$("pk-dat");if(!box)return;
-  const H=HOMES.datteln&&isFinite(HOMES.datteln.lat)?HOMES.datteln:null,Z={lat:51.6539,lon:7.3417};
-  try{const d=await pkQuery(Z,3000);PKDAT=pkParse(d,H||Z);
-    renderPk("pk-dat",PKDAT,'Öffentliche Parkmöglichkeiten, die nächste zuerst (Entfernung von '+(H?"deiner Adresse":"der Innenstadt")+'). Antippen öffnet die Route in Google Maps. Eine Live-Belegung gibt es für Datteln nicht.');
-  }catch(e){box.innerHTML=stateBox("Parkdaten für Datteln nicht verfügbar – "+errText(e)+".");}}
-function pkGPS(){const box=$("pk-gps");if(!box)return;
-  if(!window.isSecureContext||!navigator.geolocation){box.innerHTML=stateBox("Standort wird hier nicht unterstützt.");return;}
-  box.innerHTML='<div class="state">Standort wird ermittelt …</div>';
-  const ok=async p=>{PKPOS={lat:p.coords.latitude,lon:p.coords.longitude};box.innerHTML='<div class="state">Parkplätze im Umkreis von 2 km werden geladen …</div>';
-    try{const d=await pkQuery(PKPOS,2000);PKGPS=pkParse(d,PKPOS);
-      renderPk("pk-gps",PKGPS,'Öffentliche Parkmöglichkeiten bis 2 km um deinen Standort, die nächste zuerst. Antippen öffnet die Route in Google Maps. Live-Belegung gibt es hier nicht. <a href="#" data-pks="gps">Standort neu ermitteln ↻</a>');
-    }catch(e){box.innerHTML=stateBox("Parkdaten nicht verfügbar – "+errText(e)+".");}};
-  const fail=err=>{box.innerHTML=err&&err.code===1?stateBox("Standort nicht freigegeben.",'Auf dem iPhone: <b>Einstellungen → Datenschutz &amp; Sicherheit → Ortungsdienste → Safari-Websites</b> auf „Beim Verwenden der App“ und <b>Einstellungen → Apps → Safari → Standort</b> auf „Fragen“ oder „Erlauben“. Dann die App neu öffnen.')
-    :stateBox("Standort konnte nicht ermittelt werden.",'<a href="#" data-pks="gps">Noch einmal versuchen ↻</a>');};
-  navigator.geolocation.getCurrentPosition(ok,err=>{if(err&&err.code===1)return fail(err);navigator.geolocation.getCurrentPosition(ok,fail,{enableHighAccuracy:true,timeout:20000,maximumAge:0});},{enableHighAccuracy:false,timeout:8000,maximumAge:120000});}
-function renderPk(id,data,intro){const box=$(id);if(!data)return;
-  const nav=x=>IOS?"comgooglemaps://?daddr="+x.lat+","+x.lon+"&directionsmode=driving":"https://www.google.com/maps/dir/?api=1&travelmode=driving&dir_action=navigate&destination="+x.lat+","+x.lon;
-  const G=[["ph","Parkhäuser & Tiefgaragen",8],["pp","Parkplätze",12],["pr","Park + Ride",4],["bh","Behindertenparkplätze",8]];
-  const bh=data.filter(x=>x.kind==="bh"||Number(x.dis)>0);
-  box.innerHTML='<div class="muted small" style="margin-bottom:4px">'+intro+'</div>'+
-    (G.map(([k,l,n])=>{const a=k==="bh"?bh:data.filter(x=>x.kind===k);if(!a.length)return"";return '<div class="sublbl" style="margin-top:12px">'+l+' <span class="muted small" style="font-weight:400">('+a.length+')</span></div>'+a.slice(0,n).map(x=>
-      '<a class="el pk-nav" href="'+nav(x)+'"'+(IOS?'':' target="_blank" rel="noopener"')+' style="text-decoration:none;color:inherit" title="Mit Google Maps hinfahren"><span class="t">'+esc(x.name)+'</span><span class="k">'+fmt(x.km,1)+' km</span><span class="d">'+
-      esc([x.cap?x.cap+" Plätze":"",Number(x.dis)>0?x.dis+" Behindertenplätze":"",x.fee==="yes"?"gebührenpflichtig":x.fee==="no"?"kostenlos":"",x.max?"max. "+x.max:"",x.oh==="24/7"?"rund um die Uhr":x.oh||""].filter(Boolean).join(" · "))+'</span><span class="el-ad">'+GMICON+(x.addr?esc(x.addr):'<span class="pka" data-lat="'+x.lat+'" data-lon="'+x.lon+'"></span>')+' ↗</span></a>').join("");}).join("")
-    ||'<div class="state">Keine öffentlichen Parkplätze gefunden.</div>')+'<div class="muted small" style="margin-top:8px">Daten: OpenStreetMap-Mitwirkende, Adressen: TomTom.</div>';
-  // fehlende Adressen nachladen (Straße, Ortsteil)
-  [...box.querySelectorAll(".pka:empty")].forEach(async el=>{const v=await addrOf(+el.dataset.lat,+el.dataset.lon);if(v&&el.isConnected){el.textContent=v;const it=data.find(x=>Math.abs(x.lat-el.dataset.lat)<1e-6&&Math.abs(x.lon-el.dataset.lon)<1e-6);if(it)it.addr=v;}});}
 async function refreshAll(force){
   if(busy){pending=true;return;}busy=true;const btn=$("refresh");btn.disabled=true;
   const tasks=[loadAlerts(),scanFavAlarms(),loadWeather(),loadObs(),loadAir(),loadRhein(),loadLandespegel(),loadAutobahn(),loadTomTom(),loadBlaulicht(),loadEinsaetze(),loadTrips(),loadEFA(),loadBike(),loadFuel(),loadBoerse(),loadNews(),loadSammler()];
-  tasks.push(loadVT(),loadDatteln());if(location.hash==="#staus/reise")tasks.push(loadReise(true));else{RS.at=0;if(TTKEY)setTimeout(()=>{try{loadReise(false);}catch(e){}},4000);}if(ELKEY)tasks.push(loadEL());tasks.push(loadGarages());if(PKDAT)tasks.push(loadPkDat());
+  tasks.push(loadVT(),loadDatteln());if(location.hash==="#staus/reise")tasks.push(loadReise(true));else{RS.at=0;if(TTKEY)setTimeout(()=>{try{loadReise(false);}catch(e){}},4000);}if(ELKEY)tasks.push(loadEL());
   renderWebcamLinks();
   if(force||Date.now()-lastSlow>3600e3||slowKey!==C.key){
     lastSlow=Date.now();slowKey=C.key;
     tasks.push(loadUBA(),loadPollen(),loadHol());
-    tasks.push(loadWindy(),loadParking(),loadTM(),loadFussball(),loadDEG(),loadUrlaub());
+    tasks.push(loadWindy(),loadTM(),loadFussball(),loadDEG(),loadUrlaub());
   }
   await Promise.allSettled(tasks);
   {const um=$("upd-mini");if(um)um.innerHTML="<b>"+esc(C.isDus?"Düsseldorf":C.town)+"</b><span> · zuletzt aktualisiert "+new Date().toLocaleTimeString("de-DE",{...TZ,hour:"2-digit",minute:"2-digit"})+" Uhr"+(APPV?' · <span class="appv">'+esc(APPV)+'</span>':"")+"</span>";}
@@ -2912,7 +2822,7 @@ function tick(){$("clock").textContent=new Date().toLocaleTimeString("de-DE",{..
 $("refresh").addEventListener("click",()=>refreshAll(true));
 // ================= Übersicht, Ansichten, Anordnen =================
 const TILE_DEFAULT=[...document.querySelectorAll("#tiles .tile")].map(t=>t.dataset.view);
-const GROUPS={wetter:[["wetter","Wetter"],["bezirke","Wetter Stadtbezirke"]],verkehr:[["staus/reise","Reise"],["staus/karte","Verkehr"],["parken","Parken"],["tanken","Tanken"],["eladen","E-Laden"]]};
+const GROUPS={wetter:[["wetter","Wetter"],["bezirke","Wetter Stadtbezirke"]],verkehr:[["staus/reise","Reise"],["staus/karte","Verkehr"],["tanken","Tanken"],["eladen","E-Laden"]]};
 function tileAvailable(v){
   v=String(v).split("/")[0];
   if(["bezirke","events"].includes(v))return C.isDus; // Veranstaltungen gibt es nur für Düsseldorf
@@ -2957,7 +2867,7 @@ function buildViewbar(){
 }
 let ROUTEKEY=null;
 window.addEventListener("hashchange",route);
-function route(){try{route0();}finally{const h=location.hash.slice(1);ROUTEKEY=(h.split("/")[0]||"")+"/"+(h.split("/")[1]||"reise");}}
+function route(){if(/^#parken/.test(location.hash))history.replaceState(null,"","#staus/reise");try{route0();}finally{const h=location.hash.slice(1);ROUTEKEY=(h.split("/")[0]||"")+"/"+(h.split("/")[1]||"reise");}}
 function route0(){
   {const h=location.hash.slice(1);if(h==="oepnv"){history.replaceState(null,"","#staus/reise");RS.mode="oepnv";try{sessionStorage.setItem("lb_rsmode","oepnv");}catch(e){}setTimeout(()=>{try{rsMode("oepnv");}catch(e){}},0);}if(h==="verkehr"||h==="staus/meld"){history.replaceState(null,"","#staus/karte");}
   if(h==="stadtverkehr"||h==="stadtdatteln"){const k=h==="stadtverkehr"?"dus":"datteln";MAPFOCUS=1;history.replaceState(null,"","#staus/karte");setTimeout(()=>mapGo(k),250);}}
@@ -2974,12 +2884,11 @@ function route0(){
     const cur=(v==="staus"||location.hash.includes("/"))?v+"/"+pane:v;el.classList.toggle("grid3",g==="verkehr");
     el.innerHTML=tabs.map(([x,l])=>'<a href="#'+x+'" class="'+(x===cur?"on":"")+'"'+(x==="staus/karte"?' data-karte':'')+'>'+esc(x==="staus/karte"?karteLbl():l)+(x==="staus/karte"?' <span class="fcnt" id="fcnt-all"></span>':'')+'</a>').join("");});
   if(typeof foldCount==="function")foldCount();
-  // „Ich bin in …“ gilt für den ganzen Bereich Reise & Verkehr (Reise, Verkehrslage, Parken, Tanken, E-Laden)
-  if(["staus","parken","tanken","eladen"].includes(v)){const rc=document.querySelector(".rv-city"),vw=$("v-"+v);if(rc&&vw){const st=vw.querySelector(".subtabs");if(st&&rc.nextElementSibling!==st)st.before(rc);else if(!st&&rc.parentNode!==vw)vw.prepend(rc);}
+  // „Ich bin in …“ gilt für den ganzen Bereich Reise & Verkehr (Reise, Verkehrslage, Tanken, E-Laden)
+  if(["staus","tanken","eladen"].includes(v)){const rc=document.querySelector(".rv-city"),vw=$("v-"+v);if(rc&&vw){const st=vw.querySelector(".subtabs");if(st&&rc.nextElementSibling!==st)st.before(rc);else if(!st&&rc.parentNode!==vw)vw.prepend(rc);}
     if(!RS.city){rsCity(C.isDus?"dus":(CITYN[C.key]?C.key:"dus"));}if(EFAK!==EFACITY[RS.city]){EFAK=EFACITY[RS.city];STOPIDX=null;}if(RS.mode==="oepnv"&&v==="staus")rsOe();setBtns($("rs-city"),cityChips());}
   if(v==="eladen"&&(ELKEY!==RS.city||!ELP)){if(ELP&&ELP.k!=="gps"&&ELP.k!==RS.city)ELP=null;loadEL();}
   if(v==="eladen"&&!AUTOMAN.el&&!(ELP&&ELP.k==="gps"))autoAway().then(p=>{if(p&&location.hash==="#eladen"&&!(ELP&&ELP.k==="gps")&&!AUTOMAN.el)elGPS();});
-  if(v==="parken"){pkShow(PKS==="gps"?"gps":RS.city||"dus");if(PKS!=="gps"&&!AUTOMAN.pk)autoAway().then(p=>{if(p&&location.hash==="#parken"&&PKS!=="gps"&&!AUTOMAN.pk)pkShow("gps");});}
   if(v==="tanken")fuelAuto();
   if(inView){if(ROUTEKEY!==v+"/"+pane){const top=()=>{const m=document.querySelector("main");window.scrollTo(0,m?Math.max(0,m.getBoundingClientRect().top+window.scrollY-6):0);};top();requestAnimationFrame(top);setTimeout(top,80);}if(v==="staus"){setStauTitle();if(!RS.city)RS.city=C.isDus?"dus":(CITYN[C.key]?C.key:"dus");setBtns($("rs-city"),cityChips());}if(v==="staus"&&pane==="reise")setTimeout(()=>loadReise(false),30);
     if(v==="staus"&&pane==="karte"){const vc=RS.city||(C.isDus?"dus":(TOWNS[C.key]?C.key:"dus"));if(MAPGO!==vc&&!/^r\d$/.test(MAPGO||""))setTimeout(()=>mapGo(vc),80);setTimeout(()=>{try{ensureMap();if(MAP){MAP.invalidateSize();if(!MAPFOCUS&&!MAPGO)fitMap();MAPFOCUS=0;}}catch(e){}},60);}}

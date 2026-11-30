@@ -152,11 +152,9 @@ async function dbDeps(p) {
 }
 
 // ---------- Open Data Düsseldorf (Standorte) ----------
-// Behindertenparkplätze live über den städtischen WFS; weitere Standortlisten liegen als
+// Standortlisten liegen als
 // statische Dateien in static/ (opendata.duesseldorf.de ist von GitHub aus nicht erreichbar)
-const ODD = {
-  bh: "https://maps.duesseldorf.de/services/verkehr/wfs?service=WFS&version=2.0.0&request=GetFeature&typeName=verkehr:behindertenparkplatz&outputFormat=application/json&srsName=epsg:4326&count=2000"
-};
+const ODD = {}; // 30.11.: Parken entfernt – Behindertenparkplätze werden nicht mehr abgerufen
 function places(j) {
   const arr = Array.isArray(j) ? j : (j.features || []);
   return arr.map(f => {
@@ -643,7 +641,7 @@ await job("medien.json", async () => {
   out._stat = [...new Set(stat)];
   return out;
 });
-// ---------- Ladesäulen & Parkplätze (OpenStreetMap) rund um die Lieblingsorte, 1× täglich ----------
+// ---------- Ladesäulen (OpenStreetMap) rund um die Lieblingsorte, 1× täglich ----------
 // Der Browser fragt OpenStreetMap sonst selbst ab – das ist abends oft überlastet. Hier vorab gesammelt.
 // Ladesäulenregister der Bundesnetzagentur (amtlich, vollständiger als OpenStreetMap)
 const EVT = {}; // Ladesäulen ganz Deutschland, Kachel "lat2_lon2" (0,5°)
@@ -691,30 +689,27 @@ async function evCopy() {
   } catch (e) { return "ev: " + (e.message || e); } }
 async function osmPoi() {
   try { const prev = await get(LIVE + "osm-poi.json", { ms: 20000 });
-    if (prev && prev.data && prev.data.c && Date.now() - new Date(prev.generated) < 20 * 3600e3 && !prev.stale && Object.keys(PLACES).every(k => prev.data.places && prev.data.places[k])) { await fs.writeFile(path.join(OUT, "osm-poi.json"), JSON.stringify(prev)); let ev = await evCopy(); if (!/^ev \d+\/\d+/.test(ev) || /^ev 0\//.test(ev)) { try { await bnetza(15); await evWrite(); ev = "ev neu: " + Object.keys(EVT).length + " Kacheln"; } catch (e) { ev = "ev Fehler: " + (e.message || e); } } return "ok (vom " + prev.generated.slice(0, 16) + ", " + ev + ")"; } } catch {}
+    if (prev && prev.data && prev.data.c && (prev.stale ? Date.now() - new Date(prev.staleAt || 0) < 6 * 3600e3 : Date.now() - new Date(prev.generated) < 20 * 3600e3) && Object.keys(PLACES).every(k => prev.data.places && prev.data.places[k])) { await fs.writeFile(path.join(OUT, "osm-poi.json"), JSON.stringify(prev)); let ev = await evCopy(); if (!/^ev \d+\/\d+/.test(ev) || /^ev 0\//.test(ev)) { try { await bnetza(15); await evWrite(); ev = "ev neu: " + Object.keys(EVT).length + " Kacheln"; } catch (e) { ev = "ev Fehler: " + (e.message || e); } } return "ok (vom " + prev.generated.slice(0, 16) + ", " + ev + ")"; } } catch {}
   const SERVERS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter"];
   const op = async q => { let err; for (const u of SERVERS) { try { const r = await fetch(u, { method: "POST", headers: { ...UA, "Content-Type": "application/x-www-form-urlencoded" }, body: "data=" + encodeURIComponent(q), signal: AbortSignal.timeout(75000) });
     if (!r.ok) throw new Error("HTTP " + r.status); const d = JSON.parse(await r.text()); if (!Array.isArray(d.elements)) throw new Error("Format"); return d.elements; } catch (e) { err = e; await sleep(2000); } } throw err; };
   const keepC = k => /^(name|operator|network|brand|addr:(street|housenumber|city)|capacity|fee|opening_hours|amenity)$/.test(k) || /^socket:/.test(k) || /(^|:)output$/.test(k);
-  const keepP = k => /^(amenity|parking|park_ride|parking_space|name|capacity|capacity:disabled|fee|maxstay|opening_hours|access|addr:(street|housenumber))$/.test(k);
   const slim = (els, keep) => els.map(e => { const lat = e.lat ?? (e.center && e.center.lat), lon = e.lon ?? (e.center && e.center.lon); if (!isFinite(lat)) return null;
     const t = {}; for (const [k, v] of Object.entries(e.tags || {})) if (keep(k)) t[k] = v; return { lat: Math.round(lat * 1e5) / 1e5, lon: Math.round(lon * 1e5) / 1e5, tags: t }; }).filter(Boolean);
-  const RC = 15, RP = 10; const out = { places: {}, c: [], p: [] }; const seenC = new Set(), seenP = new Set();
+  const RC = 15; const out = { places: {}, c: [] }; const seenC = new Set();
   for (const [k, p] of Object.entries(PLACES)) {
     const c = await op('[out:json][timeout:120];nwr["amenity"="charging_station"](around:' + RC * 1000 + ',' + p.lat + ',' + p.lon + ');out center tags;'); await sleep(1500);
-    const pk = await op('[out:json][timeout:120];(nwr["amenity"="parking"](around:' + RP * 1000 + ',' + p.lat + ',' + p.lon + ');nwr["amenity"="parking_space"]["parking_space"="disabled"](around:' + RP * 1000 + ',' + p.lat + ',' + p.lon + '););out center tags;'); await sleep(1500);
     for (const e of slim(c, keepC)) { const id = e.lat + "," + e.lon; if (!seenC.has(id)) { seenC.add(id); out.c.push(e); } }
-    for (const e of slim(pk, keepP)) { const id = e.lat + "," + e.lon; if (!seenP.has(id)) { seenP.add(id); out.p.push(e); } }
-    out.places[k] = { lat: p.lat, lon: p.lon, rc: RC, rp: RP };
+    out.places[k] = { lat: p.lat, lon: p.lon, rc: RC };
   }
   try { out.b = await bnetza(RC); } catch (e) { out.b = []; out.bErr = String(e.message || e); }
   await write("osm-poi.json", out);
   await evWrite();
-  return "ok (" + out.c.length + " Ladestationen OSM, " + out.b.length + " Ladeeinrichtungen BNetzA" + (out.bErr ? " – BNetzA: " + out.bErr : "") + ", " + out.p.length + " Parkplätze)";
+  return "ok (" + out.c.length + " Ladestationen OSM, " + out.b.length + " Ladeeinrichtungen BNetzA" + (out.bErr ? " – BNetzA: " + out.bErr : "") + ")";
 }
 /* 30.11.: Zeitgrenze – die tägliche OSM/BNetzA-Abfrage ließ den ganzen Lauf über 20 Min. laufen; dann Vortagesstand nehmen */
 try { results["osm-poi.json"] = await Promise.race([osmPoi(), new Promise((_, rej) => setTimeout(() => rej(new Error("Zeitlimit 7 Min. – Vortagesstand")), 7 * 60e3))]); } catch (e) { results["osm-poi.json"] = "Fehler: " + (e.message || e);
-  try { const prev = await get(LIVE + "osm-poi.json", { ms: 15000 }); prev.stale = true; await fs.writeFile(path.join(OUT, "osm-poi.json"), JSON.stringify(prev)); } catch {} }
+  try { const prev = await get(LIVE + "osm-poi.json", { ms: 15000 }); if (!(prev.stale && Date.now() - new Date(prev.staleAt || 0) < 6 * 3600e3)) prev.staleAt = new Date().toISOString(); prev.stale = true; await fs.writeFile(path.join(OUT, "osm-poi.json"), JSON.stringify(prev)); } catch {} }
 console.log("::notice::OSM-Daten: " + results["osm-poi.json"]);
 // ---------- Push-Benachrichtigung (ntfy) bei neuen Warnungen in den Lieblingsstädten ----------
 async function pushAlarms() {
