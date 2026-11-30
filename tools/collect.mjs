@@ -651,7 +651,7 @@ async function bnetza(RC) {
   const page = await get("https://www.bundesnetzagentur.de/ladeinfrastruktur", { type: "text" });
   let m = page.match(/href="([^"]*Ladesaeulenregister[^"]*\.csv[^"]*)"/i); if (!m) throw new Error("CSV-Link nicht gefunden");
   let url = decode(m[1]); if (!/^https?:/.test(url)) url = new URL(url, "https://www.bundesnetzagentur.de/").href;
-  const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(240000) }); if (!r.ok) throw new Error("CSV HTTP " + r.status);
+  const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(120000) }); if (!r.ok) throw new Error("CSV HTTP " + r.status);
   const buf = new Uint8Array(await r.arrayBuffer()); let txt = new TextDecoder("utf-8").decode(buf);
   if ((txt.match(/�/g) || []).length > 20) txt = new TextDecoder("windows-1252").decode(buf);
   const lines = txt.split(/\r?\n/); const hi = lines.findIndex(l => /Breitengrad/i.test(l)); if (hi < 0) throw new Error("Kopfzeile fehlt");
@@ -693,7 +693,7 @@ async function osmPoi() {
   try { const prev = await get(LIVE + "osm-poi.json", { ms: 20000 });
     if (prev && prev.data && prev.data.c && Date.now() - new Date(prev.generated) < 20 * 3600e3 && !prev.stale && Object.keys(PLACES).every(k => prev.data.places && prev.data.places[k])) { await fs.writeFile(path.join(OUT, "osm-poi.json"), JSON.stringify(prev)); let ev = await evCopy(); if (!/^ev \d+\/\d+/.test(ev) || /^ev 0\//.test(ev)) { try { await bnetza(15); await evWrite(); ev = "ev neu: " + Object.keys(EVT).length + " Kacheln"; } catch (e) { ev = "ev Fehler: " + (e.message || e); } } return "ok (vom " + prev.generated.slice(0, 16) + ", " + ev + ")"; } } catch {}
   const SERVERS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter"];
-  const op = async q => { let err; for (const u of SERVERS) { try { const r = await fetch(u, { method: "POST", headers: { ...UA, "Content-Type": "application/x-www-form-urlencoded" }, body: "data=" + encodeURIComponent(q), signal: AbortSignal.timeout(150000) });
+  const op = async q => { let err; for (const u of SERVERS) { try { const r = await fetch(u, { method: "POST", headers: { ...UA, "Content-Type": "application/x-www-form-urlencoded" }, body: "data=" + encodeURIComponent(q), signal: AbortSignal.timeout(75000) });
     if (!r.ok) throw new Error("HTTP " + r.status); const d = JSON.parse(await r.text()); if (!Array.isArray(d.elements)) throw new Error("Format"); return d.elements; } catch (e) { err = e; await sleep(2000); } } throw err; };
   const keepC = k => /^(name|operator|network|brand|addr:(street|housenumber|city)|capacity|fee|opening_hours|amenity)$/.test(k) || /^socket:/.test(k) || /(^|:)output$/.test(k);
   const keepP = k => /^(amenity|parking|park_ride|parking_space|name|capacity|capacity:disabled|fee|maxstay|opening_hours|access|addr:(street|housenumber))$/.test(k);
@@ -712,7 +712,8 @@ async function osmPoi() {
   await evWrite();
   return "ok (" + out.c.length + " Ladestationen OSM, " + out.b.length + " Ladeeinrichtungen BNetzA" + (out.bErr ? " – BNetzA: " + out.bErr : "") + ", " + out.p.length + " Parkplätze)";
 }
-try { results["osm-poi.json"] = await osmPoi(); } catch (e) { results["osm-poi.json"] = "Fehler: " + (e.message || e);
+/* 30.11.: Zeitgrenze – die tägliche OSM/BNetzA-Abfrage ließ den ganzen Lauf über 20 Min. laufen; dann Vortagesstand nehmen */
+try { results["osm-poi.json"] = await Promise.race([osmPoi(), new Promise((_, rej) => setTimeout(() => rej(new Error("Zeitlimit 7 Min. – Vortagesstand")), 7 * 60e3))]); } catch (e) { results["osm-poi.json"] = "Fehler: " + (e.message || e);
   try { const prev = await get(LIVE + "osm-poi.json", { ms: 15000 }); prev.stale = true; await fs.writeFile(path.join(OUT, "osm-poi.json"), JSON.stringify(prev)); } catch {} }
 console.log("::notice::OSM-Daten: " + results["osm-poi.json"]);
 // ---------- Push-Benachrichtigung (ntfy) bei neuen Warnungen in den Lieblingsstädten ----------
@@ -743,6 +744,8 @@ try { results["push"] = await pushAlarms(); } catch (e) { results["push"] = "Feh
 console.log("::notice::Push-Ergebnis: " + results["push"] + " (Thema " + (process.env.NTFY_TOPIC ? "gesetzt" : "fehlt") + ")");
 await write("status.json", results);
 console.log(JSON.stringify(results, null, 1));
+/* fertig – noch laufende Hintergrundabfragen (z. B. nach Zeitlimit) nicht abwarten */
+setTimeout(() => process.exit(0), 3000);
 
 // ---------- Düsseldorfer Spielstätten: Programm direkt aus den Webseiten ----------
 // Je Seite: schema.org (JSON-LD und Microdata), D.LIVE-Eventlinks (…/event/name-TT-MM-JJJJ), zakk-Liste, Capitol-Kacheln.
