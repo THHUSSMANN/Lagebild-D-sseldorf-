@@ -3388,8 +3388,10 @@ const CALCOL={lila:"#af52de",rot:"#e5352b",orange:"#f29425",braun:"#a2845e",blau
 const CALDEF=[[/^privat$/i,"lila"],[/conny|hussi/i,"orange"],[/^family$/i,"braun"],[/^arbeit$/i,"rot"],[/^kalender$/i,"rot"],[/fortuna/i,"rot"],[/feiertag/i,"lila"],[/ferien/i,"blau"],[/bundesliga/i,"gruen"],[/borussia|bvb/i,"gelb"]];
 const calKey=n=>{const m=load("cal_colors")||{};if(m[n])return m[n];const d=CALDEF.find(([re])=>re.test(n));return d?d[1]:"grau";};
 const calGrad=cs=>cs.length<2?CALCOL[calKey(cs[0])]:"linear-gradient(180deg,"+cs.map((c,i)=>CALCOL[calKey(c)]+" "+(i*100/cs.length)+"% "+((i+1)*100/cs.length)+"%").join(",")+")";
-function tmCals(all){const box=$("tm-cals");if(!box)return;const names=[...new Set(all.flatMap(e=>e.c||[]))].sort((a,b)=>a.localeCompare(b,"de"));
-  if(!names.length){box.innerHTML='<span class="hint">Noch keine Kalendernamen empfangen – im Kurzbefehl am Ende des Termine-Texts „|#“ + Kalender ergänzen.</span>';return;}
+function tmCals(all){const box=$("tm-cals");if(!box)return;const KNOWN=["Kalender","Arbeit","Privat","Conny & Hussi","Family","Fortuna Dusseldorf","Borussia Dortmund - Spielplan","Feiertage - NRW","Ferien - NRW"];
+  const seen=load("cal_seen")||[];const cur=all.flatMap(e=>e.c||[]).filter(n=>!/polar/i.test(n));const nw=cur.filter(n=>!seen.includes(n));if(nw.length)store("cal_seen",[...seen,...new Set(nw)]);
+  const names=[...new Set([...KNOWN,...seen,...cur])];
+  
   const lbl={lila:"Lila",rot:"Rot",orange:"Orange",braun:"Braun",blau:"Blau",gruen:"Grün",gelb:"Gelb",grau:"Grau"};
   box.innerHTML=names.map(n=>'<div class="tm-calrow"><span class="tm-dot" style="background:'+CALCOL[calKey(n)]+'"></span><span class="tm-cn">'+esc(n)+'</span><select data-calc="'+esc(n)+'">'+Object.keys(CALCOL).map(k=>'<option value="'+k+'"'+(k===calKey(n)?" selected":"")+'>'+lbl[k]+'</option>').join("")+'</select></div>').join("");}
 document.addEventListener("change",e=>{const sel=e.target.closest("[data-calc]");if(!sel)return;const m=load("cal_colors")||{};m[sel.dataset.calc]=sel.value;store("cal_colors",m);tmRender();});
