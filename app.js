@@ -3356,6 +3356,11 @@ function sendLageMail(btn){const lbl=btn.querySelector(".qa-ml");
    an einen geheimen ntfy-Kanal; das Dashboard holt die letzte Nachricht ab und merkt sie sich lokal. */
 {
 const TM_SC="shortcuts://run-shortcut?name=Kalender%20Dashboard";
+/* 01.12.: Kanal zusätzlich als Cookie und per Link (?k=lbk-…) sichern – falls iOS den Speicher der Startbildschirm-App leert */
+const tmCk=v=>{try{document.cookie="lbk="+v+";max-age=34560000;path=/;SameSite=Lax;Secure";}catch(e){}};
+{try{const q=new URLSearchParams(location.search).get("k");if(q&&/^lbk-[\w-]{8,64}$/.test(q)){store("cal_topic",q);tmCk(q);}
+  if(!load("cal_topic")){const m=/(?:^|;\s*)lbk=(lbk-[\w-]+)/.exec(document.cookie);if(m)store("cal_topic",m[1]);}
+  const t0=load("cal_topic");if(t0)tmCk(t0);}catch(e){}}
 const tmTopic=()=>{let t=load("cal_topic");if(!t){t="lbk-"+[...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(16).padStart(2,"0")).join("");store("cal_topic",t);}return t;};
 const WD=["So","Mo","Di","Mi","Do","Fr","Sa"];
 const d0=d=>{const x=new Date(d);x.setHours(0,0,0,0);return x;};
@@ -3378,7 +3383,7 @@ const parse=txt=>{const out=[];String(txt||"").split(/\r?\n/).forEach(l=>{
 const gebAge=t=>{const m=/(\d+)\.\s*Geburtstag/i.exec(t);return m?+m[1]:0;};
 const gebName=t=>t.replace(/\s*\((\d+\.\s*)?Geburtstag\)\s*$/i,"").replace(/^Geburtstag (von )?/i,"").replace(/[’']?s?\s+(\d+\.\s*)?Geburtstag$/i,"").trim()||t;
 function tmQa(txt){const q=document.querySelector("#qa-termine .qa-tv");if(q)q.textContent=txt||"Termine";}
-function tmRender(){const c=load("cal_data");const url=$("tm-url");if(url)url.textContent="https://ntfy.sh/"+tmTopic();
+function tmRender(){const c=load("cal_data");const url=$("tm-url");if(url)url.textContent="https://ntfy.sh/"+tmTopic();const tl=$("tm-link");if(tl)tl.textContent=location.origin+location.pathname+"?ort=duesseldorf&k="+tmTopic();
   if(!c){setKpi("k-termine","einrichten","Apple-Kalender","info");if($("tm-next"))$("tm-next").innerHTML='<div class="state">Noch keine Termine empfangen. Kurzbefehl „Kalender Dashboard“ einrichten und einmal ausführen – siehe Tools → Einstellungen → „Termine aus dem Apple-Kalender“.</div>';if($("tm-geb"))$("tm-geb").innerHTML="";if($("tm-sub"))$("tm-sub").textContent="";return;}
   const all=parse(c.txt),now=Date.now(),today=+d0(new Date());
   const TS=new Set();const T=all.filter(e=>{const k=e.k+"|"+(+e.d)+"|"+e.t;if(TS.has(k))return false;TS.add(k);return true;}).filter(e=>e.k==="T"&&(e.a?+d0(e.d)>=today:+e.d>=now-30*60e3)&&+d0(e.d)<=today+864e5).sort((a,b)=>a.d-b.d);
@@ -3421,8 +3426,9 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){tmFetch()
 setInterval(()=>{if(!document.hidden)tmFetch();},15*60e3);
 document.addEventListener("click",e=>{
   if(e.target.closest("#tm-run")){e.preventDefault();location.href=scUrl(TM_SC);return;}
+  if(e.target.closest("#tm-link-copy")){const u=$("tm-link").textContent,b=$("tm-link-copy");(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>{b.textContent="Kopiert ✓";setTimeout(()=>b.textContent="Kopieren",1800);}).catch(()=>{});return;}
   if(e.target.closest("#tm-copy")){const u="https://ntfy.sh/"+tmTopic(),b=$("tm-copy");(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>{b.textContent="Kopiert ✓";setTimeout(()=>b.textContent="Kopieren",1800);}).catch(()=>{});return;}
-  if(e.target.closest("#tm-topic-save")){const v=($("tm-topic-in").value||"").trim().replace(/^https?:\/\/ntfy\.sh\//,"");if(/^[\w-]{8,64}$/.test(v)){store("cal_topic",v);store("cal_data",null);$("tm-topic-in").value="";tmFetch();}return;}
+  if(e.target.closest("#tm-topic-save")){const v=($("tm-topic-in").value||"").trim().replace(/^https?:\/\/ntfy\.sh\//,"");if(/^[\w-]{8,64}$/.test(v)){store("cal_topic",v);tmCk(v);store("cal_data",null);$("tm-topic-in").value="";tmFetch();}return;}
 });
 }
 })();
