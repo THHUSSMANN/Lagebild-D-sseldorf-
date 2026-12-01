@@ -3374,7 +3374,7 @@ const parse=txt=>{const out=[];String(txt||"").split(/\r?\n/).forEach(l=>{
     const g=/^\s*([BbTt])\s*\|\s*(\d{1,2})\.\s*(\d{1,2}\.|[A-Za-zäÄ]+\.?)\s*(\d{2,4})?(?:,?\s*(?:um\s*)?(\d{1,2}):(\d\d))?(?:\s*Uhr)?\s*\|?\s*(.*)$/.exec(l);if(!g)return;
     const mo=/^\d/.test(g[3])?parseInt(g[3]):MO[g[3].toLowerCase().slice(0,3)];if(!mo)return;let y=g[4]?+g[4]:new Date().getFullYear();if(y<100)y+=2000;
     const pd=n=>String(n).padStart(2,"0");m=[0,g[1],y+"-"+pd(mo)+"-"+pd(+g[2])+(g[5]?"T"+pd(+g[5])+":"+g[6]+":00":""),g[7]];}
-  let r=m[3].split("|").map(x=>x.trim());let cal="";if(r.length>1&&/^#/.test(r[r.length-1])){cal=r[r.length-1].slice(1).trim();r=r.slice(0,-1);}
+  let r=m[3].split("|").map(x=>x.trim());let cal="";if(r.length>1&&/^#/.test(r[r.length-1])){cal=r[r.length-1].slice(1).trim();r=r.slice(0,-1);}else{const mm=/\s#\s*([^#|]+)$/.exec(r[r.length-1]);if(mm){cal=mm[1].trim();r[r.length-1]=r[r.length-1].slice(0,mm.index).trim();}}
   /* Striche im Titel (z. B. „Spiel | DFB-Pokal | Achtelfinale“) gehören zum Titel; Ort/ganztägig nur im alten Format mit ja/nein am Ende */
   const old5=r.length>=3&&/^(ja|nein|yes|no|true|false|wahr|falsch|1|0)$/i.test(r[r.length-1]);
   const p=old5?[m[1],m[2],r.slice(0,-2).join(" · "),r[r.length-2],r[r.length-1]]:[m[1],m[2],r.filter(Boolean).join(" · "),"",""];if(!p[2].trim())return;let ds=p[1].trim().replace(" ","T");if(/^\d{4}-\d\d-\d\d$/.test(ds))ds+="T00:00:00";const d=new Date(ds);if(isNaN(d))return;
