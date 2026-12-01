@@ -597,6 +597,10 @@ details.cr>summary.route-h::-webkit-details-marker{display:none}
 .abd-b{font-size:14px;line-height:1.5;padding:0 0 10px;overflow-wrap:anywhere}
 #v-termine .tm-row{display:flex;gap:12px;align-items:center;padding:11px 2px;border-top:1px solid var(--line)}
 #v-termine .tm-row:first-child{border-top:0}
+#v-termine .tm-day{display:flex;align-items:baseline;gap:8px;margin:14px 2px 4px;font:800 17px/1.2 var(--f-body)}#v-termine .tm-day:first-child{margin-top:2px}
+#v-termine .tm-day span{font-weight:500;font-size:14px;color:var(--muted)}#v-termine .tm-day b{margin-left:auto;font-weight:600;font-size:13px;color:var(--muted)}
+#v-termine .tm-day+.tm-row{border-top:0}
+#v-termine .tm-row:not(.geb) .tm-when{flex:0 0 58px;font-variant-numeric:tabular-nums}#v-termine .tm-row:not(.geb) .tm-when small:empty{display:none}
 #v-termine .tm-when{flex:0 0 86px;font:700 15px/1.25 var(--f-body)}#v-termine .tm-when small{display:block;font-weight:500;font-size:13px;color:var(--muted)}
 #v-termine .tm-what{flex:1;min-width:0;font-size:16px;line-height:1.3}#v-termine .tm-what small{display:block;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #v-termine .tm-row.today .tm-when{color:var(--accent,#0a84ff)}
@@ -1769,7 +1773,7 @@ body.radio-on.rc-light .qapp.qa-radio,body.radio-on.rc-light .qapp.qa-radio .mi{
 <div class="view" id="v-termine" data-view="termine" hidden>
 <section><div class="sec-title"><h2>Termine</h2><span class="muted small" id="tm-sub"></span></div></section>
 <div class="grid">
-  <section class="card wide"><div class="card-head"><h2>Nächste Termine</h2><span class="src">die nächsten 10</span></div><div id="tm-next"><div class="state">wird geladen …</div></div></section>
+  <section class="card wide"><div class="card-head"><h2>Termine</h2><span class="src">heute &amp; morgen</span></div><div id="tm-next"><div class="state">wird geladen …</div></div></section>
   <section class="card wide"><div class="card-head"><h2>Geburtstage</h2><span class="src">nächste 8 Tage</span></div><div id="tm-geb"></div></section>
   <section class="card wide"><a class="tm-run" id="tm-run" href="#termine">↻ Jetzt aus dem Kalender holen</a>
     <p class="muted small" style="margin:8px 2px 0">Startet den Kurzbefehl „Kalender Dashboard“. Danach zurück ins Dashboard wechseln – die Termine erscheinen nach wenigen Sekunden.</p></section>
