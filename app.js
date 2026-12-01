@@ -3366,7 +3366,7 @@ const WD=["So","Mo","Di","Mi","Do","Fr","Sa"];
 const d0=d=>{const x=new Date(d);x.setHours(0,0,0,0);return x;};
 const dayLbl=d=>{const n=Math.round((d0(d)-d0(new Date()))/864e5);return n===0?"heute":n===1?"morgen":n===2?"übermorgen":WD[d.getDay()]+" "+d.getDate()+"."+(d.getMonth()+1)+".";};
 const tm=d=>d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
-const parse=txt=>{const out=[];String(txt||"").split(/\r?\n/).forEach(l=>{
+const parse=txt=>{const out=[];String(txt||"").replace(/\r?\n(?![BbTt]\s*\|)/g," ").split(/\r?\n/).forEach(l=>{
   /* tolerant: Datum darf auch ohne Trennstrich direkt vor dem Titel stehen */
   let m=/^\s*([BbTt])\s*\|\s*(\d{4}-\d\d-\d\d(?:[T ]\d\d:\d\d(?::\d\d)?(?:Z|[+-]\d\d:?\d\d)?)?)\s*\|?\s*(.*)$/.exec(l);
   if(!m){/* deutsches Datumsformat aus Kurzbefehlen, z. B. „05.12.26, 09:00“ oder „5. Dezember 2026 um 09:00“ */
@@ -3385,7 +3385,7 @@ const gebName=t=>t.replace(/\s*\((\d+\.\s*)?Geburtstag\)\s*$/i,"").replace(/^Geb
 function tmQa(txt){const q=document.querySelector("#qa-termine .qa-tv");if(q)q.textContent=txt||"Termine";}
 /* 01.12.: Kalenderfarben wie in der Kalender-App (Name → Farbe, in den Einstellungen änderbar) */
 const CALCOL={lila:"#af52de",rot:"#e5352b",orange:"#f29425",braun:"#a2845e",blau:"#2f7ff0",gruen:"#34c759",gelb:"#f2c200",grau:"#8e8e93"};
-const CALDEF=[[/^privat$/i,"lila"],[/conny|hussi/i,"orange"],[/^family$/i,"braun"],[/^arbeit$/i,"rot"],[/^kalender$/i,"rot"],[/fortuna/i,"rot"],[/feiertag/i,"lila"],[/ferien/i,"blau"],[/bundesliga/i,"gruen"]];
+const CALDEF=[[/^privat$/i,"lila"],[/conny|hussi/i,"orange"],[/^family$/i,"braun"],[/^arbeit$/i,"rot"],[/^kalender$/i,"rot"],[/fortuna/i,"rot"],[/feiertag/i,"lila"],[/ferien/i,"blau"],[/bundesliga/i,"gruen"],[/borussia|bvb/i,"gelb"]];
 const calKey=n=>{const m=load("cal_colors")||{};if(m[n])return m[n];const d=CALDEF.find(([re])=>re.test(n));return d?d[1]:"grau";};
 const calGrad=cs=>cs.length<2?CALCOL[calKey(cs[0])]:"linear-gradient(180deg,"+cs.map((c,i)=>CALCOL[calKey(c)]+" "+(i*100/cs.length)+"% "+((i+1)*100/cs.length)+"%").join(",")+")";
 function tmCals(all){const box=$("tm-cals");if(!box)return;const names=[...new Set(all.flatMap(e=>e.c||[]))].sort((a,b)=>a.localeCompare(b,"de"));
