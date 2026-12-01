@@ -3374,26 +3374,36 @@ const parse=txt=>{const out=[];String(txt||"").split(/\r?\n/).forEach(l=>{
     const g=/^\s*([BbTt])\s*\|\s*(\d{1,2})\.\s*(\d{1,2}\.|[A-Za-zäÄ]+\.?)\s*(\d{2,4})?(?:,?\s*(?:um\s*)?(\d{1,2}):(\d\d))?(?:\s*Uhr)?\s*\|?\s*(.*)$/.exec(l);if(!g)return;
     const mo=/^\d/.test(g[3])?parseInt(g[3]):MO[g[3].toLowerCase().slice(0,3)];if(!mo)return;let y=g[4]?+g[4]:new Date().getFullYear();if(y<100)y+=2000;
     const pd=n=>String(n).padStart(2,"0");m=[0,g[1],y+"-"+pd(mo)+"-"+pd(+g[2])+(g[5]?"T"+pd(+g[5])+":"+g[6]+":00":""),g[7]];}
-  const r=m[3].split("|").map(x=>x.trim());
+  let r=m[3].split("|").map(x=>x.trim());let cal="";if(r.length>1&&/^#/.test(r[r.length-1])){cal=r[r.length-1].slice(1).trim();r=r.slice(0,-1);}
   /* Striche im Titel (z. B. „Spiel | DFB-Pokal | Achtelfinale“) gehören zum Titel; Ort/ganztägig nur im alten Format mit ja/nein am Ende */
   const old5=r.length>=3&&/^(ja|nein|yes|no|true|false|wahr|falsch|1|0)$/i.test(r[r.length-1]);
   const p=old5?[m[1],m[2],r.slice(0,-2).join(" · "),r[r.length-2],r[r.length-1]]:[m[1],m[2],r.filter(Boolean).join(" · "),"",""];if(!p[2].trim())return;let ds=p[1].trim().replace(" ","T");if(/^\d{4}-\d\d-\d\d$/.test(ds))ds+="T00:00:00";const d=new Date(ds);if(isNaN(d))return;
   const allday=/^(ja|yes|true|1|wahr)$/i.test((p[4]||"").trim())||(d.getHours()===0&&d.getMinutes()===0);
-  out.push({k:/^b/i.test(p[0].trim())?"B":"T",d,t:p[2].trim(),o:(p[3]||"").trim(),a:allday});});return out;};
+  out.push({k:/^b/i.test(p[0].trim())?"B":"T",d,t:p[2].trim(),o:(p[3]||"").trim(),a:allday,c:cal?[cal]:[]});});return out;};
 const gebAge=t=>{const m=/(\d+)\.\s*Geburtstag/i.exec(t);return m?+m[1]:0;};
 const gebName=t=>t.replace(/\s*\((\d+\.\s*)?Geburtstag\)\s*$/i,"").replace(/^Geburtstag (von )?/i,"").replace(/[’']?s?\s+(\d+\.\s*)?Geburtstag$/i,"").trim()||t;
 function tmQa(txt){const q=document.querySelector("#qa-termine .qa-tv");if(q)q.textContent=txt||"Termine";}
+/* 01.12.: Kalenderfarben wie in der Kalender-App (Name → Farbe, in den Einstellungen änderbar) */
+const CALCOL={lila:"#af52de",rot:"#e5352b",orange:"#f29425",braun:"#a2845e",blau:"#2f7ff0",gruen:"#34c759",gelb:"#f2c200",grau:"#8e8e93"};
+const CALDEF=[[/^privat$/i,"lila"],[/conny|hussi/i,"orange"],[/^family$/i,"braun"],[/^arbeit$/i,"rot"],[/^kalender$/i,"rot"],[/fortuna/i,"rot"],[/feiertag/i,"lila"],[/ferien/i,"blau"],[/polar.*ziel/i,"orange"],[/polar/i,"blau"],[/bundesliga/i,"gruen"]];
+const calKey=n=>{const m=load("cal_colors")||{};if(m[n])return m[n];const d=CALDEF.find(([re])=>re.test(n));return d?d[1]:"grau";};
+const calGrad=cs=>cs.length<2?CALCOL[calKey(cs[0])]:"linear-gradient(180deg,"+cs.map((c,i)=>CALCOL[calKey(c)]+" "+(i*100/cs.length)+"% "+((i+1)*100/cs.length)+"%").join(",")+")";
+function tmCals(all){const box=$("tm-cals");if(!box)return;const names=[...new Set(all.flatMap(e=>e.c||[]))].sort((a,b)=>a.localeCompare(b,"de"));
+  if(!names.length){box.innerHTML='<span class="hint">Noch keine Kalendernamen empfangen – im Kurzbefehl am Ende des Termine-Texts „|#“ + Kalender ergänzen.</span>';return;}
+  const lbl={lila:"Lila",rot:"Rot",orange:"Orange",braun:"Braun",blau:"Blau",gruen:"Grün",gelb:"Gelb",grau:"Grau"};
+  box.innerHTML=names.map(n=>'<div class="tm-calrow"><span class="tm-dot" style="background:'+CALCOL[calKey(n)]+'"></span><span class="tm-cn">'+esc(n)+'</span><select data-calc="'+esc(n)+'">'+Object.keys(CALCOL).map(k=>'<option value="'+k+'"'+(k===calKey(n)?" selected":"")+'>'+lbl[k]+'</option>').join("")+'</select></div>').join("");}
+document.addEventListener("change",e=>{const sel=e.target.closest("[data-calc]");if(!sel)return;const m=load("cal_colors")||{};m[sel.dataset.calc]=sel.value;store("cal_colors",m);tmRender();});
 function tmRender(){const c=load("cal_data");const url=$("tm-url");if(url)url.textContent="https://ntfy.sh/"+tmTopic();const tl=$("tm-link");if(tl)tl.textContent=location.origin+location.pathname+"?ort=duesseldorf&k="+tmTopic();
   if(!c){setKpi("k-termine","einrichten","Apple-Kalender","info");if($("tm-next"))$("tm-next").innerHTML='<div class="state">Noch keine Termine empfangen. Kurzbefehl „Kalender Dashboard“ einrichten und einmal ausführen – siehe Tools → Einstellungen → „Termine aus dem Apple-Kalender“.</div>';if($("tm-geb"))$("tm-geb").innerHTML="";if($("tm-sub"))$("tm-sub").textContent="";return;}
-  const all=parse(c.txt),now=Date.now(),today=+d0(new Date());
-  const TS=new Set();const T=all.filter(e=>{const k=e.k+"|"+(+e.d)+"|"+e.t;if(TS.has(k))return false;TS.add(k);return true;}).filter(e=>e.k==="T"&&(e.a?+d0(e.d)>=today:+e.d>=now-30*60e3)&&+d0(e.d)<=today+864e5).sort((a,b)=>a.d-b.d);
+  const all=parse(c.txt),now=Date.now(),today=+d0(new Date());tmCals(all);
+  const TS=new Map();const T=all.filter(e=>{const k=e.k+"|"+(+e.d)+"|"+e.t;const f=TS.get(k);if(f){e.c.forEach(c=>{if(!f.c.includes(c))f.c.push(c);});return false;}TS.set(k,e);return true;}).filter(e=>e.k==="T"&&(e.a?+d0(e.d)>=today:+e.d>=now-30*60e3)&&+d0(e.d)<=today+864e5).sort((a,b)=>a.d-b.d);
   const B=all.filter(e=>e.k==="B"&&+d0(e.d)>=today&&+d0(e.d)<=today+8*864e5).sort((a,b)=>a.d-b.d);
   const bt=B.find(e=>+d0(e.d)===today);
   {const q=$("qa-termine");if(q){const bts=B.filter(e=>+d0(e.d)===today);q.classList.toggle("bday",bts.length>0);
     const tv=q.querySelector(".qa-tv");if(tv)tv.textContent=bts.length?"🎂 "+(bts.length>1?bts.length+" Geburtstage":"Geburtstag"):"Termine";q.title=bts.map(e=>gebName(e.t)).join(", ");}}
   if(T.length){const e=T[0];setKpi("k-termine",dayLbl(e.d)+(e.a?"":" "+tm(e.d)),(bt?"🎂 "+gebName(bt.t)+" · ":"")+e.t,+d0(e.d)===today?"warn":"info");}
   else setKpi("k-termine",bt?"🎂 heute":"frei",bt?gebName(bt.t):"keine Termine","info");
-  const row=(e,geb)=>'<div class="tm-row'+(geb?" geb":"")+(+d0(e.d)===today?" today":"")+'">'+(geb?'<span class="tm-cake">🎂</span>':'')+'<div class="tm-when">'+(geb?esc(dayLbl(e.d)):(e.a?'ganztägig':esc(tm(e.d))))+'<small>'+(geb?(()=>{const n=Math.round((d0(e.d)-d0(new Date()))/864e5);return n<=2?esc(WD[e.d.getDay()]+", "+e.d.getDate()+"."+(e.d.getMonth()+1)+"."):"in "+n+" Tagen";})():"")+'</small></div><div class="tm-what">'+esc(geb?gebName(e.t):e.t)+(geb&&gebAge(e.t)?'<small>wird '+gebAge(e.t)+'</small>':e.o?'<small>'+esc(e.o)+'</small>':'')+'</div></div>';
+  const row=(e,geb)=>'<div class="tm-row'+(geb?" geb":"")+(+d0(e.d)===today?" today":"")+'">'+(!geb&&e.c&&e.c.length?'<span class="tm-cal" title="'+esc(e.c.join(" · "))+'" style="background:'+calGrad(e.c)+'"></span>':'')+(geb?'<span class="tm-cake">🎂</span>':'')+'<div class="tm-when">'+(geb?esc(dayLbl(e.d)):(e.a?'ganztägig':esc(tm(e.d))))+'<small>'+(geb?(()=>{const n=Math.round((d0(e.d)-d0(new Date()))/864e5);return n<=2?esc(WD[e.d.getDay()]+", "+e.d.getDate()+"."+(e.d.getMonth()+1)+"."):"in "+n+" Tagen";})():"")+'</small></div><div class="tm-what">'+esc(geb?gebName(e.t):e.t)+(geb&&gebAge(e.t)?'<small>wird '+gebAge(e.t)+'</small>':e.o?'<small>'+esc(e.o)+'</small>':'')+'</div></div>';
   if($("tm-next")){/* 01.12.: nach Tagen gebündelt – heute und morgen */
     const grp=(n,lbl)=>{const L=T.filter(e=>+d0(e.d)===today+n*864e5);const dd=new Date(today+n*864e5+12*36e5);
       return '<div class="tm-day d'+n+'">'+lbl+' <span>'+WD[dd.getDay()]+', '+dd.getDate()+'.'+(dd.getMonth()+1)+'.</span><b>'+(L.length?L.length+(L.length===1?" Termin":" Termine"):"frei")+'</b></div>'+(L.length?L.map(e=>row(e)).join(""):'<div class="state small">Keine Termine.</div>');};

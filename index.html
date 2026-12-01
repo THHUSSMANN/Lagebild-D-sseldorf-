@@ -602,6 +602,9 @@ details.cr>summary.route-h::-webkit-details-marker{display:none}
 #v-termine .tm-day span{font-weight:600;font-size:15px;opacity:.85}#v-termine .tm-day b{margin-left:auto;font-weight:700;font-size:14px;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.22)}
 #v-termine .tm-day:not(.d0) b{background:rgba(127,127,127,.22)}
 #v-termine .tm-day+.tm-row{border-top:0}
+#v-termine .tm-cal{flex:0 0 5px;align-self:stretch;min-height:24px;border-radius:3px;margin-right:-2px}
+.tm-calrow{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line)}.tm-calrow:first-child{border-top:0}
+.tm-calrow .tm-dot{width:14px;height:14px;border-radius:50%;flex:0 0 14px}.tm-calrow .tm-cn{flex:1;min-width:0}.tm-calrow select{min-height:36px!important;width:auto}
 /* 01.12.: Geburtstag heute – golden hervorgehoben und sanft blinkend, auch am Termine-Knopf auf der Startseite */
 #v-termine .tm-row.geb.today{margin:4px -10px;padding:12px 10px;border:0;border-radius:14px;background:linear-gradient(135deg,rgba(255,196,0,.28),rgba(255,120,0,.18));box-shadow:0 0 0 2px rgba(255,180,0,.75) inset;animation:bdayPulse 1.6s ease-in-out infinite}
 #v-termine .tm-row.geb.today .tm-when{color:inherit}#v-termine .tm-row.geb.today .tm-what{font-weight:800}
@@ -2022,6 +2025,8 @@ body.radio-on.rc-light .qapp.qa-radio,body.radio-on.rc-light .qapp.qa-radio .mi{
       <a class="tm-run" id="tm-run" href="#einstellungen">↻ Jetzt aus dem Kalender holen</a>
       <span class="hint" id="tm-run-hint" style="margin:6px 0 10px">Startet den Kurzbefehl „Kalender Dashboard“ (nur iPhone/iPad). Danach zurück ins Dashboard wechseln. Automatisch läuft er um 6, 9, 12, 15, 18 und 20 Uhr.</span>
       <div class="tm-url"><code id="tm-url">–</code><button type="button" class="btn" id="tm-copy">Kopieren</button></div>
+      <label style="margin-top:12px">Kalenderfarben</label>
+      <div id="tm-cals"></div>
       <span class="hint" style="margin-top:8px">Startbildschirm-Link mit Kanal (falls Termine nach Neustart fehlen: Dashboard über diesen Link öffnen und neu zum Home-Bildschirm hinzufügen):</span>
       <div class="tm-url"><code id="tm-link">–</code><button type="button" class="btn" id="tm-link-copy">Kopieren</button></div>
       <details style="margin-top:8px"><summary class="hint">Kanal von einem anderen Gerät übernehmen</summary>
