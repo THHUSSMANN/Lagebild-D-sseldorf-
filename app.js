@@ -3398,9 +3398,19 @@ function tmRender(){const c=load("cal_data");const url=$("tm-url");if(url)url.te
 let TMBUSY=0;
 async function tmFetch(){const t=load("cal_topic");if(!t||TMBUSY){tmRender();return;}TMBUSY=1;
   try{const r=await fetch("https://ntfy.sh/"+encodeURIComponent(t)+"/json?poll=1&since=all",{cache:"no-store"});const tx=await r.text();let last=null;
-    tx.split("\n").forEach(l=>{try{const m=JSON.parse(l);if(m.event==="message"&&(!last||m.time>=last.time))last=m;}catch(e){}});
+    const all=[];tx.split("\n").forEach(l=>{try{const m=JSON.parse(l);if(m.event==="message"){all.push(m);if(!last||m.time>=last.time)last=m;}}catch(e){}});
     if(last){let msg=last.message||"";if(last.attachment&&last.attachment.url){try{msg=await(await fetch(last.attachment.url)).text();}catch(e){}}
-      const c=load("cal_data");if(msg&&(!c||last.time*1000>=c.at))store("cal_data",{at:last.time*1000,txt:msg});}}catch(e){}
+      const c=load("cal_data");
+      if(msg&&(!c||last.time*1000>=c.at)){
+        /* 01.12.: Geburtstage/ganztägige Termine von heute beginnen um 0:00 – der Kurzbefehl („Startdatum in den nächsten Tagen“)
+           liefert sie nach Mitternacht nicht mehr. Deshalb aus früheren Abrufen (lokal + ntfy-Zwischenspeicher) für heute übernehmen. */
+        const nd=new Date(),td=nd.getFullYear()+"-"+String(nd.getMonth()+1).padStart(2,"0")+"-"+String(nd.getDate()).padStart(2,"0");
+        const isTodayAllDay=l=>new RegExp("^\\s*[BT]\\s*\\|\\s*"+td+"(T00:00|\\s*\\||[^T\\d])").test(l);
+        const norm=l=>l.toLowerCase().replace(/\s+/g," ").trim();
+        const have=new Set(msg.split(/\r?\n/).map(norm));const add=[];
+        [c&&c.txt||"",...all.map(m=>m.message||"")].forEach(txt=>String(txt).split(/\r?\n/).forEach(l=>{if(isTodayAllDay(l)&&!have.has(norm(l))){have.add(norm(l));add.push(l);}}));
+        if(add.length)msg=add.join("\n")+"\n"+msg;
+        store("cal_data",{at:last.time*1000,txt:msg});}}}catch(e){}
   TMBUSY=0;tmRender();}
 window.tmFetch=tmFetch;
 tmTopic();tmRender();tmFetch();
