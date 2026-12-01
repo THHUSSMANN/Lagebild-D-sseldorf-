@@ -3421,11 +3421,14 @@ async function tmFetch(){const t=load("cal_topic");if(!t||TMBUSY){tmRender();ret
       if(msg&&(!c||last.time*1000>=c.at)){
         /* 01.12.: Geburtstage/ganztägige Termine von heute beginnen um 0:00 – der Kurzbefehl („Startdatum in den nächsten Tagen“)
            liefert sie nach Mitternacht nicht mehr. Deshalb aus früheren Abrufen (lokal + ntfy-Zwischenspeicher) für heute übernehmen. */
+        /* lange Sendungen liegen bei ntfy als Anhang – die heutigen (max. 10) mitladen */
+        const t0=new Date();t0.setHours(0,0,0,0);
+        const olds=await Promise.all(all.filter(m=>m!==last&&m.time*1000>=+t0).slice(-10).map(async m=>{if(m.attachment&&m.attachment.url){try{return await(await fetch(m.attachment.url)).text();}catch(e){return "";}}return m.message||"";}));
         const nd=new Date(),td=nd.getFullYear()+"-"+String(nd.getMonth()+1).padStart(2,"0")+"-"+String(nd.getDate()).padStart(2,"0");
         /* alle Einträge von heute (auch bereits begonnene) aus früheren Abrufen übernehmen */const isTodayAllDay=l=>new RegExp("^\\s*[BT]\\s*\\|\\s*"+td).test(l);
         const norm=l=>l.toLowerCase().replace(/\s+/g," ").trim();
         msg=msg.replace(/\r?\n(?![BbTt]\s*\|)/g," ");const have=new Set(msg.split(/\r?\n/).map(norm));const add=[];
-        [c&&c.txt||"",...all.map(m=>m.message||"")].forEach(txt=>String(txt).replace(/\r?\n(?![BbTt]\s*\|)/g," ").split(/\r?\n/).forEach(l=>{if(isTodayAllDay(l)&&!have.has(norm(l))){have.add(norm(l));add.push(l);}}));
+        [c&&c.txt||"",...olds].forEach(txt=>String(txt).replace(/\r?\n(?![BbTt]\s*\|)/g," ").split(/\r?\n/).forEach(l=>{if(isTodayAllDay(l)&&!have.has(norm(l))){have.add(norm(l));add.push(l);}}));
         if(add.length)msg=add.join("\n")+"\n"+msg;
         store("cal_data",{at:last.time*1000,txt:msg});}}}catch(e){}
   TMBUSY=0;tmRender();}
