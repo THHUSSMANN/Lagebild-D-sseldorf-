@@ -3379,7 +3379,7 @@ const gebAge=t=>{const m=/(\d+)\.\s*Geburtstag/i.exec(t);return m?+m[1]:0;};
 const gebName=t=>t.replace(/\s*\((\d+\.\s*)?Geburtstag\)\s*$/i,"").replace(/^Geburtstag (von )?/i,"").replace(/[’']?s?\s+(\d+\.\s*)?Geburtstag$/i,"").trim()||t;
 function tmQa(txt){const q=document.querySelector("#qa-termine .qa-tv");if(q)q.textContent=txt||"Termine";}
 function tmRender(){const c=load("cal_data");const url=$("tm-url");if(url)url.textContent="https://ntfy.sh/"+tmTopic();
-  if(!c){setKpi("k-termine","einrichten","Apple-Kalender","info");if($("tm-next"))$("tm-next").innerHTML='<div class="state">Noch keine Termine empfangen. Kurzbefehl „Kalender Dashboard“ einrichten (Einstellungen → Termine) und einmal ausführen.</div>';if($("tm-geb"))$("tm-geb").innerHTML="";if($("tm-sub"))$("tm-sub").textContent="";return;}
+  if(!c){setKpi("k-termine","einrichten","Apple-Kalender","info");if($("tm-next"))$("tm-next").innerHTML='<div class="state">Noch keine Termine empfangen. Kurzbefehl „Kalender Dashboard“ einrichten und einmal ausführen – siehe Tools → Einstellungen → „Termine aus dem Apple-Kalender“.</div>';if($("tm-geb"))$("tm-geb").innerHTML="";if($("tm-sub"))$("tm-sub").textContent="";return;}
   const all=parse(c.txt),now=Date.now(),today=+d0(new Date());
   const TS=new Set();const T=all.filter(e=>{const k=e.k+"|"+(+e.d)+"|"+e.t;if(TS.has(k))return false;TS.add(k);return true;}).filter(e=>e.k==="T"&&(e.a?+d0(e.d)>=today:+e.d>=now-30*60e3)&&+d0(e.d)<=today+864e5).sort((a,b)=>a.d-b.d);
   const B=all.filter(e=>e.k==="B"&&+d0(e.d)>=today&&+d0(e.d)<=today+8*864e5).sort((a,b)=>a.d-b.d);
@@ -3416,7 +3416,7 @@ window.tmFetch=tmFetch;
 tmTopic();tmRender();tmFetch();
 /* Mac: kein „Jetzt holen“ – dort fehlt der Dienstkalender, ein Lauf vom Mac würde die vollständige iPhone-Liste überschreiben */
 {const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
- if(!ios){const r=$("tm-run");if(r){const c=r.closest("section");if(c)c.innerHTML='<p class="muted small" style="margin:0">Die Termine kommen vom iPhone (Automation um 6:00, 13:00 und 17:30 Uhr). Am Mac bitte den Kurzbefehl nicht starten – dort fehlt der Dienstkalender.</p>';}}}
+ if(!ios){const r=$("tm-run");if(r)r.remove();const h=$("tm-run-hint");if(h)h.textContent="Die Termine kommen vom iPhone (Automation). Am Mac den Kurzbefehl bitte nicht starten – dort fehlt der Dienstkalender.";}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){tmFetch();setTimeout(tmFetch,4000);}});
 setInterval(()=>{if(!document.hidden)tmFetch();},15*60e3);
 document.addEventListener("click",e=>{
