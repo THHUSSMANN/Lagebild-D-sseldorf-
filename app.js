@@ -3385,7 +3385,7 @@ const gebName=t=>t.replace(/\s*\((\d+\.\s*)?Geburtstag\)\s*$/i,"").replace(/^Geb
 function tmQa(txt){const q=document.querySelector("#qa-termine .qa-tv");if(q)q.textContent=txt||"Termine";}
 /* 01.12.: Kalenderfarben wie in der Kalender-App (Name → Farbe, in den Einstellungen änderbar) */
 const CALCOL={lila:"#af52de",rot:"#e5352b",orange:"#f29425",braun:"#a2845e",blau:"#2f7ff0",gruen:"#34c759",gelb:"#f2c200",grau:"#8e8e93"};
-const CALDEF=[[/^privat$/i,"lila"],[/conny|hussi/i,"orange"],[/^family$/i,"braun"],[/^arbeit$/i,"rot"],[/^kalender$/i,"rot"],[/fortuna/i,"rot"],[/feiertag/i,"lila"],[/ferien/i,"blau"],[/polar.*ziel/i,"orange"],[/polar/i,"blau"],[/bundesliga/i,"gruen"]];
+const CALDEF=[[/^privat$/i,"lila"],[/conny|hussi/i,"orange"],[/^family$/i,"braun"],[/^arbeit$/i,"rot"],[/^kalender$/i,"rot"],[/fortuna/i,"rot"],[/feiertag/i,"lila"],[/ferien/i,"blau"],[/bundesliga/i,"gruen"]];
 const calKey=n=>{const m=load("cal_colors")||{};if(m[n])return m[n];const d=CALDEF.find(([re])=>re.test(n));return d?d[1]:"grau";};
 const calGrad=cs=>cs.length<2?CALCOL[calKey(cs[0])]:"linear-gradient(180deg,"+cs.map((c,i)=>CALCOL[calKey(c)]+" "+(i*100/cs.length)+"% "+((i+1)*100/cs.length)+"%").join(",")+")";
 function tmCals(all){const box=$("tm-cals");if(!box)return;const names=[...new Set(all.flatMap(e=>e.c||[]))].sort((a,b)=>a.localeCompare(b,"de"));
@@ -3395,7 +3395,7 @@ function tmCals(all){const box=$("tm-cals");if(!box)return;const names=[...new S
 document.addEventListener("change",e=>{const sel=e.target.closest("[data-calc]");if(!sel)return;const m=load("cal_colors")||{};m[sel.dataset.calc]=sel.value;store("cal_colors",m);tmRender();});
 function tmRender(){const c=load("cal_data");const url=$("tm-url");if(url)url.textContent="https://ntfy.sh/"+tmTopic();const tl=$("tm-link");if(tl)tl.textContent=location.origin+location.pathname+"?ort=duesseldorf&k="+tmTopic();
   if(!c){setKpi("k-termine","einrichten","Apple-Kalender","info");if($("tm-next"))$("tm-next").innerHTML='<div class="state">Noch keine Termine empfangen. Kurzbefehl „Kalender Dashboard“ einrichten und einmal ausführen – siehe Tools → Einstellungen → „Termine aus dem Apple-Kalender“.</div>';if($("tm-geb"))$("tm-geb").innerHTML="";if($("tm-sub"))$("tm-sub").textContent="";return;}
-  const all=parse(c.txt),now=Date.now(),today=+d0(new Date());tmCals(all);
+  const all=parse(c.txt).filter(e=>!(e.c&&e.c.length&&e.c.every(n=>/polar/i.test(n)))),now=Date.now(),today=+d0(new Date());/* Polar-Kalender ausblenden */tmCals(all);
   const TS=new Map();const T=all.filter(e=>{const k=e.k+"|"+(+e.d)+"|"+e.t;const f=TS.get(k);if(f){e.c.forEach(c=>{if(!f.c.includes(c))f.c.push(c);});return false;}TS.set(k,e);return true;}).filter(e=>e.k==="T"&&(e.a?+d0(e.d)>=today:+e.d>=now-30*60e3)&&+d0(e.d)<=today+864e5).sort((a,b)=>a.d-b.d);
   const B=all.filter(e=>e.k==="B"&&+d0(e.d)>=today&&+d0(e.d)<=today+8*864e5).sort((a,b)=>a.d-b.d);
   const bt=B.find(e=>+d0(e.d)===today);
