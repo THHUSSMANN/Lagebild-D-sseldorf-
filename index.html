@@ -600,7 +600,15 @@ details.cr>summary.route-h::-webkit-details-marker{display:none}
 #v-termine .tm-day{display:flex;align-items:baseline;gap:8px;margin:14px 2px 4px;font:800 17px/1.2 var(--f-body)}#v-termine .tm-day:first-child{margin-top:2px}
 #v-termine .tm-day span{font-weight:500;font-size:14px;color:var(--muted)}#v-termine .tm-day b{margin-left:auto;font-weight:600;font-size:13px;color:var(--muted)}
 #v-termine .tm-day+.tm-row{border-top:0}
-#v-termine .tm-row:not(.geb) .tm-when{flex:0 0 58px;font-variant-numeric:tabular-nums}#v-termine .tm-row:not(.geb) .tm-when small:empty{display:none}
+/* 01.12.: Geburtstag heute – golden hervorgehoben und sanft blinkend, auch am Termine-Knopf auf der Startseite */
+#v-termine .tm-row.geb.today{margin:4px -10px;padding:12px 10px;border:0;border-radius:14px;background:linear-gradient(135deg,rgba(255,196,0,.28),rgba(255,120,0,.18));box-shadow:0 0 0 2px rgba(255,180,0,.75) inset;animation:bdayPulse 1.6s ease-in-out infinite}
+#v-termine .tm-row.geb.today .tm-when{color:inherit}#v-termine .tm-row.geb.today .tm-what{font-weight:800}
+#v-termine .tm-row.geb.today .tm-cake{font-size:28px;animation:bdayCake 1.6s ease-in-out infinite}
+.qapp.bday{background:linear-gradient(135deg,#ffc400,#ff7a00)!important;color:#3a1600!important;border-color:rgba(255,255,255,.55)!important;font-weight:800;animation:bdayPulse 1.6s ease-in-out infinite}.qapp.bday .mi{color:#3a1600}
+@keyframes bdayPulse{0%,100%{box-shadow:0 0 0 2px rgba(255,180,0,.75) inset,0 0 0 0 rgba(255,170,0,.0)}50%{box-shadow:0 0 0 2px rgba(255,200,0,1) inset,0 0 18px 4px rgba(255,170,0,.55)}}
+@keyframes bdayCake{0%,100%{transform:scale(1)}50%{transform:scale(1.18) rotate(-6deg)}}
+@media (prefers-reduced-motion:reduce){#v-termine .tm-row.geb.today,.qapp.bday,#v-termine .tm-row.geb.today .tm-cake{animation:none}}
+#v-termine .tm-row:not(.geb) .tm-when{flex:0 0 78px;font-variant-numeric:tabular-nums}#v-termine .tm-row:not(.geb) .tm-when small:empty{display:none}
 #v-termine .tm-when{flex:0 0 86px;font:700 15px/1.25 var(--f-body)}#v-termine .tm-when small{display:block;font-weight:500;font-size:13px;color:var(--muted)}
 #v-termine .tm-what{flex:1;min-width:0;font-size:16px;line-height:1.3}#v-termine .tm-what small{display:block;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #v-termine .tm-row.today .tm-when{color:var(--accent,#0a84ff)}

@@ -3373,7 +3373,7 @@ const parse=txt=>{const out=[];String(txt||"").split(/\r?\n/).forEach(l=>{
   /* Striche im Titel (z. B. „Spiel | DFB-Pokal | Achtelfinale“) gehören zum Titel; Ort/ganztägig nur im alten Format mit ja/nein am Ende */
   const old5=r.length>=3&&/^(ja|nein|yes|no|true|false|wahr|falsch|1|0)$/i.test(r[r.length-1]);
   const p=old5?[m[1],m[2],r.slice(0,-2).join(" · "),r[r.length-2],r[r.length-1]]:[m[1],m[2],r.filter(Boolean).join(" · "),"",""];if(!p[2].trim())return;let ds=p[1].trim().replace(" ","T");if(/^\d{4}-\d\d-\d\d$/.test(ds))ds+="T00:00:00";const d=new Date(ds);if(isNaN(d))return;
-  const allday=/^(ja|yes|true|1|wahr)$/i.test((p[4]||"").trim())||(d.getHours()===0&&d.getMinutes()===0&&/^b/i.test(p[0].trim()));
+  const allday=/^(ja|yes|true|1|wahr)$/i.test((p[4]||"").trim())||(d.getHours()===0&&d.getMinutes()===0);
   out.push({k:/^b/i.test(p[0].trim())?"B":"T",d,t:p[2].trim(),o:(p[3]||"").trim(),a:allday});});return out;};
 const gebAge=t=>{const m=/(\d+)\.\s*Geburtstag/i.exec(t);return m?+m[1]:0;};
 const gebName=t=>t.replace(/\s*\((\d+\.\s*)?Geburtstag\)\s*$/i,"").replace(/^Geburtstag (von )?/i,"").replace(/[’']?s?\s+(\d+\.\s*)?Geburtstag$/i,"").trim()||t;
@@ -3381,9 +3381,11 @@ function tmQa(txt){const q=document.querySelector("#qa-termine .qa-tv");if(q)q.t
 function tmRender(){const c=load("cal_data");const url=$("tm-url");if(url)url.textContent="https://ntfy.sh/"+tmTopic();
   if(!c){setKpi("k-termine","einrichten","Apple-Kalender","info");if($("tm-next"))$("tm-next").innerHTML='<div class="state">Noch keine Termine empfangen. Kurzbefehl „Kalender Dashboard“ einrichten (Einstellungen → Termine) und einmal ausführen.</div>';if($("tm-geb"))$("tm-geb").innerHTML="";if($("tm-sub"))$("tm-sub").textContent="";return;}
   const all=parse(c.txt),now=Date.now(),today=+d0(new Date());
-  const T=all.filter(e=>e.k==="T"&&(e.a?+d0(e.d)>=today:+e.d>=now-30*60e3)&&+d0(e.d)<=today+864e5).sort((a,b)=>a.d-b.d);
+  const TS=new Set();const T=all.filter(e=>{const k=e.k+"|"+(+e.d)+"|"+e.t;if(TS.has(k))return false;TS.add(k);return true;}).filter(e=>e.k==="T"&&(e.a?+d0(e.d)>=today:+e.d>=now-30*60e3)&&+d0(e.d)<=today+864e5).sort((a,b)=>a.d-b.d);
   const B=all.filter(e=>e.k==="B"&&+d0(e.d)>=today&&+d0(e.d)<=today+8*864e5).sort((a,b)=>a.d-b.d);
   const bt=B.find(e=>+d0(e.d)===today);
+  {const q=$("qa-termine");if(q){const bts=B.filter(e=>+d0(e.d)===today);q.classList.toggle("bday",bts.length>0);
+    const tv=q.querySelector(".qa-tv");if(tv)tv.textContent=bts.length?"🎂 "+(bts.length>1?bts.length+" Geburtstage":"Geburtstag"):"Termine";q.title=bts.map(e=>gebName(e.t)).join(", ");}}
   if(T.length){const e=T[0];setKpi("k-termine",dayLbl(e.d)+(e.a?"":" "+tm(e.d)),(bt?"🎂 "+gebName(bt.t)+" · ":"")+e.t,+d0(e.d)===today?"warn":"info");}
   else setKpi("k-termine",bt?"🎂 heute":"frei",bt?gebName(bt.t):"keine Termine","info");
   const row=(e,geb)=>'<div class="tm-row'+(geb?" geb":"")+(+d0(e.d)===today?" today":"")+'">'+(geb?'<span class="tm-cake">🎂</span>':'')+'<div class="tm-when">'+(geb?esc(dayLbl(e.d)):(e.a?'ganztägig':esc(tm(e.d))))+'<small>'+(geb?(()=>{const n=Math.round((d0(e.d)-d0(new Date()))/864e5);return n<=2?esc(WD[e.d.getDay()]+", "+e.d.getDate()+"."+(e.d.getMonth()+1)+"."):"in "+n+" Tagen";})():"")+'</small></div><div class="tm-what">'+esc(geb?gebName(e.t):e.t)+(geb&&gebAge(e.t)?'<small>wird '+gebAge(e.t)+'</small>':e.o?'<small>'+esc(e.o)+'</small>':'')+'</div></div>';
@@ -3402,6 +3404,9 @@ async function tmFetch(){const t=load("cal_topic");if(!t||TMBUSY){tmRender();ret
   TMBUSY=0;tmRender();}
 window.tmFetch=tmFetch;
 tmTopic();tmRender();tmFetch();
+/* Mac: kein „Jetzt holen“ – dort fehlt der Dienstkalender, ein Lauf vom Mac würde die vollständige iPhone-Liste überschreiben */
+{const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+ if(!ios){const r=$("tm-run");if(r){const c=r.closest("section");if(c)c.innerHTML='<p class="muted small" style="margin:0">Die Termine kommen vom iPhone (Automation um 6:00, 13:00 und 17:30 Uhr). Am Mac bitte den Kurzbefehl nicht starten – dort fehlt der Dienstkalender.</p>';}}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){tmFetch();setTimeout(tmFetch,4000);}});
 setInterval(()=>{if(!document.hidden)tmFetch();},15*60e3);
 document.addEventListener("click",e=>{
