@@ -604,6 +604,10 @@ details.cr>summary.route-h::-webkit-details-marker{display:none}
 #v-termine .tm-day span{font-weight:600;font-size:15px;opacity:.85}#v-termine .tm-day b{margin-left:auto;font-weight:700;font-size:14px;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.22)}
 #v-termine .tm-day:not(.d0) b{background:rgba(127,127,127,.22)}
 #v-termine .tm-day+.tm-row{border-top:0}
+#v-termine .tm-day.rem-over{background:linear-gradient(135deg,#ff453a,#c81e14);color:#fff}
+#v-termine .tm-row.rem .rem-dot{flex:0 0 16px;height:16px;border-radius:50%;border:2px solid var(--muted);box-sizing:border-box}
+#v-termine .tm-row.rem-over .rem-dot{border-color:#ff453a}#v-termine .tm-row.rem-over .tm-when{color:#ff453a}
+#v-termine .tm-row.rem .tm-when{flex:0 0 92px}
 #v-termine .tm-cal{flex:0 0 5px;align-self:stretch;min-height:24px;border-radius:3px;margin-right:-2px}
 .tm-calrow{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line)}.tm-calrow:first-child{border-top:0}
 .tm-calrow .tm-dot{width:14px;height:14px;border-radius:50%;flex:0 0 14px}.tm-calrow .tm-cn{flex:1;min-width:0}.tm-calrow select{min-height:36px!important;width:auto}
@@ -1790,6 +1794,7 @@ body.radio-on.rc-light .qapp.qa-radio,body.radio-on.rc-light .qapp.qa-radio .mi{
 <div class="grid">
   <section class="card wide"><div class="card-head"><h2>Geburtstage</h2><span class="src">nächste 8 Tage</span></div><div id="tm-geb"></div></section>
   <section class="card wide"><div class="card-head"><h2>Termine</h2><span class="src">heute &amp; morgen</span></div><div id="tm-next"><div class="state">wird geladen …</div></div></section>
+  <section class="card wide" hidden><div class="card-head"><h2>Erinnerungen</h2><span class="src">offen</span></div><div id="tm-rem"></div></section>
 </div>
 </div>
 <div class="view" id="v-einsaetze" data-view="einsaetze" hidden>

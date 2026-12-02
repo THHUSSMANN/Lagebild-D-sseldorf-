@@ -3366,7 +3366,7 @@ const WD=["So","Mo","Di","Mi","Do","Fr","Sa"];
 const d0=d=>{const x=new Date(d);x.setHours(0,0,0,0);return x;};
 const dayLbl=d=>{const n=Math.round((d0(d)-d0(new Date()))/864e5);return n===0?"heute":n===1?"morgen":n===2?"übermorgen":WD[d.getDay()]+" "+d.getDate()+"."+(d.getMonth()+1)+".";};
 const tm=d=>d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
-const parse=txt=>{const out=[];String(txt||"").replace(/\r?\n(?![BbTt]\s*\|)/g," ").split(/\r?\n/).forEach(l=>{
+const parse=txt=>{const out=[];String(txt||"").replace(/\r?\n(?![BbTtRrXx]\s*\|)/g," ").split(/\r?\n/).forEach(l=>{
   /* tolerant: Datum darf auch ohne Trennstrich direkt vor dem Titel stehen */
   let m=/^\s*([BbTt])\s*\|\s*(\d{4}-\d\d-\d\d(?:[T ]\d\d:\d\d(?::\d\d)?(?:Z|[+-]\d\d:?\d\d)?)?)\s*\|?\s*(.*)$/.exec(l);
   if(!m){/* deutsches Datumsformat aus Kurzbefehlen, z. B. „05.12.26, 09:00“ oder „5. Dezember 2026 um 09:00“ */
@@ -3395,9 +3395,29 @@ function tmCals(all){const box=$("tm-cals");if(!box)return;const KNOWN=["Kalende
   const lbl={lila:"Lila",rot:"Rot",orange:"Orange",braun:"Braun",blau:"Blau",gruen:"Grün",gelb:"Gelb",grau:"Grau"};
   box.innerHTML=names.map(n=>'<div class="tm-calrow"><span class="tm-dot" style="background:'+CALCOL[calKey(n)]+'"></span><span class="tm-cn">'+esc(n)+'</span><select data-calc="'+esc(n)+'">'+Object.keys(CALCOL).map(k=>'<option value="'+k+'"'+(k===calKey(n)?" selected":"")+'>'+lbl[k]+'</option>').join("")+'</select></div>').join("");}
 document.addEventListener("change",e=>{const sel=e.target.closest("[data-calc]");if(!sel)return;const m=load("cal_colors")||{};m[sel.dataset.calc]=sel.value;store("cal_colors",m);tmRender();});
+/* 02.12.: Erinnerungen – Zeilen „R|Fälligkeit|Titel|#Liste“ (Fälligkeit darf leer sein) */
+function remDate(ds){ds=(ds||"").trim();if(!ds)return null;let d=new Date(ds.replace(" ","T"));if(!isNaN(d))return d;
+  const g=/(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{2,4})?(?:,?\s*(?:um\s*)?(\d{1,2}):(\d\d))?/.exec(ds);if(!g)return null;let y=g[3]?+g[3]:new Date().getFullYear();if(y<100)y+=2000;
+  return new Date(y,+g[2]-1,+g[1],g[4]?+g[4]:0,g[5]?+g[5]:0);}
+function remRender(txt){const box=$("tm-rem");if(!box)return;const R=[];
+  String(txt||"").replace(/\r?\n(?![BbTtRrXx]\s*\|)/g," ").split(/\r?\n/).forEach(l=>{const m=/^\s*[Rr]\s*\|(.*)$/.exec(l);if(!m)return;let rest=m[1];let list="";
+    const k=rest.lastIndexOf("#");if(k>0&&/\|\s*$/.test(rest.slice(0,k))){list=rest.slice(k+1).trim();rest=rest.slice(0,k).replace(/\|\s*$/,"");}
+    const p=rest.split("|");let due=null,title;const dm=/^\s*(\d{4}-\d\d-\d\d[^|]*|\d{1,2}\.\s*\d{1,2}\.[^|]*)?\s*$/.exec(p[0]);
+    if(p.length>1&&dm){due=remDate(p[0]);title=p.slice(1).join(" · ").trim();}else title=rest.trim();
+    if(title)R.push({due,title,list});});
+  const sec=box.closest("section");if(sec)sec.hidden=!R.length&&!/(^|\n)\s*R\s*\|/.test(String(txt||""));
+  if(!R.length){box.innerHTML='<div class="state">Keine offenen Erinnerungen.</div>';return;}
+  const t0=+d0(new Date()),dd=e=>e.due?+d0(e.due):null;R.sort((a,b)=>(a.due?+a.due:9e15)-(b.due?+b.due:9e15));
+  const grp=[["Überfällig",e=>!!e.due&&(dd(e)<t0||(+e.due<Date.now()&&(e.due.getHours()||e.due.getMinutes()))),"over"],["Heute",e=>e.due&&dd(e)===t0,""],["Morgen",e=>e.due&&dd(e)===t0+864e5,""],["Später",e=>e.due&&dd(e)>t0+864e5,""],["Ohne Datum",e=>!e.due,""]];
+  const used=new Set();let h="";
+  grp.forEach(([lbl,f,cls])=>{const L=R.filter(e=>!used.has(e)&&f(e));if(!L.length)return;L.forEach(e=>used.add(e));
+    h+='<div class="tm-day'+(cls?" rem-"+cls:"")+'">'+lbl+'<b>'+L.length+'</b></div>'+L.map(e=>{const allday=e.due&&e.due.getHours()===0&&e.due.getMinutes()===0;
+      const w=!e.due?"":(dd(e)===t0||dd(e)===t0+864e5)?(allday?"":tm(e.due)):(WD[e.due.getDay()]+" "+e.due.getDate()+"."+(e.due.getMonth()+1)+"."+(allday?"":" "+tm(e.due)));
+      return '<div class="tm-row rem'+(cls?" rem-"+cls:"")+'"><span class="rem-dot"></span><div class="tm-when">'+esc(w)+'</div><div class="tm-what">'+esc(e.title)+(e.list?'<small>'+esc(e.list)+'</small>':'')+'</div></div>';}).join("");});
+  box.innerHTML=h;}
 function tmRender(){const c=load("cal_data");const url=$("tm-url");if(url)url.textContent="https://ntfy.sh/"+tmTopic();const tl=$("tm-link");if(tl)tl.textContent=location.origin+location.pathname+"?ort=duesseldorf&k="+tmTopic();
   if(!c){setKpi("k-termine","einrichten","Apple-Kalender","info");if($("tm-next"))$("tm-next").innerHTML='<div class="state">Noch keine Termine empfangen. Kurzbefehl „Kalender Dashboard“ einrichten und einmal ausführen – siehe Tools → Einstellungen → „Termine aus dem Apple-Kalender“.</div>';if($("tm-geb"))$("tm-geb").innerHTML="";if($("tm-sub"))$("tm-sub").textContent="";return;}
-  const all=parse(c.txt).filter(e=>!(e.c&&e.c.length&&e.c.every(n=>/polar/i.test(n)))),now=Date.now(),today=+d0(new Date());/* Polar-Kalender ausblenden */tmCals(all);
+  remRender(c.txt);const all=parse(c.txt).filter(e=>!(e.c&&e.c.length&&e.c.every(n=>/polar/i.test(n)))),now=Date.now(),today=+d0(new Date());/* Polar-Kalender ausblenden */tmCals(all);
   const TS=new Map();const T=all.filter(e=>{const k=e.k+"|"+(+e.d)+"|"+e.t;const f=TS.get(k);if(f){e.c.forEach(c=>{if(!f.c.includes(c))f.c.push(c);});return false;}TS.set(k,e);return true;}).filter(e=>e.k==="T"&&(e.a?+d0(e.d)>=today:+e.d>=now-30*60e3)&&+d0(e.d)<=today+(new Date().getHours()>=20?2:1)*864e5).sort((a,b)=>a.d-b.d);
   const BS=new Set();const B=all.filter(e=>{const k=+d0(e.d)+"|"+gebName(e.t);if(BS.has(k))return false;BS.add(k);return true;}).filter(e=>e.k==="B"&&+d0(e.d)>=today&&+d0(e.d)<=today+8*864e5).sort((a,b)=>a.d-b.d);
   const bt=B.find(e=>+d0(e.d)===today);
@@ -3429,8 +3449,8 @@ async function tmFetch(){const t=load("cal_topic");if(!t||TMBUSY){tmRender();ret
         const nd=new Date(),td=nd.getFullYear()+"-"+String(nd.getMonth()+1).padStart(2,"0")+"-"+String(nd.getDate()).padStart(2,"0");
         /* alle Einträge von heute (auch bereits begonnene) aus früheren Abrufen übernehmen */const isTodayAllDay=l=>new RegExp("^\\s*[BT]\\s*\\|\\s*"+td).test(l);
         const norm=l=>l.toLowerCase().replace(/\s+/g," ").trim();
-        msg=msg.replace(/\r?\n(?![BbTt]\s*\|)/g," ");const have=new Set(msg.split(/\r?\n/).map(norm));const add=[];
-        [c&&c.txt||"",...olds].forEach(txt=>String(txt).replace(/\r?\n(?![BbTt]\s*\|)/g," ").split(/\r?\n/).forEach(l=>{if(isTodayAllDay(l)&&!have.has(norm(l))){have.add(norm(l));add.push(l);}}));
+        msg=msg.replace(/\r?\n(?![BbTtRrXx]\s*\|)/g," ");const have=new Set(msg.split(/\r?\n/).map(norm));const add=[];
+        [c&&c.txt||"",...olds].forEach(txt=>String(txt).replace(/\r?\n(?![BbTtRrXx]\s*\|)/g," ").split(/\r?\n/).forEach(l=>{if(isTodayAllDay(l)&&!have.has(norm(l))){have.add(norm(l));add.push(l);}}));
         if(add.length)msg=add.join("\n")+"\n"+msg;
         store("cal_data",{at:last.time*1000,txt:msg});
         /* 02.12.: ergänzte Einträge (z. B. Geburtstag heute) zurück in den Kanal schreiben, damit alle Geräte sie sehen –
