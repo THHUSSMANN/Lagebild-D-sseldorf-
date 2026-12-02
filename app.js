@@ -2928,13 +2928,13 @@ document.querySelectorAll("#tiles .tile").forEach(t=>{
 $("arrange").addEventListener("click",()=>{
   EDITING=!EDITING;$("tiles").classList.toggle("editing",EDITING);
   $("arrange").textContent=EDITING?"Fertig":"Anordnen";$("arrange-hint").hidden=!EDITING;$("arrange-reset").hidden=!EDITING;
-  if(window.Sortable&&!SORT)SORT=Sortable.create($("tiles"),{animation:150,forceFallback:true,fallbackOnBody:true,fallbackTolerance:4,delay:0,filter:".ctl button",preventOnFilter:false,ghostClass:"tile-ghost",chosenClass:"tile-chosen",dragClass:"tile-drag",onStart:()=>$("tiles").classList.add("dragging"),onEnd:()=>{$("tiles").classList.remove("dragging");saveTileOrder();}});
+  if(window.Sortable&&!SORT)SORT=Sortable.create($("tiles"),{animation:150,forceFallback:true,fallbackOnBody:true,fallbackTolerance:4,delay:280,delayOnTouchOnly:true,touchStartThreshold:6,filter:".ctl button",preventOnFilter:false,ghostClass:"tile-ghost",chosenClass:"tile-chosen",dragClass:"tile-drag",onStart:()=>$("tiles").classList.add("dragging"),onEnd:()=>{$("tiles").classList.remove("dragging");saveTileOrder();}});
   if(SORT)SORT.option("disabled",!EDITING);
   if(!EDITING)saveTileOrder();
   document.body.classList.toggle("arranging",EDITING);if(!EDITING)buildViewbar();
   // Tools lassen sich im selben Modus verschieben
   if(EDITING){$("tools").hidden=false;$("tools-toggle").setAttribute("aria-expanded","true");}
-  if(window.Sortable&&!TSORT)TSORT=Sortable.create($("toolgrid"),{animation:150,forceFallback:true,fallbackOnBody:true,fallbackTolerance:4,ghostClass:"tile-ghost"});
+  if(window.Sortable&&!TSORT)TSORT=Sortable.create($("toolgrid"),{animation:150,forceFallback:true,fallbackOnBody:true,fallbackTolerance:4,delay:280,delayOnTouchOnly:true,touchStartThreshold:6,ghostClass:"tile-ghost"});
   if(TSORT&&!HEDIT)TSORT.option("disabled",!EDITING);
   if(!EDITING)store("tool_order",[...$("toolgrid").children].map(x=>x.dataset.tool));
 });
@@ -3516,3 +3516,7 @@ addEventListener("hashchange",()=>setTimeout(vtopCenter,60));addEventListener("l
   const show=k=>{if(!box[k])k="allg";seg.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.sg===k));G.forEach(([g])=>box[g].hidden=g!==k);try{sessionStorage.setItem("lb_setgrp",k);}catch(e){}};
   seg.addEventListener("click",e=>{const b=e.target.closest("[data-sg]");if(b){show(b.dataset.sg);seg.scrollIntoView({block:"start",behavior:"smooth"});}});
   let k0="allg";try{k0=sessionStorage.getItem("lb_setgrp")||"allg";}catch(e){}show(k0);}}
+
+/* 02.12.: beim Anordnen schwebender „Fertig“-Knopf unten – kein Scrollen bis zum Ende nötig */
+{const b=document.createElement("button");b.type="button";b.id="arr-float";b.textContent="✓ Fertig – Anordnung speichern";document.body.appendChild(b);
+ b.addEventListener("click",()=>{const a=$("arrange");if(a&&document.body.classList.contains("arranging"))a.click();});}

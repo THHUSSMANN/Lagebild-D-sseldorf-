@@ -1490,6 +1490,10 @@ body.fxon .view .view-x{visibility:hidden}
 .qapp.remnow{background:linear-gradient(135deg,#ff453a,#ff9500)!important;color:#fff!important;font-weight:800;animation:remPulse 1.4s ease-in-out infinite}.qapp.remnow .mi{color:#fff}
 @keyframes remPulse{0%,100%{box-shadow:0 0 0 2px rgba(255,69,58,.7) inset,0 0 0 0 rgba(255,69,58,0)}50%{box-shadow:0 0 0 2px rgba(255,90,60,1) inset,0 0 18px 4px rgba(255,69,58,.5)}}
 @media (prefers-reduced-motion:reduce){.tm-row.rem-now,.qapp.remnow{animation:none}}
+
+#arr-float{position:fixed;z-index:130;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);display:none;
+  padding:15px 26px;border-radius:999px;border:0;font:800 17px var(--f-body);color:#fff;background:linear-gradient(180deg,#34c759,#248a3d);box-shadow:0 8px 26px rgba(0,0,0,.35);white-space:nowrap}
+body.arranging #arr-float{display:block}
 </style>
 </head>
 <body>
@@ -1522,7 +1526,7 @@ body.fxon .view .view-x{visibility:hidden}
         <div class="r-grp" id="r-ard" hidden role="dialog" aria-label="Rubriken"></div>
         </div>
     </div>
-    <p class="harrange-hint" id="harrange-hint" hidden>Themen und Tools mit dem Finger verschieben (kurz gedrückt halten) – „Fertig“ unten speichert.</p>
+    <p class="harrange-hint" id="harrange-hint" hidden>Kachel kurz gedrückt halten, dann verschieben – normal wischen scrollt. Der grüne Knopf „Fertig“ unten speichert.</p>
     <button type="button" class="hbtn tools-toggle" id="tools-toggle" aria-expanded="false"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L4 16.8V20h3.2l5.3-5.3a4 4 0 0 0 5.2-5.4l-2.5 2.5-2.3-.6-.6-2.3z"/></svg>Tools <span class="rcaret">▾</span></button>
     <div class="tools" id="tools" hidden role="dialog" aria-label="Tools">
     <div class="t-head"><div><h2>Tools</h2><p>Werkzeuge, Links &amp; Einstellungen</p></div><button type="button" class="td-x x-round" data-tools-close aria-label="Tools schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
