@@ -3486,13 +3486,13 @@ addEventListener("hashchange",()=>setTimeout(vtopCenter,60));addEventListener("l
  try{const o=JSON.parse(sessionStorage.getItem(K)||"null");if(o&&o.h===location.hash&&o.y>0&&Date.now()-o.at<6*3600e3){let n=0,stop=0;addEventListener("touchstart",()=>stop=1,{once:true,passive:true});addEventListener("wheel",()=>stop=1,{once:true,passive:true});const go=()=>{if(stop)return;if(scrollY<o.y-40&&document.body.scrollHeight>o.y+innerHeight*.5)scrollTo(0,o.y);if(++n<8)setTimeout(go,500);};setTimeout(go,700);}}catch(e){}}
 
 /* 02.12.: schwebendes ✕ – sobald das ✕ einer Unteransicht aus dem Bild scrollt, erscheint es oben rechts fest */
-{const fx=document.createElement("a");fx.id="fx";fx.href="#";fx.setAttribute("aria-label","Schließen, eine Ebene zurück");
- fx.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';document.body.appendChild(fx);
+{const fx=document.createElement("div");fx.id="fx";
+ fx.innerHTML='<span class="fx-t"></span><a href="#" aria-label="Schließen, eine Ebene zurück"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>';document.body.appendChild(fx);const fa=fx.querySelector("a"),ft=fx.querySelector(".fx-t");
  const cur=()=>{const v=[...document.querySelectorAll(".view")].find(v=>!v.hidden&&v.offsetParent!==null);return v?v.querySelector(".view-x"):null;};
- let raf=0;const upd=()=>{raf=0;const x=cur();if(!x){fx.classList.remove("on");return;}const r=x.getBoundingClientRect();fx.classList.toggle("on",r.bottom<8);fx.href=x.getAttribute("href")||"#";};
+ let raf=0;const upd=()=>{raf=0;const x=cur();if(!x){fx.classList.remove("on");return;}const r=x.getBoundingClientRect();fx.classList.toggle("on",r.bottom<8);fa.href=x.getAttribute("href")||"#";const v=x.closest(".view"),h=v&&v.querySelector("h2");ft.textContent=h?h.textContent.trim():"";};
  const req=()=>{if(!raf)raf=requestAnimationFrame(upd);};
  addEventListener("scroll",req,{passive:true});addEventListener("hashchange",()=>setTimeout(upd,60));addEventListener("resize",req);
- fx.addEventListener("click",e=>{const x=cur();if(x){e.preventDefault();x.click();}setTimeout(upd,80);});}
+ fa.addEventListener("click",e=>{const x=cur();if(x){e.preventDefault();x.click();}setTimeout(upd,80);});}
 
 /* 02.12.: Einstellungen in Rubriken (Reiter oben, iOS-Stil) – auf allen Geräten gleich aufgebaut */
 {const st=document.querySelector("#v-einstellungen .settings");
@@ -3503,6 +3503,7 @@ addEventListener("hashchange",()=>setTimeout(vtopCenter,60));addEventListener("l
   G.forEach(([k,l,d])=>{const b=document.createElement("button");b.type="button";b.dataset.sg=k;b.textContent=l;seg.appendChild(b);
     const g=document.createElement("div");g.className="setgrp";g.dataset.sg=k;g.innerHTML='<p class="setgrp-d">'+d+'</p>';box[k]=g;});
   [...st.children].forEach(f=>{const lab=f.querySelector("label");const t=(lab?lab.textContent:"").trim();(box[rule(t)]).appendChild(f);});
+  {const sy=box.allg.querySelector("#sync-field"),ds=[...box.allg.children].find(f=>/^Darstellung/.test((f.querySelector("label")||{}).textContent||""));if(sy&&ds)sy.after(ds);}
   st.before(seg);G.forEach(([k])=>st.appendChild(box[k]));st.classList.add("grouped");
   const show=k=>{if(!box[k])k="allg";seg.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.sg===k));G.forEach(([g])=>box[g].hidden=g!==k);try{sessionStorage.setItem("lb_setgrp",k);}catch(e){}};
   seg.addEventListener("click",e=>{const b=e.target.closest("[data-sg]");if(b){show(b.dataset.sg);seg.scrollIntoView({block:"start",behavior:"smooth"});}});
