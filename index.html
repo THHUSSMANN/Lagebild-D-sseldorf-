@@ -109,6 +109,8 @@ a{color:var(--accent)}
 .small{font-size:13px}
 /* Kopf */
 header.top{background:var(--head);color:var(--head-fg);padding-top:max(12px,env(safe-area-inset-top,0px));padding-bottom:12px}
+/* 02.12.: iPad/Mac – mehr Luft oben, damit Name und Knöpfe nicht unter dem unscharfen Statusleisten-Rand (iPadOS 26) liegen */
+@media (min-width:700px){header.top{padding-top:calc(env(safe-area-inset-top,0px) + 26px);padding-bottom:16px}}
 header.top .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px}
 .brand{display:flex;flex-direction:column;gap:1px;min-width:0}
 .brand .sub{font-size:13px;opacity:.75}
