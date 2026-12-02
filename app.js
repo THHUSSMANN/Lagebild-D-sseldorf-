@@ -3493,7 +3493,7 @@ addEventListener("hashchange",()=>setTimeout(vtopCenter,60));addEventListener("l
 {const fx=document.createElement("div");fx.id="fx";
  fx.innerHTML='<span class="fx-t"></span><a href="#" aria-label="Schließen, eine Ebene zurück"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>';document.body.appendChild(fx);const fa=fx.querySelector("a"),ft=fx.querySelector(".fx-t");
  const cur=()=>{const v=[...document.querySelectorAll(".view")].find(v=>!v.hidden&&v.offsetParent!==null);return v?v.querySelector(".view-x"):null;};
- let raf=0;const upd=()=>{raf=0;const x=cur();if(!x){fx.classList.remove("on");return;}const r=x.getBoundingClientRect();fx.classList.toggle("on",r.bottom<8);fa.href=x.getAttribute("href")||"#";const v=x.closest(".view"),h=v&&v.querySelector("h2");ft.textContent=h?h.textContent.trim():"";};
+ let raf=0;const upd=()=>{raf=0;const x=cur();if(!x){fx.classList.remove("on");document.body.classList.remove("fxon");return;}/* 02.12.: Leiste mit ✕ immer sichtbar, sobald eine Unteransicht offen ist – das ✕ wandert nicht mehr mit */fx.classList.add("on");document.body.classList.add("fxon");fa.href=x.getAttribute("href")||"#";const v=x.closest(".view"),h=v&&v.querySelector("h2");ft.textContent=h?h.textContent.trim():"";};
  const req=()=>{if(!raf)raf=requestAnimationFrame(upd);};
  addEventListener("scroll",req,{passive:true});addEventListener("hashchange",()=>setTimeout(upd,60));addEventListener("resize",req);
  fa.addEventListener("click",e=>{const x=cur();if(x){e.preventDefault();x.click();}setTimeout(upd,80);});}
