@@ -3399,7 +3399,7 @@ function tmRender(){const c=load("cal_data");const url=$("tm-url");if(url)url.te
   if(!c){setKpi("k-termine","einrichten","Apple-Kalender","info");if($("tm-next"))$("tm-next").innerHTML='<div class="state">Noch keine Termine empfangen. Kurzbefehl „Kalender Dashboard“ einrichten und einmal ausführen – siehe Tools → Einstellungen → „Termine aus dem Apple-Kalender“.</div>';if($("tm-geb"))$("tm-geb").innerHTML="";if($("tm-sub"))$("tm-sub").textContent="";return;}
   const all=parse(c.txt).filter(e=>!(e.c&&e.c.length&&e.c.every(n=>/polar/i.test(n)))),now=Date.now(),today=+d0(new Date());/* Polar-Kalender ausblenden */tmCals(all);
   const TS=new Map();const T=all.filter(e=>{const k=e.k+"|"+(+e.d)+"|"+e.t;const f=TS.get(k);if(f){e.c.forEach(c=>{if(!f.c.includes(c))f.c.push(c);});return false;}TS.set(k,e);return true;}).filter(e=>e.k==="T"&&(e.a?+d0(e.d)>=today:+e.d>=now-30*60e3)&&+d0(e.d)<=today+(new Date().getHours()>=20?2:1)*864e5).sort((a,b)=>a.d-b.d);
-  const B=all.filter(e=>e.k==="B"&&+d0(e.d)>=today&&+d0(e.d)<=today+8*864e5).sort((a,b)=>a.d-b.d);
+  const BS=new Set();const B=all.filter(e=>{const k=+d0(e.d)+"|"+gebName(e.t);if(BS.has(k))return false;BS.add(k);return true;}).filter(e=>e.k==="B"&&+d0(e.d)>=today&&+d0(e.d)<=today+8*864e5).sort((a,b)=>a.d-b.d);
   const bt=B.find(e=>+d0(e.d)===today);
   {const q=$("qa-termine");if(q){const bts=B.filter(e=>+d0(e.d)===today);q.classList.toggle("bday",bts.length>0);
     const tv=q.querySelector(".qa-tv");if(tv)tv.textContent=bts.length?"🎂 "+(bts.length>1?bts.length+" Geburtstage":"Geburtstag"):"Termine";q.title=bts.map(e=>gebName(e.t)).join(", ");}}
@@ -3425,14 +3425,17 @@ async function tmFetch(){const t=load("cal_topic");if(!t||TMBUSY){tmRender();ret
            liefert sie nach Mitternacht nicht mehr. Deshalb aus früheren Abrufen (lokal + ntfy-Zwischenspeicher) für heute übernehmen. */
         /* lange Sendungen liegen bei ntfy als Anhang – die heutigen (max. 10) mitladen */
         const t0=new Date();t0.setHours(0,0,0,0);
-        const olds=await Promise.all(all.filter(m=>m!==last&&m.time*1000>=+t0).slice(-10).map(async m=>{if(m.attachment&&m.attachment.url){try{return await(await fetch(m.attachment.url)).text();}catch(e){return "";}}return m.message||"";}));
+        const olds=await Promise.all(all.filter(m=>m!==last).slice(-15).map(async m=>{if(m.attachment&&m.attachment.url){try{return await(await fetch(m.attachment.url)).text();}catch(e){return "";}}return m.message||"";}));
         const nd=new Date(),td=nd.getFullYear()+"-"+String(nd.getMonth()+1).padStart(2,"0")+"-"+String(nd.getDate()).padStart(2,"0");
         /* alle Einträge von heute (auch bereits begonnene) aus früheren Abrufen übernehmen */const isTodayAllDay=l=>new RegExp("^\\s*[BT]\\s*\\|\\s*"+td).test(l);
         const norm=l=>l.toLowerCase().replace(/\s+/g," ").trim();
         msg=msg.replace(/\r?\n(?![BbTt]\s*\|)/g," ");const have=new Set(msg.split(/\r?\n/).map(norm));const add=[];
         [c&&c.txt||"",...olds].forEach(txt=>String(txt).replace(/\r?\n(?![BbTt]\s*\|)/g," ").split(/\r?\n/).forEach(l=>{if(isTodayAllDay(l)&&!have.has(norm(l))){have.add(norm(l));add.push(l);}}));
         if(add.length)msg=add.join("\n")+"\n"+msg;
-        store("cal_data",{at:last.time*1000,txt:msg});}}}catch(e){}
+        store("cal_data",{at:last.time*1000,txt:msg});
+        /* 02.12.: ergänzte Einträge (z. B. Geburtstag heute) zurück in den Kanal schreiben, damit alle Geräte sie sehen –
+           mit Kennzeile „X|merged“, damit daraus keine Schleife entsteht */
+        if(add.length&&!/^X\|merged/m.test(msg)){try{await fetch("https://ntfy.sh/"+encodeURIComponent(t),{method:"POST",body:"X|merged\n"+msg});}catch(e){}}}}}catch(e){}
   TMBUSY=0;tmRender();}
 window.tmFetch=tmFetch;
 tmTopic();tmRender();tmFetch();
