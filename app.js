@@ -3408,17 +3408,17 @@ function remRender(txt){const box=$("tm-rem");if(!box)return;const R=[];
   {const sb=$("rem-sub");const c=load("cal_data");if(sb&&c)sb.textContent="Stand "+new Date(c.at).toLocaleString("de-DE",{weekday:"short",hour:"2-digit",minute:"2-digit"})+" Uhr";}
   if(!R.length){box.innerHTML='<div class="state">Keine offenen Erinnerungen.</div>';return;}
   const t0=+d0(new Date()),dd=e=>e.due?+d0(e.due):null;R.sort((a,b)=>(a.due?+a.due:9e15)-(b.due?+b.due:9e15));
-  const grp=[["Jetzt fällig",e=>e.due&&(e.due.getHours()||e.due.getMinutes())&&dd(e)===t0&&Date.now()>=+e.due-15*60e3,"now"],["Überfällig",e=>!!e.due&&(dd(e)<t0||(+e.due<Date.now()&&(e.due.getHours()||e.due.getMinutes()))),"over"],["Heute",e=>e.due&&dd(e)===t0,""],["Morgen",e=>e.due&&dd(e)===t0+864e5,""],["Später",e=>e.due&&dd(e)>t0+864e5,""],["Ohne Datum",e=>!e.due,""]];
+  const grp=[["Jetzt fällig",e=>e.due&&(e.due.getHours()||e.due.getMinutes())&&dd(e)===t0&&Date.now()>=+e.due-30*60e3,"now"],["Überfällig",e=>!!e.due&&(dd(e)<t0||(+e.due<Date.now()&&(e.due.getHours()||e.due.getMinutes()))),"over"],["Heute",e=>e.due&&dd(e)===t0,""],["Morgen",e=>e.due&&dd(e)===t0+864e5,""],["Später",e=>e.due&&dd(e)>t0+864e5,""],["Ohne Datum",e=>!e.due,""]];
   const used=new Set();let h="";
   grp.forEach(([lbl,f,cls])=>{const L=R.filter(e=>!used.has(e)&&f(e));if(!L.length)return;L.forEach(e=>used.add(e));
     h+='<div class="tm-day'+(cls?" rem-"+cls:"")+'">'+lbl+'<b>'+L.length+'</b></div>'+L.map(e=>{const allday=e.due&&e.due.getHours()===0&&e.due.getMinutes()===0;
       const p2=n=>String(n).padStart(2,"0");
       const w=!e.due?"":(dd(e)===t0||dd(e)===t0+864e5)?(allday?"":tm(e.due)):(p2(e.due.getDate())+"."+p2(e.due.getMonth()+1)+"."+e.due.getFullYear());
       const w2=!e.due||dd(e)===t0||dd(e)===t0+864e5?"":(["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"][e.due.getDay()]+(allday?"":", "+tm(e.due)+" Uhr"));
-      const now=e.due&&(e.due.getHours()||e.due.getMinutes())&&dd(e)===t0&&Date.now()>=+e.due-15*60e3;return '<div class="tm-row rem'+(cls?" rem-"+cls:"")+(now?" rem-now":"")+'"><span class="rem-dot"></span><div class="tm-when">'+esc(w)+(w2?'<small>'+esc(w2)+'</small>':'')+'</div><div class="tm-what">'+esc(e.title)+(e.list?'<small>'+esc(e.list)+'</small>':'')+'</div></div>';}).join("");});
+      const now=e.due&&(e.due.getHours()||e.due.getMinutes())&&dd(e)===t0&&Date.now()>=+e.due-30*60e3;return '<div class="tm-row rem'+(cls?" rem-"+cls:"")+(now?" rem-now":"")+'"><span class="rem-dot"></span><div class="tm-when">'+esc(w)+(w2?'<small>'+esc(w2)+'</small>':'')+'</div><div class="tm-what">'+esc(e.title)+(e.list?'<small>'+esc(e.list)+'</small>':'')+'</div></div>';}).join("");});
   box.innerHTML=h;
-  /* 02.12.: fällige Erinnerungen (heute, ab 15 Min. vor der Uhrzeit) – Kopf-Knopf blinkt */
-  const nowN=R.filter(e=>e.due&&(e.due.getHours()||e.due.getMinutes())&&dd(e)===t0&&Date.now()>=+e.due-15*60e3).length;
+  /* 02.12.: fällige Erinnerungen (heute, ab 30 Min. vor der Uhrzeit) – Kopf-Knopf blinkt */
+  const nowN=R.filter(e=>e.due&&(e.due.getHours()||e.due.getMinutes())&&dd(e)===t0&&Date.now()>=+e.due-30*60e3).length;
   const q=$("qa-rem"),lb=q&&q.querySelector(".qa-rl");if(q){q.classList.toggle("remnow",nowN>0);if(lb)lb.textContent=nowN?"⏰ "+(nowN>1?nowN+" fällig":"Fällig"):"Erinnerungen";}}
 setInterval(()=>{try{const c=load("cal_data");if(c)remRender(c.txt);}catch(e){}},60e3);
 function tmRender(){const c=load("cal_data");const url=$("tm-url");if(url)url.textContent="https://ntfy.sh/"+tmTopic();const tl=$("tm-link");if(tl)tl.textContent=location.origin+location.pathname+"?ort=duesseldorf&k="+tmTopic();
