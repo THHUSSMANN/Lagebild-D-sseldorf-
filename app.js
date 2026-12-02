@@ -3493,3 +3493,17 @@ addEventListener("hashchange",()=>setTimeout(vtopCenter,60));addEventListener("l
  const req=()=>{if(!raf)raf=requestAnimationFrame(upd);};
  addEventListener("scroll",req,{passive:true});addEventListener("hashchange",()=>setTimeout(upd,60));addEventListener("resize",req);
  fx.addEventListener("click",e=>{const x=cur();if(x){e.preventDefault();x.click();}setTimeout(upd,80);});}
+
+/* 02.12.: Einstellungen in Rubriken (Reiter oben, iOS-Stil) – auf allen Geräten gleich aufgebaut */
+{const st=document.querySelector("#v-einstellungen .settings");
+ if(st&&!st.dataset.grp){st.dataset.grp=1;
+  const G=[["allg","Allgemein","Darstellung, Geräte übertragen, Termine & Kalenderfarben"],["orte","Orte","Orte, Adressen, Haltestellen & Wege"],["knopf","Knöpfe","Kurzbefehle für Kopfleiste, Musik & Licht"],["mail","Mail","Lage-Mail: Morgen-Zusammenfassung & Empfänger"],["key","Schlüssel","Zugänge zu Datendiensten – nur auf diesem Gerät"]];
+  const rule=t=>/^Übertragen|^Termine aus|^Darstellung/.test(t)?"allg":/^Ort hinzu|^Meine Orte|^Meine Adresse|^Haltestelle|^Meine Strecken|Google Maps ohne/.test(t)?"orte":/^Kopf-Knopf|^Knopf|^Link zur Finanz/.test(t)?"knopf":/^Lage-Mail|^Empfänger/.test(t)?"mail":"key";
+  const box={};const seg=document.createElement("div");seg.className="tabseg setseg";seg.setAttribute("role","tablist");
+  G.forEach(([k,l,d])=>{const b=document.createElement("button");b.type="button";b.dataset.sg=k;b.textContent=l;seg.appendChild(b);
+    const g=document.createElement("div");g.className="setgrp";g.dataset.sg=k;g.innerHTML='<p class="setgrp-d">'+d+'</p>';box[k]=g;});
+  [...st.children].forEach(f=>{const lab=f.querySelector("label");const t=(lab?lab.textContent:"").trim();(box[rule(t)]).appendChild(f);});
+  st.before(seg);G.forEach(([k])=>st.appendChild(box[k]));st.classList.add("grouped");
+  const show=k=>{if(!box[k])k="allg";seg.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.sg===k));G.forEach(([g])=>box[g].hidden=g!==k);try{sessionStorage.setItem("lb_setgrp",k);}catch(e){}};
+  seg.addEventListener("click",e=>{const b=e.target.closest("[data-sg]");if(b){show(b.dataset.sg);seg.scrollIntoView({block:"start",behavior:"smooth"});}});
+  let k0="allg";try{k0=sessionStorage.getItem("lb_setgrp")||"allg";}catch(e){}show(k0);}}
