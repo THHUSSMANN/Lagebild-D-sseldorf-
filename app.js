@@ -3424,7 +3424,7 @@ setInterval(()=>{try{const c=load("cal_data");if(c)remRender(c.txt);}catch(e){}}
 function tmRender(){const c=load("cal_data");const url=$("tm-url");if(url)url.textContent="https://ntfy.sh/"+tmTopic();const tl=$("tm-link");if(tl)tl.textContent=location.origin+location.pathname+"?ort=duesseldorf&k="+tmTopic();
   if(!c){setKpi("k-termine","einrichten","Apple-Kalender","info");if($("tm-next"))$("tm-next").innerHTML='<div class="state">Noch keine Termine empfangen. Kurzbefehl „Kalender Dashboard“ einrichten und einmal ausführen – siehe Tools → Einstellungen → „Termine aus dem Apple-Kalender“.</div>';if($("tm-geb"))$("tm-geb").innerHTML="";if($("tm-sub"))$("tm-sub").textContent="";return;}
   remRender(c.txt);const all=parse(c.txt).filter(e=>!(e.c&&e.c.length&&e.c.every(n=>/polar/i.test(n)))),now=Date.now(),today=+d0(new Date());/* Polar-Kalender ausblenden */tmCals(all);
-  const TS=new Map();const T=all.filter(e=>{const k=e.k+"|"+(+e.d)+"|"+e.t;const f=TS.get(k);if(f){e.c.forEach(c=>{if(!f.c.includes(c))f.c.push(c);});return false;}TS.set(k,e);return true;}).filter(e=>e.k==="T"&&(e.a?+d0(e.d)>=today:+e.d>=now-30*60e3)&&+d0(e.d)<=today+(new Date().getHours()>=20?2:1)*864e5).sort((a,b)=>a.d-b.d);
+  const TS=new Map();const T=all.filter(e=>{const k=e.k+"|"+(+e.d)+"|"+e.t;const f=TS.get(k);if(f){e.c.forEach(c=>{if(!f.c.includes(c))f.c.push(c);});return false;}TS.set(k,e);return true;}).filter(e=>e.k==="T"&&(e.a?+d0(e.d)>=today:+e.d>=now-30*60e3)&&+d0(e.d)<=today+2*864e5).sort((a,b)=>a.d-b.d);
   const BS=new Set();const B=all.filter(e=>{const k=+d0(e.d)+"|"+gebName(e.t);if(BS.has(k))return false;BS.add(k);return true;}).filter(e=>e.k==="B"&&+d0(e.d)>=today&&+d0(e.d)<=today+8*864e5).sort((a,b)=>a.d-b.d);
   const bt=B.find(e=>+d0(e.d)===today);
   {const q=$("qa-termine");if(q){const bts=B.filter(e=>+d0(e.d)===today);q.classList.toggle("bday",bts.length>0);
@@ -3435,9 +3435,9 @@ function tmRender(){const c=load("cal_data");const url=$("tm-url");if(url)url.te
   if($("tm-next")){/* 01.12.: nach Tagen gebündelt – heute und morgen */
     const grp=(n,lbl)=>{const L=T.filter(e=>+d0(e.d)===today+n*864e5);const dd=new Date(today+n*864e5+12*36e5);
       return '<div class="tm-day d'+n+'">'+lbl+' <span>'+WD[dd.getDay()]+', '+dd.getDate()+'.'+(dd.getMonth()+1)+'.</span><b>'+(L.length?L.length+(L.length===1?" Termin":" Termine"):"frei")+'</b></div>'+(L.length?L.map(e=>row(e)).join(""):'<div class="state small">Keine Termine.</div>');};
-    /* 01.12.: ab 20 Uhr zusätzlich übermorgen */const late=new Date().getHours()>=20;
+    /* 01.12.: ab 20 Uhr zusätzlich übermorgen */const late=true;/* 02.12.: immer 3 Tage */
     $("tm-next").innerHTML=grp(0,"Heute")+grp(1,"Morgen")+(late?grp(2,"Übermorgen"):"");
-    const hs=$("tm-next").closest("section")&&$("tm-next").closest("section").querySelector(".src");if(hs)hs.textContent=late?"bis übermorgen":"heute & morgen";}
+    const hs=$("tm-next").closest("section")&&$("tm-next").closest("section").querySelector(".src");if(hs)hs.textContent="heute bis übermorgen";}
   if($("tm-geb"))$("tm-geb").innerHTML=B.length?B.map(e=>row(e,1)).join(""):'<div class="state">Keine Geburtstage in den nächsten 8 Tagen.</div>';
   if($("tm-sub"))$("tm-sub").textContent="Stand "+new Date(c.at).toLocaleString("de-DE",{weekday:"short",hour:"2-digit",minute:"2-digit"})+" Uhr";}
 let TMBUSY=0;
