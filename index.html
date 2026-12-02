@@ -607,7 +607,7 @@ details.cr>summary.route-h::-webkit-details-marker{display:none}
 :is(#v-termine,#v-erinnerungen) .tm-day.rem-over{background:linear-gradient(135deg,#ff453a,#c81e14);color:#fff}
 :is(#v-termine,#v-erinnerungen) .tm-row.rem .rem-dot{flex:0 0 16px;height:16px;border-radius:50%;border:2px solid var(--muted);box-sizing:border-box}
 :is(#v-termine,#v-erinnerungen) .tm-row.rem-over .rem-dot{border-color:#ff453a}:is(#v-termine,#v-erinnerungen) .tm-row.rem-over .tm-when{color:#ff453a}
-:is(#v-termine,#v-erinnerungen) .tm-row.rem .tm-when{flex:0 0 92px}
+:is(#v-termine,#v-erinnerungen) .tm-row.rem .tm-when{flex:0 0 112px;font-variant-numeric:tabular-nums}
 :is(#v-termine,#v-erinnerungen) .tm-cal{flex:0 0 5px;align-self:stretch;min-height:24px;border-radius:3px;margin-right:-2px}
 .tm-calrow{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line)}.tm-calrow:first-child{border-top:0}
 .tm-calrow .tm-dot{width:14px;height:14px;border-radius:50%;flex:0 0 14px}.tm-calrow .tm-cn{flex:1;min-width:0}.tm-calrow select{min-height:36px!important;width:auto}
@@ -1456,6 +1456,13 @@ body.radio-on.rc-light .qapp.qa-radio,body.radio-on.rc-light .qapp.qa-radio .mi{
 #efa-stops,#efa-stops *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #efa-stops > button:last-child:nth-child(odd){grid-column:1/-1}
 #efa-stops > button.wide{grid-column:1/-1}
+
+/* 02.12.: schwebendes ✕ – bleibt beim Scrollen in Unteransichten oben rechts erreichbar */
+#fx{position:fixed;z-index:120;top:calc(env(safe-area-inset-top,0px) + 10px);right:max(14px,calc((100vw - var(--wrapw,1240px))/2 + 14px));width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:color-mix(in srgb,var(--panel) 72%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);border:1px solid color-mix(in srgb,var(--fg) 16%,transparent);
+  box-shadow:0 6px 22px rgba(0,0,0,.25);color:var(--fg);opacity:0;transform:scale(.8);pointer-events:none;transition:opacity .2s,transform .2s}
+#fx.on{opacity:1;transform:none;pointer-events:auto}#fx svg{width:20px;height:20px;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;fill:none}
+.rem-appcard{padding:10px!important}
 </style>
 </head>
 <body>
@@ -1792,8 +1799,8 @@ body.radio-on.rc-light .qapp.qa-radio,body.radio-on.rc-light .qapp.qa-radio .mi{
 <div class="view" id="v-erinnerungen" data-view="erinnerungen" hidden>
 <section><div class="sec-title"><h2>Erinnerungen</h2><span class="muted small" id="rem-sub"></span></div></section>
 <div class="grid">
+  <section class="card wide rem-appcard"><a class="tm-run" id="rem-app" href="x-apple-reminderkit://">In der Erinnerungen-App öffnen</a></section>
   <section class="card wide" id="v-termine-rem"><div class="card-head"><h2>Offen</h2><span class="src">Apple-Erinnerungen</span></div><div id="tm-rem"><div class="state">wird geladen …</div></div></section>
-  <section class="card wide"><a class="tm-run" id="rem-app" href="x-apple-reminderkit://">In der Erinnerungen-App öffnen</a></section>
 </div>
 </div>
 <div class="view" id="v-termine" data-view="termine" hidden>

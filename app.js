@@ -3412,8 +3412,10 @@ function remRender(txt){const box=$("tm-rem");if(!box)return;const R=[];
   const used=new Set();let h="";
   grp.forEach(([lbl,f,cls])=>{const L=R.filter(e=>!used.has(e)&&f(e));if(!L.length)return;L.forEach(e=>used.add(e));
     h+='<div class="tm-day'+(cls?" rem-"+cls:"")+'">'+lbl+'<b>'+L.length+'</b></div>'+L.map(e=>{const allday=e.due&&e.due.getHours()===0&&e.due.getMinutes()===0;
-      const w=!e.due?"":(dd(e)===t0||dd(e)===t0+864e5)?(allday?"":tm(e.due)):(WD[e.due.getDay()]+" "+e.due.getDate()+"."+(e.due.getMonth()+1)+"."+(e.due.getFullYear()!==new Date().getFullYear()?String(e.due.getFullYear()).slice(2):"")+(allday?"":" "+tm(e.due)));
-      return '<div class="tm-row rem'+(cls?" rem-"+cls:"")+'"><span class="rem-dot"></span><div class="tm-when">'+esc(w)+'</div><div class="tm-what">'+esc(e.title)+(e.list?'<small>'+esc(e.list)+'</small>':'')+'</div></div>';}).join("");});
+      const p2=n=>String(n).padStart(2,"0");
+      const w=!e.due?"":(dd(e)===t0||dd(e)===t0+864e5)?(allday?"":tm(e.due)):(p2(e.due.getDate())+"."+p2(e.due.getMonth()+1)+"."+e.due.getFullYear());
+      const w2=!e.due||dd(e)===t0||dd(e)===t0+864e5?"":(["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"][e.due.getDay()]+(allday?"":", "+tm(e.due)+" Uhr"));
+      return '<div class="tm-row rem'+(cls?" rem-"+cls:"")+'"><span class="rem-dot"></span><div class="tm-when">'+esc(w)+(w2?'<small>'+esc(w2)+'</small>':'')+'</div><div class="tm-what">'+esc(e.title)+(e.list?'<small>'+esc(e.list)+'</small>':'')+'</div></div>';}).join("");});
   box.innerHTML=h;}
 function tmRender(){const c=load("cal_data");const url=$("tm-url");if(url)url.textContent="https://ntfy.sh/"+tmTopic();const tl=$("tm-link");if(tl)tl.textContent=location.origin+location.pathname+"?ort=duesseldorf&k="+tmTopic();
   if(!c){setKpi("k-termine","einrichten","Apple-Kalender","info");if($("tm-next"))$("tm-next").innerHTML='<div class="state">Noch keine Termine empfangen. Kurzbefehl „Kalender Dashboard“ einrichten und einmal ausführen – siehe Tools → Einstellungen → „Termine aus dem Apple-Kalender“.</div>';if($("tm-geb"))$("tm-geb").innerHTML="";if($("tm-sub"))$("tm-sub").textContent="";return;}
@@ -3482,3 +3484,12 @@ addEventListener("hashchange",()=>setTimeout(vtopCenter,60));addEventListener("l
 // Scrollposition in Unteransichten merken (iOS lädt die Seite nach App-Wechsel oft neu)
 {const K="lb_scroll";let t=0;addEventListener("scroll",()=>{clearTimeout(t);t=setTimeout(()=>{try{if(location.hash.length>1)sessionStorage.setItem(K,JSON.stringify({h:location.hash,y:Math.round(scrollY),at:Date.now()}));}catch(e){}},250);},{passive:true});
  try{const o=JSON.parse(sessionStorage.getItem(K)||"null");if(o&&o.h===location.hash&&o.y>0&&Date.now()-o.at<6*3600e3){let n=0,stop=0;addEventListener("touchstart",()=>stop=1,{once:true,passive:true});addEventListener("wheel",()=>stop=1,{once:true,passive:true});const go=()=>{if(stop)return;if(scrollY<o.y-40&&document.body.scrollHeight>o.y+innerHeight*.5)scrollTo(0,o.y);if(++n<8)setTimeout(go,500);};setTimeout(go,700);}}catch(e){}}
+
+/* 02.12.: schwebendes ✕ – sobald das ✕ einer Unteransicht aus dem Bild scrollt, erscheint es oben rechts fest */
+{const fx=document.createElement("a");fx.id="fx";fx.href="#";fx.setAttribute("aria-label","Schließen, eine Ebene zurück");
+ fx.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';document.body.appendChild(fx);
+ const cur=()=>{const v=[...document.querySelectorAll(".view")].find(v=>!v.hidden&&v.offsetParent!==null);return v?v.querySelector(".view-x"):null;};
+ let raf=0;const upd=()=>{raf=0;const x=cur();if(!x){fx.classList.remove("on");return;}const r=x.getBoundingClientRect();fx.classList.toggle("on",r.bottom<8);fx.href=x.getAttribute("href")||"#";};
+ const req=()=>{if(!raf)raf=requestAnimationFrame(upd);};
+ addEventListener("scroll",req,{passive:true});addEventListener("hashchange",()=>setTimeout(upd,60));addEventListener("resize",req);
+ fx.addEventListener("click",e=>{const x=cur();if(x){e.preventDefault();x.click();}setTimeout(upd,80);});}
