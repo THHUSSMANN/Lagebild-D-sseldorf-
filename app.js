@@ -3419,7 +3419,11 @@ function remRender(txt){const box=$("tm-rem");if(!box)return;const R=[];
   box.innerHTML=h;
   /* 02.12.: fällige Erinnerungen (heute, ab 30 Min. vor der Uhrzeit) – Kopf-Knopf blinkt */
   const nowN=R.filter(e=>e.due&&(e.due.getHours()||e.due.getMinutes())&&dd(e)===t0&&Date.now()>=+e.due-30*60e3).length;
-  const q=$("qa-rem"),lb=q&&q.querySelector(".qa-rl");if(q){q.classList.toggle("remnow",nowN>0);if(lb)lb.textContent=nowN?"⏰ "+(nowN>1?nowN+" fällig":"Fällig"):"Erinnerungen";}}
+  const q=$("qa-rem"),lb=q&&q.querySelector(".qa-rl");if(q){const tdN=R.filter(e=>e.due&&dd(e)===t0).length,tmN=R.filter(e=>e.due&&dd(e)===t0+864e5).length;
+    /* 02.12.: heute fällig = orange, morgen fällig = gelb, jetzt fällig = blinkend */
+    q.classList.toggle("remtoday",!nowN&&tdN>0);q.classList.toggle("remtom",!nowN&&!tdN&&tmN>0);
+    q.title=(tdN?tdN+" heute fällig":"")+(tdN&&tmN?", ":"")+(tmN?tmN+" morgen fällig":"");
+    q.classList.toggle("remnow",nowN>0);if(lb)lb.textContent=nowN?"⏰ "+(nowN>1?nowN+" fällig":"Fällig"):"Erinnerungen";}}
 setInterval(()=>{try{const c=load("cal_data");if(c)remRender(c.txt);}catch(e){}},60e3);
 function tmRender(){const c=load("cal_data");const url=$("tm-url");if(url)url.textContent="https://ntfy.sh/"+tmTopic();const tl=$("tm-link");if(tl)tl.textContent=location.origin+location.pathname+"?ort=duesseldorf&k="+tmTopic();
   if(!c){setKpi("k-termine","einrichten","Apple-Kalender","info");if($("tm-next"))$("tm-next").innerHTML='<div class="state">Noch keine Termine empfangen. Kurzbefehl „Kalender Dashboard“ einrichten und einmal ausführen – siehe Tools → Einstellungen → „Termine aus dem Apple-Kalender“.</div>';if($("tm-geb"))$("tm-geb").innerHTML="";if($("tm-sub"))$("tm-sub").textContent="";return;}
