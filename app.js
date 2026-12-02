@@ -2735,7 +2735,7 @@ function sonosMark(){const o=sonosGet();document.querySelectorAll("#radio .rsono
   if(t!==N){E.dataset.t=t;T.textContent=N;}if(s!==NS){E.dataset.s=s;S.textContent=NS;}
   E.innerHTML='<b>'+esc(E.dataset.t||"")+'</b><small>'+esc(E.dataset.s||"")+'</small>';E.hidden=!E.dataset.t;};
  const mo=new MutationObserver(sync);[T,S].forEach(x=>mo.observe(x,{childList:true,characterData:true,subtree:true}));}}
-function qaInit(){Object.entries(QA).forEach(([k,[id,def]])=>{const v=load("qa_"+k)||"";const a=$(id);if(a)a.href=v||def;const i=$(id+"-in");if(i)i.value=v;});}
+function qaInit(){Object.entries(QA).forEach(([k,[id,def]])=>{const v=load("qa_"+k)||"";const a=$(id);if(a)a.href=v||def;const i=$(id+"-in");if(i)i.value=v;});/* 02.12.: Kopf-Knopf „Erinnerungen“ öffnet die Liste im Dashboard, die App über den Knopf dort */{const r=$("qa-rem");if(r)r.href="#erinnerungen";const ra=$("rem-app");if(ra)ra.href=load("qa_rem")||"x-apple-reminderkit://";}}
 qaInit();
 document.addEventListener("click",e=>{const b=e.target.closest("[data-qasave]");if(!b)return;const k=b.dataset.qasave;const i=$(QA[k][0]+"-in");const v=(i.value||"").trim();
   if(v&&!/^[a-z][a-z0-9+.-]*:/i.test(v)){i.setCustomValidity("Bitte eine Adresse wie weekcal:// oder shortcuts://… eintragen");i.reportValidity();return;}i.setCustomValidity("");store("qa_"+k,v||null);qaInit();b.textContent="Gespeichert ✓";setTimeout(()=>b.textContent="Speichern",1500);});
@@ -3396,7 +3396,7 @@ function tmCals(all){const box=$("tm-cals");if(!box)return;const KNOWN=["Kalende
   box.innerHTML=names.map(n=>'<div class="tm-calrow"><span class="tm-dot" style="background:'+CALCOL[calKey(n)]+'"></span><span class="tm-cn">'+esc(n)+'</span><select data-calc="'+esc(n)+'">'+Object.keys(CALCOL).map(k=>'<option value="'+k+'"'+(k===calKey(n)?" selected":"")+'>'+lbl[k]+'</option>').join("")+'</select></div>').join("");}
 document.addEventListener("change",e=>{const sel=e.target.closest("[data-calc]");if(!sel)return;const m=load("cal_colors")||{};m[sel.dataset.calc]=sel.value;store("cal_colors",m);tmRender();});
 /* 02.12.: Erinnerungen – Zeilen „R|Fälligkeit|Titel|#Liste“ (Fälligkeit darf leer sein) */
-function remDate(ds){ds=(ds||"").trim();if(!ds)return null;let d=new Date(ds.replace(" ","T"));if(!isNaN(d))return d;
+function remDate(ds){ds=(ds||"").trim();if(!ds)return null;if(/^\d{4}-\d\d-\d\d$/.test(ds))ds+="T00:00:00";let d=new Date(ds.replace(" ","T"));if(!isNaN(d))return d;
   const g=/(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{2,4})?(?:,?\s*(?:um\s*)?(\d{1,2}):(\d\d))?/.exec(ds);if(!g)return null;let y=g[3]?+g[3]:new Date().getFullYear();if(y<100)y+=2000;
   return new Date(y,+g[2]-1,+g[1],g[4]?+g[4]:0,g[5]?+g[5]:0);}
 function remRender(txt){const box=$("tm-rem");if(!box)return;const R=[];
@@ -3405,14 +3405,14 @@ function remRender(txt){const box=$("tm-rem");if(!box)return;const R=[];
     const p=rest.split("|");let due=null,title;const dm=/^\s*(\d{4}-\d\d-\d\d[^|]*|\d{1,2}\.\s*\d{1,2}\.[^|]*)?\s*$/.exec(p[0]);
     if(p.length>1&&dm){due=remDate(p[0]);title=p.slice(1).join(" · ").trim();}else title=rest.trim();
     if(title)R.push({due,title,list});});
-  const sec=box.closest("section");if(sec)sec.hidden=!R.length&&!/(^|\n)\s*R\s*\|/.test(String(txt||""));
+  {const sb=$("rem-sub");const c=load("cal_data");if(sb&&c)sb.textContent="Stand "+new Date(c.at).toLocaleString("de-DE",{weekday:"short",hour:"2-digit",minute:"2-digit"})+" Uhr";}
   if(!R.length){box.innerHTML='<div class="state">Keine offenen Erinnerungen.</div>';return;}
   const t0=+d0(new Date()),dd=e=>e.due?+d0(e.due):null;R.sort((a,b)=>(a.due?+a.due:9e15)-(b.due?+b.due:9e15));
   const grp=[["Überfällig",e=>!!e.due&&(dd(e)<t0||(+e.due<Date.now()&&(e.due.getHours()||e.due.getMinutes()))),"over"],["Heute",e=>e.due&&dd(e)===t0,""],["Morgen",e=>e.due&&dd(e)===t0+864e5,""],["Später",e=>e.due&&dd(e)>t0+864e5,""],["Ohne Datum",e=>!e.due,""]];
   const used=new Set();let h="";
   grp.forEach(([lbl,f,cls])=>{const L=R.filter(e=>!used.has(e)&&f(e));if(!L.length)return;L.forEach(e=>used.add(e));
     h+='<div class="tm-day'+(cls?" rem-"+cls:"")+'">'+lbl+'<b>'+L.length+'</b></div>'+L.map(e=>{const allday=e.due&&e.due.getHours()===0&&e.due.getMinutes()===0;
-      const w=!e.due?"":(dd(e)===t0||dd(e)===t0+864e5)?(allday?"":tm(e.due)):(WD[e.due.getDay()]+" "+e.due.getDate()+"."+(e.due.getMonth()+1)+"."+(allday?"":" "+tm(e.due)));
+      const w=!e.due?"":(dd(e)===t0||dd(e)===t0+864e5)?(allday?"":tm(e.due)):(WD[e.due.getDay()]+" "+e.due.getDate()+"."+(e.due.getMonth()+1)+"."+(e.due.getFullYear()!==new Date().getFullYear()?String(e.due.getFullYear()).slice(2):"")+(allday?"":" "+tm(e.due)));
       return '<div class="tm-row rem'+(cls?" rem-"+cls:"")+'"><span class="rem-dot"></span><div class="tm-when">'+esc(w)+'</div><div class="tm-what">'+esc(e.title)+(e.list?'<small>'+esc(e.list)+'</small>':'')+'</div></div>';}).join("");});
   box.innerHTML=h;}
 function tmRender(){const c=load("cal_data");const url=$("tm-url");if(url)url.textContent="https://ntfy.sh/"+tmTopic();const tl=$("tm-link");if(tl)tl.textContent=location.origin+location.pathname+"?ort=duesseldorf&k="+tmTopic();
@@ -3422,7 +3422,7 @@ function tmRender(){const c=load("cal_data");const url=$("tm-url");if(url)url.te
   const BS=new Set();const B=all.filter(e=>{const k=+d0(e.d)+"|"+gebName(e.t);if(BS.has(k))return false;BS.add(k);return true;}).filter(e=>e.k==="B"&&+d0(e.d)>=today&&+d0(e.d)<=today+8*864e5).sort((a,b)=>a.d-b.d);
   const bt=B.find(e=>+d0(e.d)===today);
   {const q=$("qa-termine");if(q){const bts=B.filter(e=>+d0(e.d)===today);q.classList.toggle("bday",bts.length>0);
-    const tv=q.querySelector(".qa-tv");if(tv)tv.textContent=bts.length?"🎂 "+(bts.length>1?bts.length+" Geburtstage":"Geburtstag"):"Termine";q.title=bts.map(e=>gebName(e.t)).join(", ");}}
+    const tv=q.querySelector(".qa-tv");if(tv)tv.textContent=bts.length?"🎂 Termine":"Termine";q.title=bts.map(e=>gebName(e.t)).join(", ");}}
   if(T.length){const e=T[0];setKpi("k-termine",dayLbl(e.d)+(e.a?"":" "+tm(e.d)),(bt?"🎂 "+gebName(bt.t)+" · ":"")+e.t,+d0(e.d)===today?"warn":"info");}
   else setKpi("k-termine",bt?"🎂 heute":"frei",bt?gebName(bt.t):"keine Termine","info");
   const row=(e,geb)=>'<div class="tm-row'+(geb?" geb":"")+(+d0(e.d)===today?" today":"")+'">'+(!geb&&e.c&&e.c.length?'<span class="tm-cal" title="'+esc(e.c.join(" · "))+'" style="background:'+calGrad(e.c)+'"></span>':'')+(geb?'<span class="tm-cake">🎂</span>':'')+'<div class="tm-when">'+(geb?esc(dayLbl(e.d)):(e.a?'ganztägig':esc(tm(e.d))))+'<small>'+(geb?(()=>{const n=Math.round((d0(e.d)-d0(new Date()))/864e5);return n<=2?esc(WD[e.d.getDay()]+", "+e.d.getDate()+"."+(e.d.getMonth()+1)+"."):"in "+n+" Tagen";})():"")+'</small></div><div class="tm-what">'+esc(geb?gebName(e.t):e.t)+(geb&&gebAge(e.t)?'<small>wird '+gebAge(e.t)+'</small>':e.o?'<small>'+esc(e.o)+'</small>':'')+'</div></div>';

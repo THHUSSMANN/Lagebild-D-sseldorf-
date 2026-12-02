@@ -597,33 +597,33 @@ details.cr>summary.route-h::-webkit-details-marker{display:none}
 .abd-t{font-weight:600;overflow-wrap:anywhere}
 .abd-s,.abd-f{grid-column:2/-1;font-size:13.5px;color:var(--muted);overflow-wrap:anywhere}
 .abd-b{font-size:14px;line-height:1.5;padding:0 0 10px;overflow-wrap:anywhere}
-#v-termine .tm-row{display:flex;gap:12px;align-items:center;padding:11px 2px;border-top:1px solid var(--line)}
-#v-termine .tm-row:first-child{border-top:0}
-#v-termine .tm-day{display:flex;align-items:center;gap:10px;margin:16px -4px 6px;padding:9px 14px;border-radius:12px;font:800 19px/1.2 var(--f-body);background:rgba(127,127,127,.16);color:var(--fg,inherit)}#v-termine .tm-day:first-child{margin-top:4px}
-#v-termine .tm-day.d0{background:linear-gradient(135deg,#0a84ff,#0060df);color:#fff}
-#v-termine .tm-day span{font-weight:600;font-size:15px;opacity:.85}#v-termine .tm-day b{margin-left:auto;font-weight:700;font-size:14px;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.22)}
-#v-termine .tm-day:not(.d0) b{background:rgba(127,127,127,.22)}
-#v-termine .tm-day+.tm-row{border-top:0}
-#v-termine .tm-day.rem-over{background:linear-gradient(135deg,#ff453a,#c81e14);color:#fff}
-#v-termine .tm-row.rem .rem-dot{flex:0 0 16px;height:16px;border-radius:50%;border:2px solid var(--muted);box-sizing:border-box}
-#v-termine .tm-row.rem-over .rem-dot{border-color:#ff453a}#v-termine .tm-row.rem-over .tm-when{color:#ff453a}
-#v-termine .tm-row.rem .tm-when{flex:0 0 92px}
-#v-termine .tm-cal{flex:0 0 5px;align-self:stretch;min-height:24px;border-radius:3px;margin-right:-2px}
+:is(#v-termine,#v-erinnerungen) .tm-row{display:flex;gap:12px;align-items:center;padding:11px 2px;border-top:1px solid var(--line)}
+:is(#v-termine,#v-erinnerungen) .tm-row:first-child{border-top:0}
+:is(#v-termine,#v-erinnerungen) .tm-day{display:flex;align-items:center;gap:10px;margin:16px -4px 6px;padding:9px 14px;border-radius:12px;font:800 19px/1.2 var(--f-body);background:rgba(127,127,127,.16);color:var(--fg,inherit)}:is(#v-termine,#v-erinnerungen) .tm-day:first-child{margin-top:4px}
+:is(#v-termine,#v-erinnerungen) .tm-day.d0{background:linear-gradient(135deg,#0a84ff,#0060df);color:#fff}
+:is(#v-termine,#v-erinnerungen) .tm-day span{font-weight:600;font-size:15px;opacity:.85}:is(#v-termine,#v-erinnerungen) .tm-day b{margin-left:auto;font-weight:700;font-size:14px;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.22)}
+:is(#v-termine,#v-erinnerungen) .tm-day:not(.d0) b{background:rgba(127,127,127,.22)}
+:is(#v-termine,#v-erinnerungen) .tm-day+.tm-row{border-top:0}
+:is(#v-termine,#v-erinnerungen) .tm-day.rem-over{background:linear-gradient(135deg,#ff453a,#c81e14);color:#fff}
+:is(#v-termine,#v-erinnerungen) .tm-row.rem .rem-dot{flex:0 0 16px;height:16px;border-radius:50%;border:2px solid var(--muted);box-sizing:border-box}
+:is(#v-termine,#v-erinnerungen) .tm-row.rem-over .rem-dot{border-color:#ff453a}:is(#v-termine,#v-erinnerungen) .tm-row.rem-over .tm-when{color:#ff453a}
+:is(#v-termine,#v-erinnerungen) .tm-row.rem .tm-when{flex:0 0 92px}
+:is(#v-termine,#v-erinnerungen) .tm-cal{flex:0 0 5px;align-self:stretch;min-height:24px;border-radius:3px;margin-right:-2px}
 .tm-calrow{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line)}.tm-calrow:first-child{border-top:0}
 .tm-calrow .tm-dot{width:14px;height:14px;border-radius:50%;flex:0 0 14px}.tm-calrow .tm-cn{flex:1;min-width:0}.tm-calrow select{min-height:36px!important;width:auto}
 /* 01.12.: Geburtstag heute – golden hervorgehoben und sanft blinkend, auch am Termine-Knopf auf der Startseite */
-#v-termine .tm-row.geb.today{margin:4px -10px;padding:12px 10px;border:0;border-radius:14px;background:linear-gradient(135deg,rgba(255,196,0,.28),rgba(255,120,0,.18));box-shadow:0 0 0 2px rgba(255,180,0,.75) inset;animation:bdayPulse 1.6s ease-in-out infinite}
-#v-termine .tm-row.geb.today .tm-when{color:inherit}#v-termine .tm-row.geb.today .tm-what{font-weight:800}
-#v-termine .tm-row.geb.today .tm-cake{font-size:28px;animation:bdayCake 1.6s ease-in-out infinite}
+:is(#v-termine,#v-erinnerungen) .tm-row.geb.today{margin:4px -10px;padding:12px 10px;border:0;border-radius:14px;background:linear-gradient(135deg,rgba(255,196,0,.28),rgba(255,120,0,.18));box-shadow:0 0 0 2px rgba(255,180,0,.75) inset;animation:bdayPulse 1.6s ease-in-out infinite}
+:is(#v-termine,#v-erinnerungen) .tm-row.geb.today .tm-when{color:inherit}:is(#v-termine,#v-erinnerungen) .tm-row.geb.today .tm-what{font-weight:800}
+:is(#v-termine,#v-erinnerungen) .tm-row.geb.today .tm-cake{font-size:28px;animation:bdayCake 1.6s ease-in-out infinite}
 .qapp.bday{background:linear-gradient(135deg,#ffc400,#ff7a00)!important;color:#3a1600!important;border-color:rgba(255,255,255,.55)!important;font-weight:800;animation:bdayPulse 1.6s ease-in-out infinite}.qapp.bday .mi{color:#3a1600}
 @keyframes bdayPulse{0%,100%{box-shadow:0 0 0 2px rgba(255,180,0,.75) inset,0 0 0 0 rgba(255,170,0,.0)}50%{box-shadow:0 0 0 2px rgba(255,200,0,1) inset,0 0 18px 4px rgba(255,170,0,.55)}}
 @keyframes bdayCake{0%,100%{transform:scale(1)}50%{transform:scale(1.18) rotate(-6deg)}}
-@media (prefers-reduced-motion:reduce){#v-termine .tm-row.geb.today,.qapp.bday,#v-termine .tm-row.geb.today .tm-cake{animation:none}}
-#v-termine .tm-row:not(.geb) .tm-when{flex:0 0 78px;font-variant-numeric:tabular-nums}#v-termine .tm-row:not(.geb) .tm-when small:empty{display:none}
-#v-termine .tm-when{flex:0 0 86px;font:700 15px/1.25 var(--f-body)}#v-termine .tm-when small{display:block;font-weight:500;font-size:13px;color:var(--muted)}
-#v-termine .tm-what{flex:1;min-width:0;font-size:17px;line-height:1.3;font-weight:500}#v-termine .tm-what small{display:block;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#v-termine .tm-row.today .tm-when{color:var(--accent,#0a84ff)}
-#v-termine .tm-cake{font-size:22px;flex:0 0 auto}
+@media (prefers-reduced-motion:reduce){:is(#v-termine,#v-erinnerungen) .tm-row.geb.today,.qapp.bday,:is(#v-termine,#v-erinnerungen) .tm-row.geb.today .tm-cake{animation:none}}
+:is(#v-termine,#v-erinnerungen) .tm-row:not(.geb) .tm-when{flex:0 0 78px;font-variant-numeric:tabular-nums}:is(#v-termine,#v-erinnerungen) .tm-row:not(.geb) .tm-when small:empty{display:none}
+:is(#v-termine,#v-erinnerungen) .tm-when{flex:0 0 86px;font:700 15px/1.25 var(--f-body)}:is(#v-termine,#v-erinnerungen) .tm-when small{display:block;font-weight:500;font-size:13px;color:var(--muted)}
+:is(#v-termine,#v-erinnerungen) .tm-what{flex:1;min-width:0;font-size:17px;line-height:1.3;font-weight:500}:is(#v-termine,#v-erinnerungen) .tm-what small{display:block;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:is(#v-termine,#v-erinnerungen) .tm-row.today .tm-when{color:var(--accent,#0a84ff)}
+:is(#v-termine,#v-erinnerungen) .tm-cake{font-size:22px;flex:0 0 auto}
 .tm-run{display:block;text-align:center;padding:13px 14px;border-radius:14px;background:linear-gradient(180deg,#0a84ff,#0060df);color:#fff;font-weight:700;font-size:16px;text-decoration:none}
 .tm-url{display:flex;gap:8px;align-items:center}.tm-url code{flex:1;min-width:0;overflow-wrap:anywhere;font-size:13px;padding:9px 10px;border-radius:10px;background:var(--panel-2)}
 .tm-url button{flex:0 0 auto}
@@ -1789,12 +1789,18 @@ body.radio-on.rc-light .qapp.qa-radio,body.radio-on.rc-light .qapp.qa-radio .mi{
   <div id="fl-list"></div>
 </section>
 </div>
+<div class="view" id="v-erinnerungen" data-view="erinnerungen" hidden>
+<section><div class="sec-title"><h2>Erinnerungen</h2><span class="muted small" id="rem-sub"></span></div></section>
+<div class="grid">
+  <section class="card wide" id="v-termine-rem"><div class="card-head"><h2>Offen</h2><span class="src">Apple-Erinnerungen</span></div><div id="tm-rem"><div class="state">wird geladen …</div></div></section>
+  <section class="card wide"><a class="tm-run" id="rem-app" href="x-apple-reminderkit://">In der Erinnerungen-App öffnen</a></section>
+</div>
+</div>
 <div class="view" id="v-termine" data-view="termine" hidden>
 <section><div class="sec-title"><h2>Termine</h2><span class="muted small" id="tm-sub"></span></div></section>
 <div class="grid">
   <section class="card wide"><div class="card-head"><h2>Geburtstage</h2><span class="src">nächste 8 Tage</span></div><div id="tm-geb"></div></section>
   <section class="card wide"><div class="card-head"><h2>Termine</h2><span class="src">heute &amp; morgen</span></div><div id="tm-next"><div class="state">wird geladen …</div></div></section>
-  <section class="card wide" hidden><div class="card-head"><h2>Erinnerungen</h2><span class="src">offen</span></div><div id="tm-rem"></div></section>
 </div>
 </div>
 <div class="view" id="v-einsaetze" data-view="einsaetze" hidden>
