@@ -1696,6 +1696,12 @@ body.inview .sec-title.duph{border-bottom:0!important;margin-top:0!important}
 .kt-snd{margin-top:0}
 .kt-snd button{font-size:15px!important}
 .kt-sndh{font-size:13.5px;line-height:1.45;color:var(--muted);margin:-6px 4px 0;text-align:center}
+/* 07.12.: Timer-Knopf rechtsbündig unter ↻ und 💡 – gleiche Größe (40 px), bildet mit ihnen eine Spalte */
+header .dt .kt-chip{height:40px!important;min-width:40px!important}
+@media (max-width:699px){header .dt{display:flex!important;align-items:center;gap:10px;width:100%}header .dt .kt-chip{order:9;margin-left:auto!important}}
+.kt-chip:has(.kt-cv:empty){width:40px!important;padding:0!important}
+.kt-chip svg.kc{width:26px!important;height:26px!important;flex:0 0 26px}
+.kt-chip .kt-cv{font-size:18px!important}
 </style>
 </head>
 <body>
