@@ -395,7 +395,8 @@ $("alarmbar").addEventListener("click",e=>{if(e.target.closest("[data-ack]")){st
     $("kt-cv").textContent=done?"Fertig":(S.run||act?f(t):"");
     {const kf=$("kc-fg");if(kf){const tot=Math.max(1,S.set||t);const fr=(S.run||act)?Math.max(0,Math.min(1,t/tot)):0;kf.style.strokeDashoffset=String(100-fr*100);}}
     chip.className="kt-chip"+(done?" done":S.run?(t<=60?" last":" run"):act?" pause":"");
-    chip.setAttribute("aria-label",S.run?"Timer läuft, noch "+f(t):"Timer");}
+    chip.setAttribute("aria-label",S.run?"Timer läuft, noch "+f(t):"Timer");
+    if(!S.run&&!act&&!done&&window.swState){const w=window.swState();if(w.run||w.ms>0){$("kt-cv").textContent=w.txt;chip.className="kt-chip sw";const kf=$("kc-fg");if(kf)kf.style.strokeDashoffset=String(100-(w.ms%60000)/600);}}}
   function finish(){S.run=false;S.rem=S.set;sv();doneAt=Date.now();paint();
     /* 07.12.: läuft parallel der iPhone-Timer, klingelt nur das iPhone – kein doppelter Alarm */
     if(!S.uhr&&window.alRing)window.alRing({text:"Timer"+(S.name?": "+S.name:"")+" – Zeit ist um",at:Date.now()});S.pid="";S.uhr=false;sv();}
@@ -446,6 +447,29 @@ if(wasUhr&&IOS)location.href="shortcuts://run-shortcut?name="+encodeURIComponent
   dlg.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>dlg.close()));
   dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close();});
   dlg.addEventListener("pointerdown",()=>{if(window.alUnlock)window.alUnlock();});
+  /* ===== 07.12.: Stoppuhr ===== */
+  let W=load("sw")||{run:false,start:0,acc:0,laps:[]};const wsv=()=>store("sw",W);
+  const wms=()=>W.acc+(W.run?Date.now()-W.start:0);
+  const wf=ms=>{const m=Math.floor(ms/60000),sx=Math.floor(ms/1000)%60,cs=Math.floor(ms/10)%100,h=Math.floor(m/60);return (h?h+":"+String(m%60).padStart(2,"0"):m)+":"+String(sx).padStart(2,"0")+","+String(cs).padStart(2,"0");};
+  const wshort=ms=>{const m=Math.floor(ms/60000),sx=Math.floor(ms/1000)%60;return m+":"+String(sx).padStart(2,"0");};
+  window.swState=()=>({run:W.run,ms:wms(),txt:wshort(wms())});
+  function wLaps(){const b=$("sw-laps");const ms=wms();const prev=W.laps.reduce((a,x)=>a+x,0);
+    if(!W.laps.length&&!W.run&&!ms){b.innerHTML='<div class="kt-empty">Noch keine Runden – während die Stoppuhr läuft „Runde“ tippen.</div>';return;}
+    const mn=Math.min(...W.laps),mx=Math.max(...W.laps);const rows=[];
+    if(W.run||ms-prev>50)rows.push('<div class="sw-lap cur"><span>Runde '+(W.laps.length+1)+'</span><span id="sw-cur">'+wf(ms-prev)+'</span></div>');
+    for(let i=W.laps.length-1;i>=0;i--){const x=W.laps[i];const c=W.laps.length>1?(x===mn?" best":x===mx?" worst":""):"";rows.push('<div class="sw-lap'+c+'"><span>Runde '+(i+1)+'</span><span>'+wf(x)+'</span></div>');}
+    b.innerHTML=rows.join("");}
+  function wPaint(){const ms=wms();$("sw-disp").textContent=wf(ms);$("sw-rfg").style.strokeDashoffset=String(1000-(ms%60000)/60);$("sw-rfg").style.opacity=ms>0?"1":"0";
+    $("sw-main").textContent=W.run?"Stopp":(ms?"Weiter":"Start");$("sw-main").classList.toggle("stop",W.run);$("sw-left").textContent=W.run?"Runde":"Zurücksetzen";$("sw-left").disabled=!W.run&&!ms;
+    $("sw-lbl").textContent=W.run?"läuft":(ms?"angehalten":"");const c=document.getElementById("sw-cur");if(c){const prev=W.laps.reduce((a,x)=>a+x,0);c.textContent=wf(ms-prev);}}
+  $("sw-main").addEventListener("click",()=>{if(W.run){W.acc=wms();W.run=false;}else{W.start=Date.now();W.run=true;}wsv();wLaps();wPaint();paint();});
+  $("sw-left").addEventListener("click",()=>{if(W.run){const prev=W.laps.reduce((a,x)=>a+x,0);W.laps.push(wms()-prev);}else{W={run:false,start:0,acc:0,laps:[]};}wsv();wLaps();wPaint();paint();});
+  let wRAF=0;const wLoop=()=>{if(!dlg.open||$("kt-pane-s").hidden){wRAF=0;return;}wPaint();wRAF=requestAnimationFrame(wLoop);};
+  function setPane(p){store("kt_pane",p);dlg.querySelectorAll("[data-ktp]").forEach(b=>b.classList.toggle("on",b.dataset.ktp===p));$("kt-pane-t").hidden=p!=="t";$("kt-pane-s").hidden=p!=="s";dlg.querySelector(".td-head h2").textContent=p==="s"?"Stoppuhr":"Timer";
+    if(p==="s"){wLaps();wPaint();if(!wRAF)wRAF=requestAnimationFrame(wLoop);}}
+  dlg.querySelectorAll("[data-ktp]").forEach(b=>b.addEventListener("click",()=>setPane(b.dataset.ktp)));
+  dlg.addEventListener("toggle",()=>{if(dlg.open){const p=load("kt_pane")||"t";/* läuft nur die Stoppuhr, gleich dort öffnen */setPane(!S.run&&W.run?"s":p);}});
+  {const o=dlg.showModal.bind(dlg);dlg.showModal=function(){o();const p=load("kt_pane")||"t";setPane(!S.run&&W.run?"s":p);};}
   paint();
 })();
 // Radio
@@ -2959,7 +2983,7 @@ function route0(){
   document.querySelectorAll("#staus [data-pane]").forEach(p=>p.hidden=p.dataset.pane!==pane);
   if(v&&!$("v-"+v))v="";
   if(v&&!tileAvailable(v))v="";
-  const inView=!!v;document.body.classList.toggle("inview",inView);[0,120,400].forEach(t=>setTimeout(()=>dispatchEvent(new Event("scroll")),t));/* 07.12.: Unteransicht als eigene Seite – Kopf mit Kacheln/Tools ausblenden */
+  const inView=!!v;document.body.classList.toggle("inview",inView);/* 07.12.: doppelte Überschrift ausblenden – der Titel steht schon oben in der Leiste */if(v){const VE=$("v-"+v);const h=VE.querySelector("h2");const st=h&&h.closest(".sec-title");VE.querySelectorAll(".sec-title.dup,.sec-title.duph").forEach(e=>e.classList.remove("dup","duph"));if(st)st.classList.add(st.children.length>1?"duph":"dup");}[0,120,400].forEach(t=>setTimeout(()=>dispatchEvent(new Event("scroll")),t));/* 07.12.: Unteransicht als eigene Seite – Kopf mit Kacheln/Tools ausblenden */
   $("home").hidden=inView;$("viewbar").hidden=false;document.querySelector("#viewbar .back").classList.toggle("home",!inView);document.querySelector("#viewbar .back").textContent=inView?"‹ Übersicht":"Übersicht";
   document.querySelectorAll(".view").forEach(el=>el.hidden=el.dataset.view!==v);
   buildViewbar();

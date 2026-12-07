@@ -1660,6 +1660,35 @@ html,body,button,a,input,label,.tooldlg{touch-action:manipulation}
 #kt-dlg .kt-opts .kt-ios{display:flex;align-items:center;gap:12px;padding:10px 0;position:relative;cursor:pointer;margin:0}
 #kt-dlg .kt-opts .kt-ios+.kt-ios{border-top:1px solid color-mix(in srgb,currentColor 12%,transparent)}
 .kt-ico-r{background:#ff453a!important}
+/* ===== 07.12. Gesamt-Check: Fenster (Dialoge, Tools, Musik) immer im dunklen Glas-Design – gleiche Farben für alle Inhalte ===== */
+.tooldlg,#tools,#radio{--bg:#0e1519;--panel:#152027;--panel-2:#1a2730;--fg:#e4ecf0;--muted:#93a4ae;--line:#2a3a44;--accent:#4fb6d3;--accent-soft:#163846;--ok:#4cc27a;--warn:#f5a43a;--bad:#ef5b4c;color-scheme:dark;color:var(--fg)}
+.tooldlg input:not([type=checkbox]):not([type=radio]):not(.kt-swi),.tooldlg select,.tooldlg textarea{background:color-mix(in srgb,#fff 8%,transparent)!important;border:1px solid rgba(255,255,255,.14)!important;color:var(--fg)!important;border-radius:14px}
+.tooldlg input::placeholder{color:rgba(228,236,240,.45)!important}
+.tooldlg input:focus,.tooldlg select:focus{outline:2px solid var(--accent);outline-offset:1px}
+/* Wert-Felder, die bewusst hervorgehoben sind (z. B. Bühnenfläche), behalten ihre Farbe */
+.tooldlg input.hl,.tooldlg input[style*="background"]{background:revert-layer}
+body.inview .sec-title.dup{display:none!important}
+body.inview .sec-title.duph>h2{display:none!important}
+body.inview .sec-title.duph{border-bottom:0!important;margin-top:0!important}
+/* Gesamt-Check: Knöpfe in Fenstern einheitlich */
+.tooldlg .btn:not(.kt-main):not(.kt-sec),.tooldlg .clr-all{background:color-mix(in srgb,#fff 10%,transparent)!important;border:1px solid rgba(255,255,255,.14)!important;color:var(--fg)!important;min-height:44px;border-radius:22px;font:700 15px var(--f-display);display:inline-flex;align-items:center;justify-content:center;width:100%}
+.tooldlg a.al-set{display:flex!important;align-items:center;justify-content:center;min-height:48px;padding:0 16px!important;line-height:1.2}
+.tooldlg [data-bsm]:not(.on):not([aria-pressed="true"]){background:color-mix(in srgb,#fff 8%,transparent)!important;color:var(--fg)!important;border-color:rgba(255,255,255,.14)!important}
+/* 07.12.: Timer und Stoppuhr im selben Fenster – Umschalter wie in der iOS-Uhr */
+.kt-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:999px;background:color-mix(in srgb,#fff 9%,transparent);margin:2px 0 14px}
+.kt-seg button{min-height:40px;border:0;border-radius:999px;background:transparent;color:var(--fg);font:700 16px var(--f-display)}
+.kt-seg button.on{background:color-mix(in srgb,#fff 22%,transparent);box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.sw-rfg{fill:none;stroke:#30d158;stroke-width:9;stroke-linecap:round;stroke-dasharray:1000;stroke-dashoffset:1000}
+#kt-dlg .sw-disp{font-size:clamp(34px,10vw,44px)!important}
+.sw-go{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-bottom:6px}
+.sw-go .kt-main.stop{background:#ff453a!important;color:#fff!important}
+.sw-laps{display:flex;flex-direction:column}
+.sw-lap{display:flex;justify-content:space-between;padding:11px 4px;border-bottom:1px solid rgba(255,255,255,.1);font:600 17px var(--f-display);font-variant-numeric:tabular-nums}
+.sw-lap.best{color:#30d158}.sw-lap.worst{color:#ff453a}.sw-lap.cur{color:var(--muted)}
+.kt-chip.sw{background:rgba(48,209,88,.16) linear-gradient(rgba(255,255,255,.14),rgba(255,255,255,0) 60%)!important;border-color:rgba(48,209,88,.55)!important;color:#4cd964!important}
+.kt-chip.sw .kc-fg,.kt-chip.sw .kc-ic{stroke:#30d158}.kt-chip.sw .kc-bg{stroke:rgba(48,209,88,.35)}
+#kt-dlg .kt-own input{background:transparent!important;border:0!important;outline:0!important;box-shadow:none!important}
+.sw-go .kt-sec:disabled{opacity:.45}
 </style>
 </head>
 <body>
@@ -1718,7 +1747,7 @@ html,body,button,a,input,label,.tooldlg{touch-action:manipulation}
   </div>
 </header>
 <dialog id="calc-dlg" class="tooldlg" aria-label="Taschenrechner">
-  <div class="td-head"><h2>🧮 Rechner</h2><button type="button" class="td-x" data-close aria-label="Schließen">✕</button></div>
+  <div class="td-head"><h2>Rechner</h2><button type="button" class="td-x" data-close aria-label="Schließen">✕</button></div>
   <div class="td-body">
   <div class="calc-disp"><div id="calc-expr" class="calc-expr"></div><div id="calc-res" class="calc-res">0</div></div>
   <div class="calc-keys" id="calc-keys">
@@ -1757,7 +1786,7 @@ html,body,button,a,input,label,.tooldlg{touch-action:manipulation}
   </div>
 </dialog>
 <dialog id="alarm-dlg" class="tooldlg" aria-label="Wecker">
-  <div class="td-head"><h2>⏰ Wecker &amp; Erinnerung</h2><button type="button" class="td-x" data-close aria-label="Schließen">✕</button></div>
+  <div class="td-head"><h2>Wecker &amp; Erinnerung</h2><button type="button" class="td-x" data-close aria-label="Schließen">✕</button></div>
   <div class="td-body">
   <a class="al-set" style="display:block;text-align:center;text-decoration:none;margin-bottom:6px" href="shortcuts://run-shortcut?name=ClockPhone">ClockPhone öffnen ↗</a>
   <div class="muted small" style="margin-bottom:10px">Öffnet über die Kurzbefehle-App deinen Kurzbefehl „ClockPhone“ (einmalig anlegen: Kurzbefehle → + → „App öffnen“ → ClockPhone, Name „ClockPhone“).</div>
@@ -1780,6 +1809,8 @@ html,body,button,a,input,label,.tooldlg{touch-action:manipulation}
 <dialog id="kt-dlg" class="tooldlg" aria-label="Timer">
   <div class="td-head"><h2>Timer</h2><button type="button" class="td-x x-round" data-close aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="td-body">
+    <div class="kt-seg" role="tablist"><button type="button" class="on" data-ktp="t" role="tab">Timer</button><button type="button" data-ktp="s" role="tab">Stoppuhr</button></div>
+    <div id="kt-pane-t">
     <div class="kt-top">
       <div class="kt-ring"><svg viewBox="0 0 220 220" aria-hidden="true"><circle class="kt-rbg" cx="110" cy="110" r="100"/><circle class="kt-rfg" id="kt-rfg" cx="110" cy="110" r="100" pathLength="1000"/></svg>
         <div class="kt-rin"><div class="kt-disp" id="kt-disp">0:00</div><div class="kt-lbl" id="kt-lbl2"></div></div></div>
@@ -1799,6 +1830,14 @@ html,body,button,a,input,label,.tooldlg{touch-action:manipulation}
       <label class="kt-ios" id="kt-ios-row"><span class="kt-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></span><span class="kt-iot"><b>Mitteilung aufs iPhone</b><small>Push über ntfy · kein App-Wechsel · im Stummmodus still</small></span><input type="checkbox" id="kt-ios" class="kt-swi"><span class="kt-swv" aria-hidden="true"></span></label>
     </div>
     <div class="kt-foot">Ohne beides klingelt nur das geöffnete Dashboard.<br><span class="kt-fn">Uhr-Timer braucht die Kurzbefehle „Timer“ und „Timer Stopp“, Mitteilung die ntfy-App (Thema „lagebild-thh-de66cb14565a“).</span></div>
+    </div>
+    <div id="kt-pane-s" hidden>
+      <div class="kt-ring sw-ring"><svg viewBox="0 0 220 220" aria-hidden="true"><circle class="kt-rbg" cx="110" cy="110" r="100"/><circle class="sw-rfg" id="sw-rfg" cx="110" cy="110" r="100" pathLength="1000"/></svg>
+        <div class="kt-rin"><div class="kt-disp sw-disp" id="sw-disp">0:00,00</div><div class="kt-lbl" id="sw-lbl"></div></div></div>
+      <div class="sw-go"><button type="button" id="sw-left" class="kt-sec">Runde</button><button type="button" id="sw-main" class="kt-main">Start</button></div>
+      <div class="kt-favh"><span>Runden</span></div>
+      <div class="sw-laps" id="sw-laps"><div class="kt-empty">Noch keine Runden – während die Stoppuhr läuft „Runde“ tippen.</div></div>
+    </div>
   </div>
 </dialog>
 <dialog id="cam-dlg" class="tooldlg camdlg" aria-label="Webcam groß">
