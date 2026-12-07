@@ -381,7 +381,7 @@ $("alarmbar").addEventListener("click",e=>{if(e.target.closest("[data-ack]")){st
     $("kt-disp").textContent=f(t);$("kt-disp").classList.toggle("run",S.run);
     {const rg=$("kt-rfg");if(rg){const tot=Math.max(1,S.set||t);const fr=(S.run||act)&&tot?Math.max(0,Math.min(1,t/tot)):(t>0?1:0);rg.style.strokeDashoffset=String(1000-fr*1000);rg.style.opacity=fr>0.001?"1":"0";const R=rg.closest(".kt-ring");R.classList.toggle("run",S.run);R.classList.toggle("last",S.run&&t<=60);}}
     $("kt-lbl2").textContent=S.run?((S.name?S.name+" · ":"")+"bis "+new Date(S.end).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})):(act?"pausiert"+(S.name?" · "+S.name:""):(S.name||""));
-    const st=$("kt-start");st.textContent=S.run?"Pause":(act?"Weiter":"Start");st.classList.toggle("pause",S.run);
+    const st=$("kt-start");st.textContent=S.run?(S.ios?"Stopp":"Pause"):(act?"Weiter":"Start");st.classList.toggle("pause",S.run);
     dlg.querySelectorAll("[data-ktm]").forEach(b=>b.classList.toggle("on",+b.dataset.ktm*60===S.set));
     const done=doneAt&&Date.now()-doneAt<5*60000;
     $("kt-cv").textContent=done?"Fertig":(S.run||act?f(t):"");
@@ -417,15 +417,18 @@ $("alarmbar").addEventListener("click",e=>{if(e.target.closest("[data-ack]")){st
   $("kt-ios").checked=!!load("kt_ios");$("kt-ios").addEventListener("change",e=>store("kt_ios",e.target.checked));
   $("kt-start").addEventListener("click",()=>{
     try{const AC=new (window.AudioContext||window.webkitAudioContext)();AC.resume();}catch(e){}
+    if(S.run&&S.ios){ktStop();return;}/* iPhone-Timer lässt sich nicht pausieren → Stopp */
     if(S.run){S.rem=left();S.run=false;sv();paint();return;}
     if(S.rem<1){$("kt-om").focus();return;}/* 0:00 → erst Zeit eingeben */
     S.end=Date.now()+S.rem*1000;S.run=true;doneAt=0;S.ios=!!(IOS&&$("kt-ios").checked);sv();paint();
     if(IOS&&$("kt-ios").checked){/* 07.12.: Sekunden übergeben – im Kurzbefehl Einheit „Sekunden“ */const sec=Math.max(1,Math.round(S.rem));location.href="shortcuts://run-shortcut?name="+encodeURIComponent("Küchentimer")+"&input=text&text="+sec;}
     setTimeout(()=>dlg.close(),400);});
   /* Zurücksetzen: läuft/pausiert → zurück auf die eingestellte Zeit; steht schon dort → alles auf Anfang (10:00, ohne Namen) */
+  /* 07.12.: läuft ein iPhone-Timer, beim Zurücksetzen/Stopp auch dort abbrechen (Kurzbefehl „Küchentimer Stopp“ = Aktion „Timer abbrechen“) */
+  function ktStop(){const wasIos=S.ios&&(S.run||S.rem!==S.set);S.run=false;S.ios=false;doneAt=0;S.set=0;S.rem=0;S.name="";$("kt-name").value="";$("kt-om").value="";$("kt-os").value="";sv();paint();
+    if(wasIos&&IOS)location.href="shortcuts://run-shortcut?name="+encodeURIComponent("Küchentimer Stopp");}
   /* 07.12.: Zurücksetzen = alles auf 0:00, Name und Eingaben leer */
-  $("kt-reset").addEventListener("click",()=>{S.run=false;doneAt=0;S.set=0;S.rem=0;S.name="";$("kt-name").value="";$("kt-om").value="";$("kt-os").value="";
-    sv();paint();const b=$("kt-reset");b.textContent="✓";setTimeout(()=>b.textContent="Zurücksetzen",700);});
+  $("kt-reset").addEventListener("click",()=>{ktStop();const b=$("kt-reset");b.textContent="✓";setTimeout(()=>b.textContent="Zurücksetzen",700);});
   dlg.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>dlg.close()));
   dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close();});
   paint();
