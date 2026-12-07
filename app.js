@@ -407,7 +407,10 @@ $("alarmbar").addEventListener("click",e=>{if(e.target.closest("[data-ack]")){st
   function favs(){const b=$("kt-favs");b.classList.toggle("edit",FED);$("kt-fedit").textContent=FED?"Fertig":"Bearbeiten";
     b.innerHTML=FAV.length?FAV.map((x,i)=>'<button type="button" class="kt-fav'+(x.t===S.set&&x.n===S.name?' on':'')+'" data-kf="'+i+'">'+esc(x.n)+'<small>'+f(x.t)+'</small><span class="kt-del" data-kfd="'+i+'" aria-label="'+esc(x.n)+' löschen">×</span></button>').join(""):'<div class="kt-empty">Noch keine eigenen Timer.<br>Unter „Eigene Zeit“ Minuten, Sekunden und Namen eingeben – dann speichern.</div>';}
   $("kt-favs").addEventListener("click",e=>{const d=e.target.closest("[data-kfd]");if(d){FAV.splice(+d.dataset.kfd,1);store("kt_favs",FAV);favs();return;}
-    const k=e.target.closest("[data-kf]");if(!k||FED)return;const x=FAV[+k.dataset.kf];S.run=false;S.set=x.t;S.rem=x.t;S.name=x.n;$("kt-name").value=x.n;$("kt-om").value="";$("kt-os").value="";sv();paint();favs();$("kt-start").click();});
+    const k=e.target.closest("[data-kf]");if(!k)return;
+    /* 07.12.: im Bearbeiten-Modus Timer antippen = Name und Zeit unten zum Ändern übernehmen */
+    if(FED){const x=FAV[+k.dataset.kf];S.run=false;S.set=x.t;S.rem=x.t;S.name=x.n;$("kt-name").value=x.n;$("kt-om").value=String(Math.floor(x.t/60));$("kt-os").value=String(x.t%60);sv();paint();FED=false;favs();$("kt-om").focus();$("kt-om").scrollIntoView({block:"center",behavior:"smooth"});return;}
+   const x=FAV[+k.dataset.kf];S.run=false;S.set=x.t;S.rem=x.t;S.name=x.n;$("kt-name").value=x.n;$("kt-om").value="";$("kt-os").value="";sv();paint();favs();$("kt-start").click();});
   $("kt-fedit").addEventListener("click",()=>{FED=!FED;favs();});
   $("kt-fsave").addEventListener("click",()=>{const n=($("kt-name").value||"").trim();if(!n){$("kt-name").focus();$("kt-name").placeholder="Bitte erst einen Namen eingeben, z. B. Tee";return;}
     const t=S.set;const i=FAV.findIndex(x=>x.n.toLowerCase()===n.toLowerCase());if(i>=0)FAV[i].t=t;else FAV.push({n,t});store("kt_favs",FAV);S.name=n;sv();favs();
