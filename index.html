@@ -1689,6 +1689,10 @@ body.inview .sec-title.duph{border-bottom:0!important;margin-top:0!important}
 .kt-chip.sw .kc-fg,.kt-chip.sw .kc-ic{stroke:#30d158}.kt-chip.sw .kc-bg{stroke:rgba(48,209,88,.35)}
 #kt-dlg .kt-own input{background:transparent!important;border:0!important;outline:0!important;box-shadow:none!important}
 .sw-go .kt-sec:disabled{opacity:.45}
+/* Stoppuhr: großer Ring, Runden nur wenn benutzt */
+#kt-dlg .sw-ring{width:min(270px,72vw)!important;margin:14px auto 22px!important}
+#kt-dlg .sw-disp{font-size:clamp(44px,13vw,58px)!important}
+.sw-go{margin-top:4px}
 </style>
 </head>
 <body>
@@ -1835,8 +1839,8 @@ body.inview .sec-title.duph{border-bottom:0!important;margin-top:0!important}
       <div class="kt-ring sw-ring"><svg viewBox="0 0 220 220" aria-hidden="true"><circle class="kt-rbg" cx="110" cy="110" r="100"/><circle class="sw-rfg" id="sw-rfg" cx="110" cy="110" r="100" pathLength="1000"/></svg>
         <div class="kt-rin"><div class="kt-disp sw-disp" id="sw-disp">0:00,00</div><div class="kt-lbl" id="sw-lbl"></div></div></div>
       <div class="sw-go"><button type="button" id="sw-left" class="kt-sec">Runde</button><button type="button" id="sw-main" class="kt-main">Start</button></div>
-      <div class="kt-favh"><span>Runden</span></div>
-      <div class="sw-laps" id="sw-laps"><div class="kt-empty">Noch keine Runden – während die Stoppuhr läuft „Runde“ tippen.</div></div>
+      <div class="kt-favh sw-lh" id="sw-lh" hidden><span>Runden</span></div>
+      <div class="sw-laps" id="sw-laps"></div>
     </div>
   </div>
 </dialog>

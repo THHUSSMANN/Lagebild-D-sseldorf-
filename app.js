@@ -454,7 +454,7 @@ if(wasUhr&&IOS)location.href="shortcuts://run-shortcut?name="+encodeURIComponent
   const wshort=ms=>{const m=Math.floor(ms/60000),sx=Math.floor(ms/1000)%60;return m+":"+String(sx).padStart(2,"0");};
   window.swState=()=>({run:W.run,ms:wms(),txt:wshort(wms())});
   function wLaps(){const b=$("sw-laps");const ms=wms();const prev=W.laps.reduce((a,x)=>a+x,0);
-    if(!W.laps.length&&!W.run&&!ms){b.innerHTML='<div class="kt-empty">Noch keine Runden – während die Stoppuhr läuft „Runde“ tippen.</div>';return;}
+    $("sw-lh").hidden=!W.laps.length;if(!W.laps.length){b.innerHTML='';return;}
     const mn=Math.min(...W.laps),mx=Math.max(...W.laps);const rows=[];
     if(W.run||ms-prev>50)rows.push('<div class="sw-lap cur"><span>Runde '+(W.laps.length+1)+'</span><span id="sw-cur">'+wf(ms-prev)+'</span></div>');
     for(let i=W.laps.length-1;i>=0;i--){const x=W.laps[i];const c=W.laps.length>1?(x===mn?" best":x===mx?" worst":""):"";rows.push('<div class="sw-lap'+c+'"><span>Runde '+(i+1)+'</span><span>'+wf(x)+'</span></div>');}
