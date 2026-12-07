@@ -412,7 +412,21 @@ $("alarmbar").addEventListener("click",e=>{if(e.target.closest("[data-ack]")){st
   chip.addEventListener("click",open);
   {const qt=$("qa-timer");if(qt)qt.addEventListener("click",open);
    /* Zustand des (versteckten) Knopfs neben der Uhr auf die 5. Kachel spiegeln */
-   setInterval(()=>{if(!qt)return;const v=$("kt-cv").textContent;$("qa-tmv").textContent=v||"Timer";qt.className="qapp qa-timer "+chip.className.replace("kt-chip","").trim();},400);}$("clock").addEventListener("click",open);
+   setInterval(()=>{if(!qt)return;const v=$("kt-cv").textContent;$("qa-tmv").textContent=v||"Timer";qt.className="qapp qa-timer "+chip.className.replace("kt-chip","").trim();liveTick();},250);}
+  /* großer Balken auf der Startseite */
+  function liveTick(){const L=$("kt-live");if(!L)return;const t=left();const act=S.run||S.rem!==S.set;const done=doneAt&&Date.now()-doneAt<5*60000;
+    const w=window.swState?window.swState():{run:false,ms:0};
+    if(S.run||act||done){L.hidden=false;L.className="kt-live"+(done?" done":(S.run&&t<=60?" last":""));
+      $("kl-name").textContent=(S.name||"Timer")+(done?" – Zeit ist um":S.run?"":" · pausiert");$("kl-time").textContent=done?"0:00":f(t);
+      $("kl-sub").textContent=S.run?"fertig um "+new Date(S.end).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})+" Uhr":"";
+      const tot=Math.max(1,S.set||t);$("kl-fg").style.strokeDashoffset=String(100-Math.max(0,Math.min(1,t/tot))*100);
+      const A=$("kl-a");A.textContent=done?"+1 min":S.run?"Pause":"Weiter";A.classList.toggle("go",!S.run&&!done);A.dataset.k=done?"again":"tp";$("kl-b").dataset.k="tstop";}
+    else if(w.run||w.ms>0){L.hidden=false;L.className="kt-live sw";$("kl-name").textContent="Stoppuhr"+(w.run?"":" · angehalten");$("kl-time").textContent=w.txt;$("kl-sub").textContent="";
+      $("kl-fg").style.strokeDashoffset=String(100-(w.ms%60000)/600);const A=$("kl-a");A.textContent=w.run?"Stopp":"Weiter";A.classList.toggle("go",!w.run);A.dataset.k="sp";$("kl-b").dataset.k="sreset";}
+    else L.hidden=true;}
+  $("kl-open").addEventListener("click",open);
+  $("kl-a").addEventListener("click",e=>{if(window.alUnlock)window.alUnlock();const k=e.currentTarget.dataset.k;if(k==="again"){if(window.ktAgain)window.ktAgain(60);}else if(k==="tp")$("kt-start").click();else if(k==="sp")$("sw-main").click();liveTick();});
+  $("kl-b").addEventListener("click",e=>{const k=e.currentTarget.dataset.k;if(k==="tstop"){ktStop();doneAt=0;try{document.getElementById("ring-stop").click();}catch(x){}}else if(k==="sreset"){if(window.swReset)window.swReset();}liveTick();});$("clock").addEventListener("click",open);
   $("clock").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open();}});
   const setT=sec=>{sec=Math.max(10,Math.min(sec,6*3600));if(S.run){S.end=Date.now()+sec*1000;}else{S.rem=sec;}S.set=S.run?S.set:sec;sv();paint();};
   dlg.addEventListener("click",e=>{const p=e.target.closest("[data-ktm]");if(p){const sec=+p.dataset.ktm*60;S.run=false;S.set=sec;S.rem=sec;$("kt-om").value="";$("kt-os").value="";sv();paint();return;}
@@ -467,6 +481,7 @@ if(wasUhr&&IOS)location.href="shortcuts://run-shortcut?name="+encodeURIComponent
   const wf=ms=>{const m=Math.floor(ms/60000),sx=Math.floor(ms/1000)%60,cs=Math.floor(ms/10)%100,h=Math.floor(m/60);return (h?h+":"+String(m%60).padStart(2,"0"):m)+":"+String(sx).padStart(2,"0")+","+String(cs).padStart(2,"0");};
   const wshort=ms=>{const m=Math.floor(ms/60000),sx=Math.floor(ms/1000)%60;return m+":"+String(sx).padStart(2,"0");};
   window.swState=()=>({run:W.run,ms:wms(),txt:wshort(wms())});
+  window.swReset=()=>{W={run:false,start:0,acc:0,laps:[]};wsv();wLaps();wPaint();paint();};
   function wLaps(){const b=$("sw-laps");const ms=wms();const prev=W.laps.reduce((a,x)=>a+x,0);
     $("sw-lh").hidden=!W.laps.length;if(!W.laps.length){b.innerHTML='';return;}
     const mn=Math.min(...W.laps),mx=Math.max(...W.laps);const rows=[];
