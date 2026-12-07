@@ -371,7 +371,12 @@ $("alarmbar").addEventListener("click",e=>{if(e.target.closest("[data-ack]")){st
 (function(){
   const dlg=$("kt-dlg"),chip=$("kt-chip");if(!dlg||!chip)return;
   const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
-  if(!IOS)$("kt-ios-row").hidden=true;
+  /* 07.12.: statt Kurzbefehl jetzt Push über ntfy (vorgemerkt, abbrechbar) – kein Wechsel in die Kurzbefehle-App */
+  const KT_TOPIC="lagebild-thh-de66cb14565a";
+  async function pushCancel(){const id=S.pid;S.pid="";sv();if(!id)return;try{await fetch("https://ntfy.sh/"+KT_TOPIC+"/"+id,{method:"DELETE"});}catch(e){}}
+  async function pushPlan(){await pushCancel();if(!$("kt-ios").checked||!S.run)return;const sec=Math.round((S.end-Date.now())/1000);if(sec<10)return;
+    try{const r=await fetch("https://ntfy.sh/",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({topic:KT_TOPIC,title:"⏱ "+(S.name||"Timer")+" – Zeit ist um",message:(S.name?S.name+": ":"")+f(S.set)+" sind abgelaufen.",priority:5,tags:["timer_clock"],delay:String(Math.floor(S.end/1000)),click:location.origin+location.pathname})});
+      if(r.ok){const j=await r.json();S.pid=j.id||"";sv();}}catch(e){}}
   let S=load("kt")||{set:0,rem:0,end:0,run:false,name:""};
   const sv=()=>store("kt",S);
   const left=()=>S.run?Math.max(0,Math.round((S.end-Date.now())/1000)):S.rem;
@@ -381,7 +386,7 @@ $("alarmbar").addEventListener("click",e=>{if(e.target.closest("[data-ack]")){st
     $("kt-disp").textContent=f(t);$("kt-disp").classList.toggle("run",S.run);
     {const rg=$("kt-rfg");if(rg){const tot=Math.max(1,S.set||t);const fr=(S.run||act)&&tot?Math.max(0,Math.min(1,t/tot)):(t>0?1:0);rg.style.strokeDashoffset=String(1000-fr*1000);rg.style.opacity=fr>0.001?"1":"0";const R=rg.closest(".kt-ring");R.classList.toggle("run",S.run);R.classList.toggle("last",S.run&&t<=60);}}
     $("kt-lbl2").textContent=S.run?((S.name?S.name+" · ":"")+"bis "+new Date(S.end).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})):(act?"pausiert"+(S.name?" · "+S.name:""):(S.name||""));
-    const st=$("kt-start");st.textContent=S.run?(S.ios?"Stopp":"Pause"):(act?"Weiter":"Start");st.classList.toggle("pause",S.run);
+    const st=$("kt-start");st.textContent=S.run?"Pause":(act?"Weiter":"Start");st.classList.toggle("pause",S.run);
     dlg.querySelectorAll("[data-ktm]").forEach(b=>b.classList.toggle("on",+b.dataset.ktm*60===S.set));
     const done=doneAt&&Date.now()-doneAt<5*60000;
     $("kt-cv").textContent=done?"Fertig":(S.run||act?f(t):"");
@@ -389,14 +394,14 @@ $("alarmbar").addEventListener("click",e=>{if(e.target.closest("[data-ack]")){st
     chip.setAttribute("aria-label",S.run?"Timer läuft, noch "+f(t):"Timer");}
   function finish(){S.run=false;S.rem=S.set;sv();doneAt=Date.now();paint();
     /* 07.12.: läuft parallel der iPhone-Timer, klingelt nur das iPhone – kein doppelter Alarm */
-    if(!S.ios&&window.alRing)window.alRing({text:"Timer"+(S.name?": "+S.name:"")+" – Zeit ist um",at:Date.now()});S.ios=false;sv();}
+    if(window.alRing)window.alRing({text:"Timer"+(S.name?": "+S.name:"")+" – Zeit ist um",at:Date.now()});S.pid="";sv();}
   setInterval(()=>{if(S.run&&Date.now()>=S.end)finish();paint();},500);
   const open=()=>{doneAt=0;$("kt-name").value=S.name||"";paint();dlg.showModal();};
   chip.addEventListener("click",open);$("clock").addEventListener("click",open);
   $("clock").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open();}});
   const setT=sec=>{sec=Math.max(10,Math.min(sec,6*3600));if(S.run){S.end=Date.now()+sec*1000;}else{S.rem=sec;}S.set=S.run?S.set:sec;sv();paint();};
   dlg.addEventListener("click",e=>{const p=e.target.closest("[data-ktm]");if(p){const sec=+p.dataset.ktm*60;S.run=false;S.set=sec;S.rem=sec;$("kt-om").value="";$("kt-os").value="";sv();paint();return;}
-    const a=e.target.closest("[data-kta]");if(a){const d=+a.dataset.kta;if(S.run)S.end=Math.max(Date.now()+10000,S.end+d*1000);else{S.rem=Math.max(0,S.rem+d);S.set=S.rem;}sv();paint();}});
+    const a=e.target.closest("[data-kta]");if(a){const d=+a.dataset.kta;if(S.run){S.end=Math.max(Date.now()+10000,S.end+d*1000);clearTimeout(window.__ktpp);window.__ktpp=setTimeout(pushPlan,1200);}else{S.rem=Math.max(0,S.rem+d);S.set=S.rem;}sv();paint();}});
   /* eigene Zeit: Minuten + Sekunden frei eintippen */
   const own=()=>{const m=Math.max(0,parseInt($("kt-om").value||"0",10)||0),sc=Math.max(0,Math.min(59,parseInt($("kt-os").value||"0",10)||0));const t=m*60+sc;if(t<5)return;S.run=false;S.set=t;S.rem=t;sv();paint();};
   ["kt-om","kt-os"].forEach(i=>{$(i).addEventListener("input",own);$(i).addEventListener("focus",e=>e.target.select());});
@@ -420,16 +425,14 @@ $("alarmbar").addEventListener("click",e=>{if(e.target.closest("[data-ack]")){st
   $("kt-ios").checked=!!load("kt_ios");$("kt-ios").addEventListener("change",e=>store("kt_ios",e.target.checked));
   $("kt-start").addEventListener("click",()=>{
     try{const AC=new (window.AudioContext||window.webkitAudioContext)();AC.resume();}catch(e){}
-    if(S.run&&S.ios){ktStop();return;}/* iPhone-Timer lässt sich nicht pausieren → Stopp */
-    if(S.run){S.rem=left();S.run=false;sv();paint();return;}
+    if(S.run){S.rem=left();S.run=false;sv();paint();pushCancel();return;}
     if(S.rem<1){$("kt-om").focus();return;}/* 0:00 → erst Zeit eingeben */
-    S.end=Date.now()+S.rem*1000;S.run=true;doneAt=0;S.ios=!!(IOS&&$("kt-ios").checked);sv();paint();
-    if(IOS&&$("kt-ios").checked){/* 07.12.: Sekunden übergeben – im Kurzbefehl Einheit „Sekunden“ */const sec=Math.max(1,Math.round(S.rem));location.href="shortcuts://run-shortcut?name="+encodeURIComponent("Timer")+"&input=text&text="+sec;}
+    S.end=Date.now()+S.rem*1000;S.run=true;doneAt=0;sv();paint();pushPlan();
     setTimeout(()=>dlg.close(),400);});
   /* Zurücksetzen: läuft/pausiert → zurück auf die eingestellte Zeit; steht schon dort → alles auf Anfang (10:00, ohne Namen) */
   /* 07.12.: läuft ein iPhone-Timer, beim Zurücksetzen/Stopp auch dort abbrechen (Kurzbefehl „Küchentimer Stopp“ = Aktion „Timer abbrechen“) */
-  function ktStop(){const wasIos=S.ios&&(S.run||S.rem!==S.set);S.run=false;S.ios=false;doneAt=0;S.set=0;S.rem=0;S.name="";$("kt-name").value="";$("kt-om").value="";$("kt-os").value="";sv();paint();
-    if(wasIos&&IOS)location.href="shortcuts://run-shortcut?name="+encodeURIComponent("Timer Stopp");}
+  function ktStop(){pushCancel();S.run=false;doneAt=0;S.set=0;S.rem=0;S.name="";$("kt-name").value="";$("kt-om").value="";$("kt-os").value="";sv();paint();
+}
   /* 07.12.: Zurücksetzen = alles auf 0:00, Name und Eingaben leer */
   $("kt-reset").addEventListener("click",()=>{ktStop();const b=$("kt-reset");b.textContent="✓";setTimeout(()=>b.textContent="Zurücksetzen",700);});
   dlg.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>dlg.close()));
