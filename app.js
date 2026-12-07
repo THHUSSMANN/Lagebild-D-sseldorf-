@@ -360,11 +360,53 @@ $("alarmbar").addEventListener("click",e=>{if(e.target.closest("[data-ack]")){st
     let at=new Date((d||new Date().toLocaleDateString("sv-SE"))+"T"+t).getTime();if(!d&&at<Date.now())at+=864e5;add(at,$("al-text").value,$("al-push").checked);});
   $("al-list").addEventListener("click",e=>{const b=e.target.closest("[data-del]");if(!b)return;const a=list().find(x=>x.id===b.dataset.del);save(list().filter(x=>x.id!==b.dataset.del));render();
     if(a&&a.push)$("al-msg").textContent="Gelöscht. Die bereits vorgemerkte Push-Nachricht kommt trotzdem noch.";});
+  window.alRing=ring;
   $("ring-stop").addEventListener("click",stopRing);
   $("ring-snooze").addEventListener("click",()=>{const a=ringing;stopRing();if(a){const l=list();l.push({id:String(Date.now()),at:Date.now()+5*60000,text:a.text,push:false});save(l);render();}});
   document.querySelectorAll(".tooldlg [data-close]").forEach(b=>b.addEventListener("click",()=>b.closest("dialog").close()));
   document.querySelectorAll(".tooldlg").forEach(d=>d.addEventListener("click",e=>{if(e.target===d)d.close();}));
   render();
+})();
+// ================= 07.12.: Küchentimer (oben neben der Uhr) =================
+(function(){
+  const dlg=$("kt-dlg"),chip=$("kt-chip");if(!dlg||!chip)return;
+  const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  if(!IOS)$("kt-ios-row").hidden=true;
+  let S=load("kt")||{set:600,rem:600,end:0,run:false,name:""};
+  const sv=()=>store("kt",S);
+  const left=()=>S.run?Math.max(0,Math.round((S.end-Date.now())/1000)):S.rem;
+  const f=t=>{const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return (h?h+":"+String(m).padStart(2,"0"):String(m))+":"+String(s).padStart(2,"0");};
+  let doneAt=0;
+  function paint(){const t=left();const act=S.run||S.rem!==S.set;
+    $("kt-disp").textContent=f(t);$("kt-disp").classList.toggle("run",S.run);
+    $("kt-lbl2").textContent=S.run?("läuft"+(S.name?" · "+S.name:"")+" · fertig "+new Date(S.end).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})+" Uhr"):(act?"pausiert"+(S.name?" · "+S.name:""):(S.name||""));
+    const st=$("kt-start");st.textContent=S.run?"Pause":(act?"Weiter":"Start");st.classList.toggle("pause",S.run);
+    dlg.querySelectorAll("[data-ktm]").forEach(b=>b.classList.toggle("on",+b.dataset.ktm*60===S.set));
+    const done=doneAt&&Date.now()-doneAt<5*60000;
+    $("kt-cv").textContent=done?"Fertig":(S.run||act?f(t):"");
+    chip.className="kt-chip"+(done?" done":S.run?(t<=60?" last":" run"):act?" pause":"");
+    chip.setAttribute("aria-label",S.run?"Küchentimer läuft, noch "+f(t):"Küchentimer");}
+  function finish(){S.run=false;S.rem=S.set;sv();doneAt=Date.now();paint();
+    if(window.alRing)window.alRing({text:"Küchentimer"+(S.name?": "+S.name:"")+" – Zeit ist um",at:Date.now()});}
+  setInterval(()=>{if(S.run&&Date.now()>=S.end)finish();paint();},500);
+  const open=()=>{doneAt=0;$("kt-name").value=S.name||"";paint();dlg.showModal();};
+  chip.addEventListener("click",open);$("clock").addEventListener("click",open);
+  $("clock").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open();}});
+  const setT=sec=>{sec=Math.max(10,Math.min(sec,6*3600));if(S.run){S.end=Date.now()+sec*1000;}else{S.rem=sec;}S.set=S.run?S.set:sec;sv();paint();};
+  dlg.addEventListener("click",e=>{const p=e.target.closest("[data-ktm]");if(p){const sec=+p.dataset.ktm*60;S.run=false;S.set=sec;S.rem=sec;sv();paint();return;}
+    const a=e.target.closest("[data-kta]");if(a){const d=+a.dataset.kta;if(S.run)S.end=Math.max(Date.now()+10000,S.end+d*1000);else{S.rem=Math.max(10,S.rem+d);S.set=S.rem;}sv();paint();}});
+  $("kt-name").addEventListener("input",e=>{S.name=e.target.value.trim();sv();});
+  $("kt-ios").checked=!!load("kt_ios");$("kt-ios").addEventListener("change",e=>store("kt_ios",e.target.checked));
+  $("kt-start").addEventListener("click",()=>{
+    try{const AC=new (window.AudioContext||window.webkitAudioContext)();AC.resume();}catch(e){}
+    if(S.run){S.rem=left();S.run=false;sv();paint();return;}
+    S.end=Date.now()+S.rem*1000;S.run=true;doneAt=0;sv();paint();
+    if(IOS&&$("kt-ios").checked){const min=Math.max(1,Math.round(S.rem/60));location.href="shortcuts://run-shortcut?name="+encodeURIComponent("Küchentimer")+"&input=text&text="+min;}
+    setTimeout(()=>dlg.close(),400);});
+  $("kt-reset").addEventListener("click",()=>{S.run=false;S.rem=S.set;doneAt=0;sv();paint();});
+  dlg.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>dlg.close()));
+  dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close();});
+  paint();
 })();
 // Radio
 let RADIO=null;
@@ -2892,7 +2934,7 @@ function route0(){
   if(v==="eladen"&&(ELKEY!==RS.city||!ELP)){if(ELP&&ELP.k!=="gps"&&ELP.k!==RS.city)ELP=null;loadEL();}
   if(v==="eladen"&&!AUTOMAN.el&&!(ELP&&ELP.k==="gps"))autoAway().then(p=>{if(p&&location.hash==="#eladen"&&!(ELP&&ELP.k==="gps")&&!AUTOMAN.el)elGPS();});
   if(v==="tanken")fuelAuto();
-  if(inView){if(ROUTEKEY!==v+"/"+pane){const top=()=>{const m=document.querySelector("main");window.scrollTo(0,m?Math.max(0,m.getBoundingClientRect().top+window.scrollY-6):0);};top();requestAnimationFrame(top);setTimeout(top,80);}if(v==="staus"){setStauTitle();if(!RS.city)RS.city=C.isDus?"dus":(CITYN[C.key]?C.key:"dus");setBtns($("rs-city"),cityChips());}if(v==="staus"&&pane==="reise")setTimeout(()=>loadReise(false),30);
+  if(inView){if(ROUTEKEY!==v+"/"+pane){const top=()=>{const m=document.querySelector("main");/* 07.12.: Höhe der festen Leiste (✕) abziehen, sonst liegen die Reiter oben darunter */const fx=document.getElementById("fx");const fh=fx?fx.getBoundingClientRect().height:0;window.scrollTo(0,m?Math.max(0,m.getBoundingClientRect().top+window.scrollY-fh-10):0);};top();requestAnimationFrame(top);setTimeout(top,80);}if(v==="staus"){setStauTitle();if(!RS.city)RS.city=C.isDus?"dus":(CITYN[C.key]?C.key:"dus");setBtns($("rs-city"),cityChips());}if(v==="staus"&&pane==="reise")setTimeout(()=>loadReise(false),30);
     if(v==="staus"&&pane==="karte"){const vc=RS.city||(C.isDus?"dus":(TOWNS[C.key]?C.key:"dus"));if(MAPGO!==vc&&!/^r\d$/.test(MAPGO||""))setTimeout(()=>mapGo(vc),80);setTimeout(()=>{try{ensureMap();if(MAP){MAP.invalidateSize();if(!MAPFOCUS&&!MAPGO)fitMap();MAPFOCUS=0;}}catch(e){}},60);}}
 }
 
@@ -3049,7 +3091,7 @@ const rwBreite=(p,div,w)=>p>0?Math.max(rwMin(p,div),p/div*(w||1.2)):0;
   function grid(){const g=$("fl-grid");if(!g)return;g.innerHTML=ordr().map(i=>{const f=FL[i];return '<div class="fl-t'+(!incOf(i)?" off":"")+(i===FREE?" free":"")+'" data-ft="'+i+'" role="button" tabindex="0"><span class="fl-th"><span class="fa-nr">'+nrOf(i)+'</span>'+mapA(f,nmOf(i))+'</span><span class="fl-tn" data-tn>'+esc(nmOf(i))+'</span><small data-tt>'+tileTxt(i)+'</small></div>';}).join("");}
   function showSel(i){if(brFix()){save();render();}FLSEL=i;const sec=$("fl-list").closest(".fl");sec.classList.toggle("det",i!=null);
     document.querySelectorAll("#fl-list [data-fi]").forEach(x=>x.classList.toggle("sel",+x.dataset.fi===i));
-    const v=$("v-flaechen");if(v&&!v.hidden)window.scrollTo(0,Math.max(0,v.getBoundingClientRect().top+scrollY-6));}
+    const v=$("v-flaechen");if(v&&!v.hidden){const fx=document.getElementById("fx");window.scrollTo(0,Math.max(0,v.getBoundingClientRect().top+scrollY-(fx?fx.getBoundingClientRect().height:0)-10));}}
   function render(){const P=par();$("fl-div").value=S.div??"600";$("fl-w").value=S.w??"1,20";$("fl-d").value=S.d??"1; 2; 3; 4";$("fl-pz").value=S.pz??"20";
     $("fl-list").innerHTML=FL.map((f,i)=>{const on=incOf(i);const b=S.br[i]??(i===FREE?"":f[1]);const a=S.abz[i]??"";const N=netOf(i);
       return '<div class="fa'+(on?"":" off")+(i===FREE?" free":"")+'" data-fi="'+i+'"><div class="fa-h"><span class="fa-nr">'+nrOf(i)+'</span>'+(i===FREE?'<input class="fa-nm" type="text" data-fk="nm" placeholder="Name der Fläche (optional)" value="'+esc(S.nm||"")+'">':'<span class="fa-n">'+esc(f[0])+'</span>')+mapA(f,nmOf(i))+'<label class="fa-sw"><input type="checkbox" data-fk="inc"'+(on?" checked":"")+'>einbeziehen</label></div>'+

@@ -1495,6 +1495,49 @@ body.fxon .view .view-x{visibility:hidden}
 #arr-float{position:fixed;z-index:130;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);display:none;
   padding:15px 26px;border-radius:999px;border:0;font:800 17px var(--f-body);color:#fff;background:linear-gradient(180deg,#34c759,#248a3d);box-shadow:0 8px 26px rgba(0,0,0,.35);white-space:nowrap}
 body.arranging #arr-float{display:block}
+
+/* ===== 07.12.: Küchentimer neben der Uhr ===== */
+.clock{cursor:pointer}
+.kt-chip{display:inline-flex;align-items:center;gap:6px;align-self:center;flex:0 0 auto;height:34px;min-width:34px;padding:0 9px;border-radius:17px;border:1px solid color-mix(in srgb,var(--fg) 16%,transparent);background:color-mix(in srgb,var(--panel) 70%,transparent);color:var(--fg);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);font:700 17px var(--f-display);font-variant-numeric:tabular-nums;cursor:pointer}
+.kt-chip svg{width:19px;height:19px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round}
+.kt-chip .kt-cv:empty{display:none}
+.kt-chip.run{background:var(--accent);border-color:transparent;color:#fff;box-shadow:0 4px 14px color-mix(in srgb,var(--accent) 45%,transparent)}
+.kt-chip.pause{background:color-mix(in srgb,var(--accent) 30%,var(--panel));color:var(--fg)}
+.kt-chip.last{background:#ff9f0a;color:#1c1c1e}
+.kt-chip.done{background:#ff3b30;color:#fff;animation:ktblink 1s steps(2,start) infinite}
+@keyframes ktblink{50%{opacity:.35}}
+.kt-disp{font:800 64px/1 var(--f-display);font-variant-numeric:tabular-nums;text-align:center;margin:6px 0 4px;letter-spacing:.01em}
+.kt-disp.run{color:var(--accent)}
+.kt-lbl{text-align:center;min-height:20px;color:var(--muted);font-weight:600;margin-bottom:10px}
+.kt-adj{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.kt-pre{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.kt-adj button,.kt-pre button{min-height:46px;border-radius:14px;background:var(--panel-2);border:1px solid var(--line);color:var(--fg);font:700 17px var(--f-display);font-variant-numeric:tabular-nums}
+.kt-pre button.on{background:var(--accent);color:#fff;border-color:transparent}
+.kt-unit{text-align:center;margin:6px 0 12px}
+.kt-name{width:100%;box-sizing:border-box;min-height:46px;border-radius:14px;border:1px solid var(--line);background:var(--panel-2);color:var(--fg);padding:0 14px;font:500 17px var(--f-body);margin-bottom:12px}
+.kt-go{display:grid;grid-template-columns:2fr 1fr;gap:10px}
+.kt-main{min-height:54px;border-radius:27px;border:0;background:var(--accent);color:#fff;font:800 20px var(--f-display)}
+.kt-main.pause{background:#ff9f0a;color:#1c1c1e}
+.kt-sec{min-height:54px;border-radius:27px;border:1px solid var(--line);background:var(--panel-2);color:var(--fg);font:700 16px var(--f-display)}
+.kt-ios{margin-top:12px}
+@media (max-width:380px){.kt-pre{grid-template-columns:repeat(4,1fr)}.kt-disp{font-size:56px}}
+
+/* ===== 07.12.: EIN einheitliches Schließen-Kreuz im ganzen System =====
+   gleiche Größe, gleicher Glaskreis, immer oben rechts; in Dialogen bleibt der Kopf mit ✕ beim Scrollen stehen */
+.td-x,.x-round,.view-x,.view-x.round,#fx a{width:46px!important;height:46px!important;min-height:46px!important;flex:0 0 46px!important;margin:0!important;padding:0!important;
+  border-radius:50%!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;font-size:0!important;
+  color:var(--fg)!important;background:color-mix(in srgb,var(--panel) 80%,transparent)!important;background-image:none!important;
+  border:1px solid color-mix(in srgb,var(--fg) 16%,transparent)!important;box-shadow:0 3px 12px rgba(0,0,0,.18)!important;outline:0!important}
+.td-x svg,.x-round svg,.view-x svg,#fx a svg{width:20px!important;height:20px!important;stroke:currentColor!important;stroke-width:2.4!important;stroke-linecap:round;fill:none}
+.td-x:not(.x-round)::before{width:20px;height:20px}
+.td-x:active,.x-round:active,.view-x:active,#fx a:active{transform:scale(.94)}
+/* Farbe folgt dem Untergrund: heller Text → helles Glas, dunkler Text → dunkles Glas */
+.tooldlg .td-x,.tooldlg .x-round,header .td-x,header .x-round,#tools .td-x,#radio .td-x,.t-head .td-x{color:inherit!important;background:color-mix(in srgb,currentColor 13%,transparent)!important;border-color:color-mix(in srgb,currentColor 22%,transparent)!important}
+.tooldlg .td-head,#tools .td-head,#radio .td-head{position:sticky!important;top:0;z-index:5;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px;
+  padding:14px 14px 12px 20px!important;background:inherit!important;color:inherit!important;-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);
+  border-bottom:1px solid color-mix(in srgb,var(--fg) 10%,transparent)}
+.tooldlg .td-head h2{font:800 24px/1.15 var(--f-display)!important;color:inherit!important;margin:0}
+.tooldlg .sub2{color:inherit!important;border-color:color-mix(in srgb,currentColor 25%,transparent)!important}
 </style>
 </head>
 <body>
@@ -1502,7 +1545,7 @@ body.arranging #arr-float{display:block}
   <div class="wrap">
     <div class="brand">
       <div class="titlerow"><h1 id="app-title">Lagebild Thomas Hußmann</h1><button id="refresh" type="button" class="refresh" aria-label="Aktualisieren" title="Aktualisieren"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4.5V11h-6.5"/></svg></button><a id="qa-licht" class="refresh licht" href="shortcuts://run-shortcut?name=Licht%20Entspannen" aria-label="Licht" title="Licht" aria-controls="licht-menu" aria-expanded="false"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg></a><div id="licht-menu" class="licht-menu" hidden><button type="button" data-licht="licht">Entspannen</button><button type="button" data-licht="lichtaus" class="aus">Aus</button></div><span class="updmini" id="upd-mini"></span></div>
-      <div class="dt"><span class="clock" id="clock">--:--:--</span><span class="sub" id="sub"></span></div>
+      <div class="dt"><span class="clock" id="clock" role="button" tabindex="0" title="Küchentimer">--:--:--</span><button type="button" class="kt-chip" id="kt-chip" aria-label="Küchentimer"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4.2l2.6 1.6M9.5 3h5M12 3v3"/></svg><span class="kt-cv" id="kt-cv"></span></button><span class="sub" id="sub"></span></div>
       <a class="warnpill wp-info" id="warnpill" href="#warnungen"><span class="wp-dot"></span><span class="wp-t">Warnungen</span><span class="wp-v" id="warnpill-v">…</span><span class="wp-go">›</span></a>
       <div class="qapps"><a class="qapp" id="qa-cal" href="weekcal://"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>WeekCal</a><a class="qapp" id="qa-termine" href="#termine"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="12" cy="15" r="2.2"/></svg><span class="qa-tv">Termine</span></a><a class="qapp" id="qa-rem" href="x-apple-reminderkit://"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="7" r="1.6"/><circle cx="5.5" cy="12" r="1.6"/><circle cx="5.5" cy="17" r="1.6"/><path d="M10 7h10M10 12h10M10 17h10"/></svg><span class="qa-rl">Erinnerungen</span></a><button type="button" class="qapp qa-radio" data-radio-open aria-controls="radio-list" aria-expanded="false"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><span class="qa-rv">Musik</span></button></div>
     </div>
@@ -1610,6 +1653,20 @@ body.arranging #arr-float{display:block}
   <div class="sublbl" style="margin-top:10px">Gestellt</div>
   <div id="al-list"></div>
   <div class="muted small" style="margin-top:8px">Im Dashboard klingelt der Wecker, solange die Seite geöffnet ist. Bei gesperrtem iPhone/iPad kommt die Push-Nachricht über die App „ntfy“ (bis 3 Tage im Voraus).</div>
+  </div>
+</dialog>
+<dialog id="kt-dlg" class="tooldlg" aria-label="Küchentimer">
+  <div class="td-head"><h2>Küchentimer</h2><button type="button" class="td-x x-round" data-close aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="td-body">
+    <div class="kt-disp" id="kt-disp">10:00</div>
+    <div class="kt-lbl" id="kt-lbl2"></div>
+    <div class="kt-adj"><button type="button" data-kta="-60">−1 min</button><button type="button" data-kta="60">+1 min</button><button type="button" data-kta="300">+5 min</button></div>
+    <div class="kt-pre" id="kt-pre"><button data-ktm="1">1</button><button data-ktm="3">3</button><button data-ktm="5">5</button><button data-ktm="8">8</button><button data-ktm="10">10</button><button data-ktm="15">15</button><button data-ktm="20">20</button><button data-ktm="30">30</button><button data-ktm="45">45</button><button data-ktm="60">60</button><button data-ktm="90">90</button><button data-ktm="120">120</button></div>
+    <div class="muted small kt-unit">Minuten antippen = Zeit einstellen</div>
+    <input type="text" id="kt-name" class="kt-name" placeholder="Wofür? z. B. Nudeln, Eier, Ofen" maxlength="60">
+    <div class="kt-go"><button type="button" id="kt-start" class="kt-main">Start</button><button type="button" id="kt-reset" class="kt-sec">Zurücksetzen</button></div>
+    <label class="al-chk kt-ios" id="kt-ios-row"><input type="checkbox" id="kt-ios"> auch als iPhone-Timer stellen (klingelt bei gesperrtem Gerät) – Kurzbefehl „Küchentimer“ nötig</label>
+    <div class="muted small" style="margin-top:8px">Im Dashboard klingelt der Timer, solange die Seite geöffnet ist. Die Restzeit steht oben neben der Uhr.</div>
   </div>
 </dialog>
 <dialog id="cam-dlg" class="tooldlg camdlg" aria-label="Webcam groß">
