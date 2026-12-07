@@ -1538,6 +1538,12 @@ body.arranging #arr-float{display:block}
   border-bottom:1px solid color-mix(in srgb,var(--fg) 10%,transparent)}
 .tooldlg .td-head h2{font:800 24px/1.15 var(--f-display)!important;color:inherit!important;margin:0}
 .tooldlg .sub2{color:inherit!important;border-color:color-mix(in srgb,currentColor 25%,transparent)!important}
+.kt-own{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.kt-own label{color:var(--fg);display:flex;align-items:center;gap:8px;min-height:50px;border-radius:14px;border:1px solid var(--line);background:var(--panel-2);padding:0 14px}
+.kt-own input{flex:1;min-width:0;border:0;background:transparent;color:var(--fg);font:800 24px var(--f-display);font-variant-numeric:tabular-nums;text-align:right;outline:0;-moz-appearance:textfield}
+.kt-own input::-webkit-outer-spin-button,.kt-own input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.kt-own span{color:var(--muted);font-weight:700}
+.kt-disp{cursor:pointer}
 </style>
 </head>
 <body>
@@ -1662,7 +1668,8 @@ body.arranging #arr-float{display:block}
     <div class="kt-lbl" id="kt-lbl2"></div>
     <div class="kt-adj"><button type="button" data-kta="-60">−1 min</button><button type="button" data-kta="60">+1 min</button><button type="button" data-kta="300">+5 min</button></div>
     <div class="kt-pre" id="kt-pre"><button data-ktm="1">1</button><button data-ktm="3">3</button><button data-ktm="5">5</button><button data-ktm="8">8</button><button data-ktm="10">10</button><button data-ktm="15">15</button><button data-ktm="20">20</button><button data-ktm="30">30</button><button data-ktm="45">45</button><button data-ktm="60">60</button><button data-ktm="90">90</button><button data-ktm="120">120</button></div>
-    <div class="muted small kt-unit">Minuten antippen = Zeit einstellen</div>
+    <div class="muted small kt-unit">Minuten antippen – oder eigene Zeit eintippen:</div>
+    <div class="kt-own"><label><input type="number" id="kt-om" inputmode="numeric" min="0" max="359" placeholder="0"><span>Min.</span></label><label><input type="number" id="kt-os" inputmode="numeric" min="0" max="59" placeholder="0"><span>Sek.</span></label></div>
     <input type="text" id="kt-name" class="kt-name" placeholder="Wofür? z. B. Nudeln, Eier, Ofen" maxlength="60">
     <div class="kt-go"><button type="button" id="kt-start" class="kt-main">Start</button><button type="button" id="kt-reset" class="kt-sec">Zurücksetzen</button></div>
     <label class="al-chk kt-ios" id="kt-ios-row"><input type="checkbox" id="kt-ios"> auch als iPhone-Timer stellen (klingelt bei gesperrtem Gerät) – Kurzbefehl „Küchentimer“ nötig</label>

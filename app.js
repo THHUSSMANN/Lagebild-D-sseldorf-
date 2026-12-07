@@ -393,8 +393,12 @@ $("alarmbar").addEventListener("click",e=>{if(e.target.closest("[data-ack]")){st
   chip.addEventListener("click",open);$("clock").addEventListener("click",open);
   $("clock").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open();}});
   const setT=sec=>{sec=Math.max(10,Math.min(sec,6*3600));if(S.run){S.end=Date.now()+sec*1000;}else{S.rem=sec;}S.set=S.run?S.set:sec;sv();paint();};
-  dlg.addEventListener("click",e=>{const p=e.target.closest("[data-ktm]");if(p){const sec=+p.dataset.ktm*60;S.run=false;S.set=sec;S.rem=sec;sv();paint();return;}
+  dlg.addEventListener("click",e=>{const p=e.target.closest("[data-ktm]");if(p){const sec=+p.dataset.ktm*60;S.run=false;S.set=sec;S.rem=sec;$("kt-om").value="";$("kt-os").value="";sv();paint();return;}
     const a=e.target.closest("[data-kta]");if(a){const d=+a.dataset.kta;if(S.run)S.end=Math.max(Date.now()+10000,S.end+d*1000);else{S.rem=Math.max(10,S.rem+d);S.set=S.rem;}sv();paint();}});
+  /* eigene Zeit: Minuten + Sekunden frei eintippen */
+  const own=()=>{const m=Math.max(0,parseInt($("kt-om").value||"0",10)||0),sc=Math.max(0,Math.min(59,parseInt($("kt-os").value||"0",10)||0));const t=m*60+sc;if(t<5)return;S.run=false;S.set=t;S.rem=t;sv();paint();};
+  ["kt-om","kt-os"].forEach(i=>{$(i).addEventListener("input",own);$(i).addEventListener("focus",e=>e.target.select());});
+  $("kt-disp").addEventListener("click",()=>{if(!S.run)$("kt-om").focus();});
   $("kt-name").addEventListener("input",e=>{S.name=e.target.value.trim();sv();});
   $("kt-ios").checked=!!load("kt_ios");$("kt-ios").addEventListener("change",e=>store("kt_ios",e.target.checked));
   $("kt-start").addEventListener("click",()=>{
