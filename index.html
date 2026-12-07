@@ -1693,6 +1693,9 @@ body.inview .sec-title.duph{border-bottom:0!important;margin-top:0!important}
 #kt-dlg .sw-ring{width:min(270px,72vw)!important;margin:14px auto 22px!important}
 #kt-dlg .sw-disp{font-size:clamp(44px,13vw,58px)!important}
 .sw-go{margin-top:4px}
+.kt-snd{margin-top:0}
+.kt-snd button{font-size:15px!important}
+.kt-sndh{font-size:13.5px;line-height:1.45;color:var(--muted);margin:-6px 4px 0;text-align:center}
 </style>
 </head>
 <body>
@@ -1829,11 +1832,13 @@ body.inview .sec-title.duph{border-bottom:0!important;margin-top:0!important}
     </div>
     <div class="kt-favh"><span>Meine Timer</span><button type="button" id="kt-fedit" class="kt-link">Bearbeiten</button></div>
     <div class="kt-favs" id="kt-favs"></div>
+    <div class="kt-favh"><span>Klingeln über</span></div>
+    <div class="kt-seg kt-snd" role="radiogroup"><button type="button" data-snd="dash">Ton vom Dashboard</button><button type="button" data-snd="ios" id="kt-snd-ios">Ton vom iPhone</button></div>
+    <input type="checkbox" id="kt-uhr" hidden>
+    <div class="kt-sndh" id="kt-sndh"></div>
     <div class="kt-card kt-opts">
-      <label class="kt-ios" id="kt-uhr-row"><span class="kt-ico kt-ico-r" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M5 4 3 6M19 4l2 2"/></svg></span><span class="kt-iot"><b>Uhr-Timer am iPhone</b><small>klingelt immer – auch im Stummmodus · kurzer Wechsel in Kurzbefehle</small></span><input type="checkbox" id="kt-uhr" class="kt-swi"><span class="kt-swv" aria-hidden="true"></span></label>
-      <label class="kt-ios" id="kt-ios-row"><span class="kt-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></span><span class="kt-iot"><b>Mitteilung aufs iPhone</b><small>Push über ntfy · kein App-Wechsel · im Stummmodus still</small></span><input type="checkbox" id="kt-ios" class="kt-swi"><span class="kt-swv" aria-hidden="true"></span></label>
+      <label class="kt-ios" id="kt-ios-row"><span class="kt-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></span><span class="kt-iot"><b>Zusätzlich Mitteilung</b><small>4 kurze Hinweise aufs Handy (ntfy) – auch am Mac gestartet</small></span><input type="checkbox" id="kt-ios" class="kt-swi"><span class="kt-swv" aria-hidden="true"></span></label>
     </div>
-    <div class="kt-foot">Ohne beides klingelt nur das geöffnete Dashboard.<br><span class="kt-fn">Uhr-Timer braucht die Kurzbefehle „Timer“ und „Timer Stopp“, Mitteilung die ntfy-App (Thema „lagebild-thh-de66cb14565a“).</span></div>
     </div>
     <div id="kt-pane-s" hidden>
       <div class="kt-ring sw-ring"><svg viewBox="0 0 220 220" aria-hidden="true"><circle class="kt-rbg" cx="110" cy="110" r="100"/><circle class="sw-rfg" id="sw-rfg" cx="110" cy="110" r="100" pathLength="1000"/></svg>

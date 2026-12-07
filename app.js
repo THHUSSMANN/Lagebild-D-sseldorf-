@@ -342,7 +342,7 @@ $("alarmbar").addEventListener("click",e=>{if(e.target.closest("[data-ack]")){st
     try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();const b=AC.createBuffer(1,1,22050),src=AC.createBufferSource();src.buffer=b;src.connect(AC.destination);src.start(0);}catch(e){}}
   window.alUnlock=unlockAudio;
   function beep(){if(!AC)return;const t=AC.currentTime;[0,.25,.5].forEach((d,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type="square";o.frequency.value=i===2?1175:880;g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.6,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.2);o.connect(g).connect(AC.destination);o.start(t+d);o.stop(t+d+.22);});}
-  function ring(a){document.querySelectorAll("dialog[open]").forEach(d=>d.close());ringing=a;$("ring-t").textContent=a.text||"Wecker";$("ring-time").textContent=hm(a.at)+" Uhr";$("ring").hidden=false;unlockAudio();beep();clearInterval(beepT);beepT=setInterval(beep,1200);
+  function ring(a){document.querySelectorAll("dialog[open]").forEach(d=>d.close());ringing=a;$("ring-snooze").textContent=a.timer?"Noch 1 Minute":"In 5 Minuten erneut";$("ring-t").textContent=a.text||"Wecker";$("ring-time").textContent=hm(a.at)+" Uhr";$("ring").hidden=false;unlockAudio();beep();clearInterval(beepT);beepT=setInterval(beep,1200);
     try{navigator.vibrate&&navigator.vibrate([400,200,400]);}catch(e){}
     document.title="⏰ "+(a.text||"Wecker");}
   function stopRing(){clearInterval(beepT);$("ring").hidden=true;ringing=null;document.title="Lagebild Thomas Hußmann · "+C.town;}
@@ -365,7 +365,7 @@ $("alarmbar").addEventListener("click",e=>{if(e.target.closest("[data-ack]")){st
     if(a&&a.push)$("al-msg").textContent="Gelöscht. Die bereits vorgemerkte Push-Nachricht kommt trotzdem noch.";});
   window.alRing=ring;
   $("ring-stop").addEventListener("click",()=>{stopRing();if(window.ktPushCancel)window.ktPushCancel();});
-  $("ring-snooze").addEventListener("click",()=>{const a=ringing;stopRing();if(a){const l=list();l.push({id:String(Date.now()),at:Date.now()+5*60000,text:a.text,push:false});save(l);render();}});
+  $("ring-snooze").addEventListener("click",()=>{const a=ringing;stopRing();if(a&&a.timer){if(window.ktAgain)window.ktAgain(60);return;}if(a){const l=list();l.push({id:String(Date.now()),at:Date.now()+5*60000,text:a.text,push:false});save(l);render();}});
   document.querySelectorAll(".tooldlg [data-close]").forEach(b=>b.addEventListener("click",()=>b.closest("dialog").close()));
   document.querySelectorAll(".tooldlg").forEach(d=>d.addEventListener("click",e=>{if(e.target===d)d.close();}));
   render();
@@ -380,6 +380,7 @@ $("alarmbar").addEventListener("click",e=>{if(e.target.closest("[data-ack]")){st
   async function pushCancel(){const ids=[].concat(S.pids||[],S.pid?[S.pid]:[]);S.pid="";S.pids=[];sv();
     await Promise.all(ids.map(id=>fetch("https://ntfy.sh/"+KT_TOPIC+"/"+id,{method:"DELETE"}).catch(()=>{})));}
   window.ktPushCancel=()=>{if(!S.run)pushCancel();};
+  window.ktAgain=sec=>{pushCancel();S.set=sec;S.rem=sec;S.end=Date.now()+sec*1000;S.run=true;doneAt=0;S.uhr=!!(IOS&&$("kt-uhr").checked);sv();paint();pushPlan();if(S.uhr)location.href="shortcuts://run-shortcut?name="+encodeURIComponent("Timer")+"&input=text&text="+sec;};
   async function pushPlan(){await pushCancel();if(!$("kt-ios").checked||!S.run)return;const sec=Math.round((S.end-Date.now())/1000);if(sec<10)return;
     const nm=S.name||"Timer";const ids=[];
     for(let k=0;k<4;k++){const at=Math.floor(S.end/1000)+k*12;
@@ -405,7 +406,7 @@ $("alarmbar").addEventListener("click",e=>{if(e.target.closest("[data-ack]")){st
     if(!S.run&&!act&&!done&&window.swState){const w=window.swState();if(w.run||w.ms>0){$("kt-cv").textContent=w.txt;chip.className="kt-chip sw";const kf=$("kc-fg");if(kf)kf.style.strokeDashoffset=String(100-(w.ms%60000)/600);}}}
   function finish(){S.run=false;S.rem=S.set;sv();doneAt=Date.now();paint();
     /* 07.12.: läuft parallel der iPhone-Timer, klingelt nur das iPhone – kein doppelter Alarm */
-    if(!S.uhr&&window.alRing)window.alRing({text:"Timer"+(S.name?": "+S.name:"")+" – Zeit ist um",at:Date.now()});S.uhr=false;sv();}
+    if(!S.uhr&&window.alRing)window.alRing({text:(S.name||"Timer")+" – Zeit ist um",at:Date.now(),timer:true});S.uhr=false;sv();}
   setInterval(()=>{if(S.run&&Date.now()>=S.end)finish();paint();},500);
   const open=()=>{doneAt=0;$("kt-name").value=S.name||"";paint();dlg.showModal();};
   chip.addEventListener("click",open);$("clock").addEventListener("click",open);
@@ -434,8 +435,12 @@ $("alarmbar").addEventListener("click",e=>{if(e.target.closest("[data-ack]")){st
   {const o=paint;let sig="";paint=function(){o();const g=JSON.stringify([FAV,FED,S.set,S.name]);if(g!==sig){sig=g;favs();}};}
   $("kt-name").addEventListener("input",e=>{S.name=e.target.value.trim();sv();});
   $("kt-ios").checked=!!load("kt_ios");$("kt-ios").addEventListener("change",e=>store("kt_ios",e.target.checked));
-  if(!IOS)$("kt-uhr-row").hidden=true;
-  $("kt-uhr").checked=!!load("kt_uhr");$("kt-uhr").addEventListener("change",e=>store("kt_uhr",e.target.checked));
+  /* 07.12.: Wahl „Ton vom Dashboard“ / „Ton vom iPhone“ (= Uhr-Timer über Kurzbefehl) */
+  function sndPaint(){const ios=$("kt-uhr").checked;dlg.querySelectorAll("[data-snd]").forEach(b=>b.classList.toggle("on",(b.dataset.snd==="ios")===ios));
+    $("kt-sndh").textContent=ios?"Klingelt wie ein Wecker – auch gesperrt und im Stummmodus. Beim Start kurz Kurzbefehle („◀ Lagebild“ führt zurück).":"Piept, solange das Dashboard offen ist – kein App-Wechsel.";}
+  if(!IOS){$("kt-snd-ios").hidden=true;dlg.querySelector(".kt-snd").style.gridTemplateColumns="1fr";}
+  dlg.querySelectorAll("[data-snd]").forEach(b=>b.addEventListener("click",()=>{$("kt-uhr").checked=b.dataset.snd==="ios";store("kt_uhr",$("kt-uhr").checked);sndPaint();}));
+  $("kt-uhr").checked=!!(IOS&&load("kt_uhr"));sndPaint();
   $("kt-start").addEventListener("click",()=>{
     if(window.alUnlock)window.alUnlock();
     if(S.run&&S.uhr){ktStop();return;}/* Uhr-Timer lässt sich nicht pausieren → Stopp */
