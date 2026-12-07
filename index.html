@@ -1629,6 +1629,19 @@ html,body,button,a,input,label,.tooldlg{touch-action:manipulation}
 .kt-swi:checked+.kt-swv::after{transform:translateX(20px)}
 .kt-swi:focus-visible+.kt-swv{outline:2px solid var(--accent);outline-offset:2px}
 #kt-ios-row{position:relative;cursor:pointer}
+/* 07.12.: Timer-Knopf neben der Uhr im gleichen Glas-Stil wie ↻ – oranges Symbol, läuft = orange Pille mit Restzeit */
+.kt-chip{height:44px!important;min-width:44px!important;padding:0 11px!important;border-radius:22px!important;gap:7px!important;
+  background:rgba(255,255,255,.1) linear-gradient(rgba(255,255,255,.22),rgba(255,255,255,0) 60%)!important;border:1px solid rgba(255,255,255,.22)!important;
+  box-shadow:0 1px 2px rgba(0,0,0,.3),0 6px 16px rgba(0,0,0,.25)!important;color:#fff!important;-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);
+  font:700 19px var(--f-display)!important;font-variant-numeric:tabular-nums;transition:background .25s,transform .15s}
+.kt-chip svg{width:22px!important;height:22px!important;stroke:#ff9f0a!important;stroke-width:2.2!important}
+.kt-chip:active{transform:scale(.94)}
+.kt-chip.run{background:#ff9f0a linear-gradient(rgba(255,255,255,.28),rgba(255,255,255,0) 60%)!important;border-color:rgba(255,255,255,.35)!important;color:#2b1700!important;box-shadow:0 4px 16px rgba(255,159,10,.45)!important}
+.kt-chip.run svg,.kt-chip.last svg,.kt-chip.done svg{stroke:currentColor!important}
+.kt-chip.pause{background:rgba(255,159,10,.22)!important;border-color:rgba(255,159,10,.55)!important;color:#ffb340!important}
+.kt-chip.pause svg{stroke:#ffb340!important}
+.kt-chip.last{background:#ff453a!important;color:#fff!important;border-color:rgba(255,255,255,.35)!important}
+.kt-chip.done{background:#ff453a!important;color:#fff!important}
 </style>
 </head>
 <body>
