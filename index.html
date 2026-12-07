@@ -1738,6 +1738,17 @@ header .dt .kt-chip{display:none!important}
 .kt-live.sw{background:rgba(48,209,88,.13);border-color:rgba(48,209,88,.55);box-shadow:0 6px 22px rgba(48,209,88,.22)}
 .kt-live.sw .kl-fg{stroke:#30d158}.kt-live.sw .kl-bg{stroke:rgba(48,209,88,.3)}.kt-live.sw .kl-name{color:#4cd964}
 .kt-live.sw .kl-b:not(.kl-stop){background:#ff453a;color:#fff}.kt-live.sw .kl-b.go{background:#30d158;color:#06290f}
+/* 07.12.: Timer-Balken – Zeit noch größer */
+.kt-live{gap:10px;padding:10px 10px 10px 10px}
+.kl-main{gap:10px}
+.kl-ring{flex-basis:62px;width:62px;height:62px}
+.kl-time{font-size:58px;line-height:.98;letter-spacing:-.01em}
+.kl-name{font-size:14px}.kl-sub{font-size:12.5px}
+.kl-btns{flex-direction:column;gap:6px}
+.kl-b{height:44px;min-width:84px;border-radius:22px;font-size:15px}
+.kl-b.kl-stop{width:84px;height:36px;font-size:17px}
+@media (min-width:900px){.kl-time{font-size:72px}.kl-ring{flex-basis:80px;width:80px;height:80px}.kl-btns{flex-direction:row}.kl-b{height:56px;min-width:110px;font-size:17px}.kl-b.kl-stop{width:56px;min-width:56px;height:56px}}
+.kt-live.long .kl-time{font-size:42px}@media (min-width:900px){.kt-live.long .kl-time{font-size:64px}}
 </style>
 </head>
 <body>

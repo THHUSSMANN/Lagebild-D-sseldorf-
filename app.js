@@ -417,11 +417,11 @@ $("alarmbar").addEventListener("click",e=>{if(e.target.closest("[data-ack]")){st
   function liveTick(){const L=$("kt-live");if(!L)return;const t=left();const act=S.run||S.rem!==S.set;const done=doneAt&&Date.now()-doneAt<5*60000;
     const w=window.swState?window.swState():{run:false,ms:0};
     if(S.run||act||done){L.hidden=false;L.className="kt-live"+(done?" done":(S.run&&t<=60?" last":""));
-      $("kl-name").textContent=(S.name||"Timer")+(done?" – Zeit ist um":S.run?"":" · pausiert");$("kl-time").textContent=done?"0:00":f(t);
+      $("kl-name").textContent=(S.name||"Timer")+(done?" – Zeit ist um":S.run?"":" · pausiert");$("kl-time").textContent=done?"0:00":f(t);L.classList.toggle("long",$("kl-time").textContent.length>5);
       $("kl-sub").textContent=S.run?"fertig um "+new Date(S.end).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})+" Uhr":"";
       const tot=Math.max(1,S.set||t);$("kl-fg").style.strokeDashoffset=String(100-Math.max(0,Math.min(1,t/tot))*100);
       const A=$("kl-a");A.textContent=done?"+1 min":S.run?"Pause":"Weiter";A.classList.toggle("go",!S.run&&!done);A.dataset.k=done?"again":"tp";$("kl-b").dataset.k="tstop";}
-    else if(w.run||w.ms>0){L.hidden=false;L.className="kt-live sw";$("kl-name").textContent="Stoppuhr"+(w.run?"":" · angehalten");$("kl-time").textContent=w.txt;$("kl-sub").textContent="";
+    else if(w.run||w.ms>0){L.hidden=false;L.className="kt-live sw";$("kl-name").textContent="Stoppuhr"+(w.run?"":" · angehalten");$("kl-time").textContent=w.txt;L.classList.toggle("long",String(w.txt).length>5);$("kl-sub").textContent="";
       $("kl-fg").style.strokeDashoffset=String(100-(w.ms%60000)/600);const A=$("kl-a");A.textContent=w.run?"Stopp":"Weiter";A.classList.toggle("go",!w.run);A.dataset.k="sp";$("kl-b").dataset.k="sreset";}
     else L.hidden=true;}
   $("kl-open").addEventListener("click",open);
