@@ -1590,6 +1590,24 @@ body.inview .view .view-x{display:none!important}
 .kt-adj button{background:color-mix(in srgb,currentColor 10%,transparent)!important;border:0!important;color:inherit!important}
 .kt-fav{background:color-mix(in srgb,currentColor 10%,transparent)!important;border:0!important;color:inherit!important}
 .kt-fav.on{background:#ff9f0a!important;color:#2b1700!important}.kt-fav.on small{color:rgba(43,23,0,.75)!important}
+/* 07.12.: größere Bedienelemente bei „Meine Timer“, Eingabefelder in Glas-Optik */
+#kt-dlg .kt-favh{align-items:center}
+#kt-fedit.kt-link{min-height:40px;padding:0 16px;border-radius:20px;font:700 16px var(--f-display);background:color-mix(in srgb,currentColor 10%,transparent);color:var(--accent)}
+#kt-fedit.kt-link.on{background:var(--accent);color:#fff}
+.kt-fav{min-height:64px}
+.kt-fav .kt-del{top:-10px!important;right:-10px!important;width:34px!important;height:34px!important;font:800 22px/34px var(--f-body)!important;box-shadow:0 2px 8px rgba(0,0,0,.35);border:2px solid color-mix(in srgb,var(--panel) 80%,#000)}
+.kt-favs{gap:12px!important;padding-top:6px}
+#kt-dlg .kt-own label,#kt-dlg .kt-name{background:color-mix(in srgb,currentColor 9%,transparent)!important;border:1px solid color-mix(in srgb,currentColor 14%,transparent)!important;color:inherit!important}
+#kt-dlg .kt-own input{color:inherit!important}
+#kt-dlg .kt-own input::placeholder,#kt-dlg .kt-name::placeholder{color:color-mix(in srgb,currentColor 40%,transparent)}
+#kt-dlg .kt-own span{color:color-mix(in srgb,currentColor 55%,transparent)}
+/* Bearbeiten-Modus als übersichtliche Liste mit großen Knöpfen */
+.kt-favs.edit{grid-template-columns:1fr!important;gap:8px!important}
+.kt-favs.edit .kt-fav{animation:none!important;flex-direction:row!important;justify-content:flex-start!important;gap:10px;padding:8px 8px 8px 16px!important;min-height:58px;text-align:left}
+.kt-favs.edit .kt-fav small{margin-left:4px}
+.kt-favs.edit .kt-fav .kt-ed{display:inline-flex}
+.kt-fav .kt-ed{display:none;margin-left:auto;align-items:center;min-height:42px;padding:0 14px;border-radius:21px;background:color-mix(in srgb,currentColor 12%,transparent);font:700 15px var(--f-display)}
+.kt-favs.edit .kt-fav .kt-del{position:static!important;display:inline-flex!important;align-items:center;justify-content:center;width:42px!important;height:42px!important;border:0!important;box-shadow:none!important;font:800 20px/1 var(--f-body)!important;flex:0 0 42px}
 </style>
 </head>
 <body>

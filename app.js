@@ -404,8 +404,8 @@ $("alarmbar").addEventListener("click",e=>{if(e.target.closest("[data-ack]")){st
   /* 07.12.: „Meine Timer“ – gespeicherte Favoriten (Name + Zeit), antippen = einstellen und starten */
   const FDEF=[];/* 07.12.: keine Vorgaben – nur eigene Timer */
   let FAV=load("kt_favs")||FDEF;let FED=false;
-  function favs(){const b=$("kt-favs");b.classList.toggle("edit",FED);$("kt-fedit").textContent=FED?"Fertig":"Bearbeiten";
-    b.innerHTML=FAV.length?FAV.map((x,i)=>'<button type="button" class="kt-fav'+(x.t===S.set&&x.n===S.name?' on':'')+'" data-kf="'+i+'">'+esc(x.n)+'<small>'+f(x.t)+'</small><span class="kt-del" data-kfd="'+i+'" aria-label="'+esc(x.n)+' löschen">×</span></button>').join(""):'<div class="kt-empty">Noch keine eigenen Timer.<br>Unter „Eigene Zeit“ Minuten, Sekunden und Namen eingeben – dann speichern.</div>';}
+  function favs(){const b=$("kt-favs");b.classList.toggle("edit",FED);$("kt-fedit").textContent=FED?"Fertig":"Bearbeiten";$("kt-fedit").classList.toggle("on",FED);
+    b.innerHTML=FAV.length?FAV.map((x,i)=>'<button type="button" class="kt-fav'+(x.t===S.set&&x.n===S.name?' on':'')+'" data-kf="'+i+'">'+esc(x.n)+'<small>'+f(x.t)+'</small><span class="kt-ed">Ändern</span><span class="kt-del" data-kfd="'+i+'" aria-label="'+esc(x.n)+' löschen">✕</span></button>').join(""):'<div class="kt-empty">Noch keine eigenen Timer.<br>Unter „Eigene Zeit“ Minuten, Sekunden und Namen eingeben – dann speichern.</div>';}
   $("kt-favs").addEventListener("click",e=>{const d=e.target.closest("[data-kfd]");if(d){FAV.splice(+d.dataset.kfd,1);store("kt_favs",FAV);favs();return;}
     const k=e.target.closest("[data-kf]");if(!k)return;
     /* 07.12.: im Bearbeiten-Modus Timer antippen = Name und Zeit unten zum Ändern übernehmen */
