@@ -386,10 +386,10 @@ $("alarmbar").addEventListener("click",e=>{if(e.target.closest("[data-ack]")){st
     const done=doneAt&&Date.now()-doneAt<5*60000;
     $("kt-cv").textContent=done?"Fertig":(S.run||act?f(t):"");
     chip.className="kt-chip"+(done?" done":S.run?(t<=60?" last":" run"):act?" pause":"");
-    chip.setAttribute("aria-label",S.run?"Küchentimer läuft, noch "+f(t):"Küchentimer");}
+    chip.setAttribute("aria-label",S.run?"Timer läuft, noch "+f(t):"Timer");}
   function finish(){S.run=false;S.rem=S.set;sv();doneAt=Date.now();paint();
     /* 07.12.: läuft parallel der iPhone-Timer, klingelt nur das iPhone – kein doppelter Alarm */
-    if(!S.ios&&window.alRing)window.alRing({text:"Küchentimer"+(S.name?": "+S.name:"")+" – Zeit ist um",at:Date.now()});S.ios=false;sv();}
+    if(!S.ios&&window.alRing)window.alRing({text:"Timer"+(S.name?": "+S.name:"")+" – Zeit ist um",at:Date.now()});S.ios=false;sv();}
   setInterval(()=>{if(S.run&&Date.now()>=S.end)finish();paint();},500);
   const open=()=>{doneAt=0;$("kt-name").value=S.name||"";paint();dlg.showModal();};
   chip.addEventListener("click",open);$("clock").addEventListener("click",open);
