@@ -399,6 +399,18 @@ $("alarmbar").addEventListener("click",e=>{if(e.target.closest("[data-ack]")){st
   const own=()=>{const m=Math.max(0,parseInt($("kt-om").value||"0",10)||0),sc=Math.max(0,Math.min(59,parseInt($("kt-os").value||"0",10)||0));const t=m*60+sc;if(t<5)return;S.run=false;S.set=t;S.rem=t;sv();paint();};
   ["kt-om","kt-os"].forEach(i=>{$(i).addEventListener("input",own);$(i).addEventListener("focus",e=>e.target.select());});
   $("kt-disp").addEventListener("click",()=>{if(!S.run)$("kt-om").focus();});
+  /* 07.12.: „Meine Timer“ – gespeicherte Favoriten (Name + Zeit), antippen = einstellen und starten */
+  const FDEF=[{n:"Tee",t:180},{n:"Eier weich",t:360},{n:"Eier hart",t:600},{n:"Nudeln",t:600},{n:"Reis",t:1200},{n:"Pizza",t:720}];
+  let FAV=load("kt_favs")||FDEF;let FED=false;
+  function favs(){const b=$("kt-favs");b.classList.toggle("edit",FED);$("kt-fedit").textContent=FED?"Fertig":"Bearbeiten";
+    b.innerHTML=FAV.length?FAV.map((x,i)=>'<button type="button" class="kt-fav'+(x.t===S.set&&x.n===S.name?' on':'')+'" data-kf="'+i+'">'+esc(x.n)+'<small>'+f(x.t)+'</small><span class="kt-del" data-kfd="'+i+'" aria-label="'+esc(x.n)+' löschen">×</span></button>').join(""):'<div class="muted small" style="grid-column:1/-1">Noch keine – Zeit und Namen einstellen, dann „Als Meine Timer speichern“.</div>';}
+  $("kt-favs").addEventListener("click",e=>{const d=e.target.closest("[data-kfd]");if(d){FAV.splice(+d.dataset.kfd,1);store("kt_favs",FAV);favs();return;}
+    const k=e.target.closest("[data-kf]");if(!k||FED)return;const x=FAV[+k.dataset.kf];S.run=false;S.set=x.t;S.rem=x.t;S.name=x.n;$("kt-name").value=x.n;$("kt-om").value="";$("kt-os").value="";sv();paint();favs();$("kt-start").click();});
+  $("kt-fedit").addEventListener("click",()=>{FED=!FED;favs();});
+  $("kt-fsave").addEventListener("click",()=>{const n=($("kt-name").value||"").trim();if(!n){$("kt-name").focus();$("kt-name").placeholder="Bitte erst einen Namen eingeben, z. B. Tee";return;}
+    const t=S.set;const i=FAV.findIndex(x=>x.n.toLowerCase()===n.toLowerCase());if(i>=0)FAV[i].t=t;else FAV.push({n,t});store("kt_favs",FAV);S.name=n;sv();favs();
+    const b=$("kt-fsave");b.textContent="✓ „"+n+"“ ("+f(t)+") gespeichert";setTimeout(()=>b.textContent="＋ Als „Meine Timer“ speichern",2200);});
+  {const o=paint;let sig="";paint=function(){o();const g=JSON.stringify([FAV,FED,S.set,S.name]);if(g!==sig){sig=g;favs();}};}
   $("kt-name").addEventListener("input",e=>{S.name=e.target.value.trim();sv();});
   $("kt-ios").checked=!!load("kt_ios");$("kt-ios").addEventListener("change",e=>store("kt_ios",e.target.checked));
   $("kt-start").addEventListener("click",()=>{
