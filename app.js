@@ -341,11 +341,26 @@ $("alarmbar").addEventListener("click",e=>{if(e.target.closest("[data-ack]")){st
   function unlockAudio(){try{if(navigator.audioSession)navigator.audioSession.type="playback";}catch(e){}
     try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();const b=AC.createBuffer(1,1,22050),src=AC.createBufferSource();src.buffer=b;src.connect(AC.destination);src.start(0);}catch(e){}}
   window.alUnlock=unlockAudio;
+  /* 07.12.: Ton über ein echtes <audio>-Element – läuft auf dem iPhone weiter, auch wenn die App im Hintergrund/gesperrt ist.
+     Beim Start (Antippen) spielt es Stille in Schleife, beim Ablauf wird auf den Alarmton umgeschaltet. */
+  let AU=null,SIL="",ALM="";
+  function mkWav(sec,fn){const sr=22050,n=Math.round(sr*sec),b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,x)=>{for(let i=0;i<x.length;i++)v.setUint8(o+i,x.charCodeAt(i));};
+    w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
+    for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,fn(i/sr)))*32767,true);return URL.createObjectURL(new Blob([b],{type:"audio/wav"}));}
+  function au(){if(AU)return AU;AU=new Audio();AU.setAttribute("playsinline","");AU.preload="auto";AU.loop=true;
+    SIL=mkWav(1,()=>0);
+    ALM=mkWav(1.2,t=>{for(const [a,e,f] of [[0,.2,880],[.25,.45,880],[.5,.7,1175]])if(t>=a&&t<e)return Math.sin(2*Math.PI*f*t)>0?.95:-.95;return 0;});
+    AU.addEventListener("timeupdate",()=>{if(window.ktCheck)window.ktCheck();});
+    try{if("mediaSession" in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:"Timer läuft",artist:"Lagebild Thomas Hußmann"});}catch(e){}
+    return AU;}
+  window.alKeep=()=>{try{unlockAudio();const a=au();if(a.src!==SIL)a.src=SIL;a.loop=true;a.volume=1;const p=a.play();if(p&&p.catch)p.catch(()=>{});}catch(e){}};
+  window.alKeepStop=()=>{try{if(AU&&!ringing)AU.pause();}catch(e){}};
+  function alarmSound(){try{const a=au();a.src=ALM;a.loop=true;a.volume=1;const p=a.play();if(p&&p.catch)p.catch(()=>{});}catch(e){}}
   function beep(){if(!AC)return;const t=AC.currentTime;[0,.25,.5].forEach((d,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type="square";o.frequency.value=i===2?1175:880;g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.6,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.2);o.connect(g).connect(AC.destination);o.start(t+d);o.stop(t+d+.22);});}
-  function ring(a){document.querySelectorAll("dialog[open]").forEach(d=>d.close());ringing=a;$("ring-snooze").textContent=a.timer?"Noch 1 Minute":"In 5 Minuten erneut";$("ring-t").textContent=a.text||"Wecker";$("ring-time").textContent=hm(a.at)+" Uhr";$("ring").hidden=false;unlockAudio();beep();clearInterval(beepT);beepT=setInterval(beep,1200);
+  function ring(a){document.querySelectorAll("dialog[open]").forEach(d=>d.close());ringing=a;$("ring-snooze").textContent=a.timer?"Noch 1 Minute":"In 5 Minuten erneut";$("ring-t").textContent=a.text||"Wecker";$("ring-time").textContent=hm(a.at)+" Uhr";$("ring").hidden=false;unlockAudio();alarmSound();beep();clearInterval(beepT);beepT=setInterval(beep,1200);
     try{navigator.vibrate&&navigator.vibrate([400,200,400]);}catch(e){}
     document.title="⏰ "+(a.text||"Wecker");}
-  function stopRing(){clearInterval(beepT);$("ring").hidden=true;ringing=null;document.title="Lagebild Thomas Hußmann · "+C.town;}
+  function stopRing(){clearInterval(beepT);try{if(AU){AU.pause();AU.src=SIL;}}catch(e){}$("ring").hidden=true;ringing=null;document.title="Lagebild Thomas Hußmann · "+C.town;}
   setInterval(()=>{if(ringing)return;const now=Date.now();const l=list();const due=l.find(a=>a.at<=now&&!a.done&&now-a.at<10*60000);
     if(due){due.done=true;save(l);ring(due);render();}},1000);
   async function add(at,text,push){
@@ -380,7 +395,7 @@ $("alarmbar").addEventListener("click",e=>{if(e.target.closest("[data-ack]")){st
   async function pushCancel(){const ids=[].concat(S.pids||[],S.pid?[S.pid]:[]);S.pid="";S.pids=[];sv();
     await Promise.all(ids.map(id=>fetch("https://ntfy.sh/"+KT_TOPIC+"/"+id,{method:"DELETE"}).catch(()=>{})));}
   window.ktPushCancel=()=>{if(!S.run)pushCancel();};
-  window.ktAgain=sec=>{pushCancel();S.set=sec;S.rem=sec;S.end=Date.now()+sec*1000;S.run=true;doneAt=0;S.uhr=!!(IOS&&$("kt-uhr").checked);sv();paint();pushPlan();if(S.uhr)location.href="shortcuts://run-shortcut?name="+encodeURIComponent("Timer")+"&input=text&text="+sec;};
+  window.ktAgain=sec=>{pushCancel();S.set=sec;S.rem=sec;S.end=Date.now()+sec*1000;S.run=true;doneAt=0;S.uhr=!!(IOS&&$("kt-uhr").checked);sv();paint();pushPlan();if(!S.uhr&&window.alKeep)window.alKeep();if(S.uhr)location.href="shortcuts://run-shortcut?name="+encodeURIComponent("Timer")+"&input=text&text="+sec;};
   async function pushPlan(){await pushCancel();if(!$("kt-ios").checked||!S.run)return;const sec=Math.round((S.end-Date.now())/1000);if(sec<10)return;
     const nm=S.name||"Timer";const ids=[];
     for(let k=0;k<4;k++){const at=Math.floor(S.end/1000)+k*12;
@@ -406,7 +421,14 @@ $("alarmbar").addEventListener("click",e=>{if(e.target.closest("[data-ack]")){st
     if(!S.run&&!act&&!done&&window.swState){const w=window.swState();if(w.run||w.ms>0){$("kt-cv").textContent=w.txt;chip.className="kt-chip sw";const kf=$("kc-fg");if(kf)kf.style.strokeDashoffset=String(100-(w.ms%60000)/600);}}}
   function finish(){S.run=false;S.rem=S.set;sv();doneAt=Date.now();paint();
     /* 07.12.: läuft parallel der iPhone-Timer, klingelt nur das iPhone – kein doppelter Alarm */
-    if(!S.uhr&&window.alRing)window.alRing({text:(S.name||"Timer")+" – Zeit ist um",at:Date.now(),timer:true});S.uhr=false;sv();}
+    if(!S.uhr&&window.alRing)window.alRing({text:(S.name||"Timer")+" – Zeit ist um",at:Date.now(),timer:true});S.uhr=false;sv();if(window.alKeepStop)window.alKeepStop();}
+  window.ktCheck=()=>{if(S.run&&Date.now()>=S.end)finish();};
+  /* 07.12.: Bildschirm wach halten, solange der Dashboard-Timer läuft oder klingelt – sonst sperrt das iPhone und iOS hält die App an (dann kein Ton) */
+  let WL=null,wlBusy=false;
+  async function wakeSync(){const want=(S.run&&!S.uhr)||!$("ring").hidden;
+    try{if(want&&!WL&&!wlBusy&&navigator.wakeLock&&document.visibilityState==="visible"){wlBusy=true;WL=await navigator.wakeLock.request("screen");WL.addEventListener("release",()=>{WL=null;});}
+      else if(!want&&WL){const w=WL;WL=null;await w.release();}}catch(e){}wlBusy=false;}
+  setInterval(wakeSync,1000);document.addEventListener("visibilitychange",()=>{if(S.run&&Date.now()>=S.end)finish();wakeSync();});
   setInterval(()=>{if(S.run&&Date.now()>=S.end)finish();paint();},500);
   const open=()=>{doneAt=0;$("kt-name").value=S.name||"";paint();dlg.showModal();};
   chip.addEventListener("click",open);
@@ -454,21 +476,21 @@ $("alarmbar").addEventListener("click",e=>{if(e.target.closest("[data-ack]")){st
   $("kt-ios").checked=!!load("kt_ios");$("kt-ios").addEventListener("change",e=>store("kt_ios",e.target.checked));
   /* 07.12.: Wahl „Ton vom Dashboard“ / „Ton vom iPhone“ (= Uhr-Timer über Kurzbefehl) */
   function sndPaint(){const ios=$("kt-uhr").checked;dlg.querySelectorAll("[data-snd]").forEach(b=>b.classList.toggle("on",(b.dataset.snd==="ios")===ios));
-    $("kt-sndh").textContent=ios?"Klingelt wie ein Wecker – auch gesperrt und im Stummmodus. Beim Start kurz Kurzbefehle („◀ Lagebild“ führt zurück).":"Piept, solange das Dashboard offen ist – kein App-Wechsel.";}
+    $("kt-sndh").textContent=ios?"Klingelt wie ein Wecker – auch gesperrt und im Stummmodus. Beim Start kurz Kurzbefehle („◀ Lagebild“ führt zurück).":"Klingelt über das Dashboard – kein App-Wechsel. Der Bildschirm bleibt an, solange der Timer läuft. Nicht sperren, Lautstärke hoch.";}
   if(!IOS){$("kt-snd-ios").hidden=true;dlg.querySelector(".kt-snd").style.gridTemplateColumns="1fr";}
   dlg.querySelectorAll("[data-snd]").forEach(b=>b.addEventListener("click",()=>{$("kt-uhr").checked=b.dataset.snd==="ios";store("kt_uhr",$("kt-uhr").checked);sndPaint();}));
   $("kt-uhr").checked=!!(IOS&&load("kt_uhr"));sndPaint();
   $("kt-start").addEventListener("click",()=>{
     if(window.alUnlock)window.alUnlock();
     if(S.run&&S.uhr){ktStop();return;}/* Uhr-Timer lässt sich nicht pausieren → Stopp */
-    if(S.run){S.rem=left();S.run=false;sv();paint();pushCancel();return;}
+    if(S.run){S.rem=left();S.run=false;sv();paint();pushCancel();if(window.alKeepStop)window.alKeepStop();return;}
     if(S.rem<1){$("kt-om").focus();return;}/* 0:00 → erst Zeit eingeben */
-    S.end=Date.now()+S.rem*1000;S.run=true;doneAt=0;S.uhr=!!(IOS&&$("kt-uhr").checked);sv();paint();pushPlan();
+    S.end=Date.now()+S.rem*1000;S.run=true;doneAt=0;S.uhr=!!(IOS&&$("kt-uhr").checked);sv();paint();pushPlan();if(!S.uhr&&window.alKeep)window.alKeep();
     if(S.uhr){const sec=Math.max(1,Math.round(S.rem));location.href="shortcuts://run-shortcut?name="+encodeURIComponent("Timer")+"&input=text&text="+sec;}
     setTimeout(()=>dlg.close(),400);});
   /* Zurücksetzen: läuft/pausiert → zurück auf die eingestellte Zeit; steht schon dort → alles auf Anfang (10:00, ohne Namen) */
   /* 07.12.: läuft ein iPhone-Timer, beim Zurücksetzen/Stopp auch dort abbrechen (Kurzbefehl „Küchentimer Stopp“ = Aktion „Timer abbrechen“) */
-  function ktStop(){pushCancel();const wasUhr=S.uhr&&(S.run||S.rem!==S.set);S.uhr=false;S.run=false;doneAt=0;S.set=0;S.rem=0;S.name="";$("kt-name").value="";$("kt-om").value="";$("kt-os").value="";sv();paint();
+  function ktStop(){pushCancel();if(window.alKeepStop)window.alKeepStop();const wasUhr=S.uhr&&(S.run||S.rem!==S.set);S.uhr=false;S.run=false;doneAt=0;S.set=0;S.rem=0;S.name="";$("kt-name").value="";$("kt-om").value="";$("kt-os").value="";sv();paint();
 if(wasUhr&&IOS)location.href="shortcuts://run-shortcut?name="+encodeURIComponent("Timer Stopp");}
   /* 07.12.: Zurücksetzen = alles auf 0:00, Name und Eingaben leer */
   $("kt-reset").addEventListener("click",()=>{ktStop();const b=$("kt-reset");b.textContent="✓";setTimeout(()=>b.textContent="Zurücksetzen",700);});
