@@ -1608,6 +1608,8 @@ body.inview .view .view-x{display:none!important}
 .kt-favs.edit .kt-fav .kt-ed{display:inline-flex}
 .kt-fav .kt-ed{display:none;margin-left:auto;align-items:center;min-height:42px;padding:0 14px;border-radius:21px;background:color-mix(in srgb,currentColor 12%,transparent);font:700 15px var(--f-display)}
 .kt-favs.edit .kt-fav .kt-del{position:static!important;display:inline-flex!important;align-items:center;justify-content:center;width:42px!important;height:42px!important;border:0!important;box-shadow:none!important;font:800 20px/1 var(--f-body)!important;flex:0 0 42px}
+#kt-dlg .kt-ring{width:min(190px,50vw);margin:2px auto 12px}
+#kt-dlg .kt-ring .kt-disp{font-size:clamp(40px,11vw,50px)}
 </style>
 </head>
 <body>
@@ -1734,14 +1736,14 @@ body.inview .view .view-x{display:none!important}
       <div class="kt-adj"><button type="button" data-kta="-60">−1 min</button><button type="button" data-kta="60">+1 min</button><button type="button" data-kta="300">+5 min</button></div>
       <div class="kt-go"><button type="button" id="kt-start" class="kt-main">Start</button><button type="button" id="kt-reset" class="kt-sec">Zurücksetzen</button></div>
     </div>
-    <div class="kt-favh"><span>Meine Timer</span><button type="button" id="kt-fedit" class="kt-link">Bearbeiten</button></div>
-    <div class="kt-favs" id="kt-favs"></div>
     <div class="kt-favh"><span>Eigene Zeit · neu oder ändern</span></div>
     <div class="kt-card">
       <div class="kt-own"><label><input type="number" id="kt-om" inputmode="numeric" min="0" max="359" placeholder="0"><span>Min.</span></label><label><input type="number" id="kt-os" inputmode="numeric" min="0" max="59" placeholder="0"><span>Sek.</span></label></div>
       <input type="text" id="kt-name" class="kt-name" placeholder="Name, z. B. Grüner Tee" maxlength="60">
       <button type="button" id="kt-fsave" class="kt-fsave">＋ Als „Meine Timer“ speichern</button>
     </div>
+    <div class="kt-favh"><span>Meine Timer</span><button type="button" id="kt-fedit" class="kt-link">Bearbeiten</button></div>
+    <div class="kt-favs" id="kt-favs"></div>
     <div class="kt-favh"><span>iPhone</span></div>
     <label class="kt-card kt-ios" id="kt-ios-row"><span><b>Auch als iPhone-Timer stellen</b><small>klingelt auch bei gesperrtem Gerät · Kurzbefehle „Küchentimer“ (Timer starten, Sekunden) und „Küchentimer Stopp“ (Timer abbrechen)</small></span><input type="checkbox" id="kt-ios" class="kt-sw"></label>
     <div class="muted small kt-foot">Im Dashboard klingelt der Timer, solange die Seite geöffnet ist. Die Restzeit steht oben neben der Uhr.</div>
