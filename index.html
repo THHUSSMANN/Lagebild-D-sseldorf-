@@ -1560,6 +1560,21 @@ body.inview main{padding-top:calc(env(safe-area-inset-top,0px) + 76px)!important
 body.inview .view .view-x{display:none!important}
 .kt-ios{display:flex!important;align-items:center;gap:12px;margin-top:14px;line-height:1.35}
 .kt-ios input{flex:0 0 auto;margin:0}
+/* 07.12. Küchentimer aufgeräumt */
+.kt-top{padding-bottom:6px}
+.kt-top .kt-adj{margin:4px 0 12px}
+.kt-top .kt-go{margin-bottom:6px}
+#kt-dlg .kt-favh{margin:18px 2px 8px}
+.kt-card{display:block;border-radius:18px;border:1px solid color-mix(in srgb,currentColor 12%,transparent);background:color-mix(in srgb,currentColor 6%,transparent);padding:12px}
+.kt-card .kt-own{margin-bottom:10px}.kt-card .kt-name{margin-bottom:10px}.kt-card .kt-fsave{margin:0}
+.kt-ios.kt-card{display:flex!important;align-items:center;justify-content:space-between;gap:14px;margin:0}
+.kt-ios span{display:flex;flex-direction:column;gap:3px;font-size:16px}.kt-ios small{color:var(--muted);font-size:13px;line-height:1.35}
+.kt-sw{appearance:none!important;-webkit-appearance:none!important;flex:0 0 51px!important;width:51px!important;height:31px!important;min-width:51px;padding:0!important;border:0!important;border-radius:16px;background:rgba(120,120,128,.45);position:relative;transition:background .2s;margin:0;cursor:pointer}
+.kt-sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.25);transition:transform .2s}
+.kt-sw:checked{background:#34c759}.kt-sw:checked::after{transform:translateX(20px)}
+.kt-foot{margin-top:14px;text-align:center}
+.kt-empty{grid-column:1/-1;text-align:center;padding:16px 12px;border-radius:16px;border:1px dashed color-mix(in srgb,var(--fg) 22%,transparent);color:var(--muted);font-size:15px;line-height:1.45}
+#kt-dlg .kt-disp{font-size:72px;margin:10px 0 2px}
 </style>
 </head>
 <body>
@@ -1680,19 +1695,23 @@ body.inview .view .view-x{display:none!important}
 <dialog id="kt-dlg" class="tooldlg" aria-label="Küchentimer">
   <div class="td-head"><h2>Küchentimer</h2><button type="button" class="td-x x-round" data-close aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="td-body">
-    <div class="kt-disp" id="kt-disp">10:00</div>
-    <div class="kt-lbl" id="kt-lbl2"></div>
+    <div class="kt-top">
+      <div class="kt-disp" id="kt-disp">10:00</div>
+      <div class="kt-lbl" id="kt-lbl2"></div>
+      <div class="kt-adj"><button type="button" data-kta="-60">−1 min</button><button type="button" data-kta="60">+1 min</button><button type="button" data-kta="300">+5 min</button></div>
+      <div class="kt-go"><button type="button" id="kt-start" class="kt-main">Start</button><button type="button" id="kt-reset" class="kt-sec">Zurücksetzen</button></div>
+    </div>
     <div class="kt-favh"><span>Meine Timer</span><button type="button" id="kt-fedit" class="kt-link">Bearbeiten</button></div>
     <div class="kt-favs" id="kt-favs"></div>
-    <div class="kt-adj"><button type="button" data-kta="-60">−1 min</button><button type="button" data-kta="60">+1 min</button><button type="button" data-kta="300">+5 min</button></div>
-    <div class="kt-pre" id="kt-pre"><button data-ktm="1">1</button><button data-ktm="3">3</button><button data-ktm="5">5</button><button data-ktm="8">8</button><button data-ktm="10">10</button><button data-ktm="15">15</button><button data-ktm="20">20</button><button data-ktm="30">30</button><button data-ktm="45">45</button><button data-ktm="60">60</button><button data-ktm="90">90</button><button data-ktm="120">120</button></div>
-    <div class="muted small kt-unit">Minuten antippen – oder eigene Zeit eintippen:</div>
-    <div class="kt-own"><label><input type="number" id="kt-om" inputmode="numeric" min="0" max="359" placeholder="0"><span>Min.</span></label><label><input type="number" id="kt-os" inputmode="numeric" min="0" max="59" placeholder="0"><span>Sek.</span></label></div>
-    <input type="text" id="kt-name" class="kt-name" placeholder="Wofür? z. B. Nudeln, Eier, Ofen" maxlength="60">
-    <button type="button" id="kt-fsave" class="kt-fsave">＋ Als „Meine Timer“ speichern</button>
-    <div class="kt-go"><button type="button" id="kt-start" class="kt-main">Start</button><button type="button" id="kt-reset" class="kt-sec">Zurücksetzen</button></div>
-    <label class="al-chk kt-ios" id="kt-ios-row"><input type="checkbox" id="kt-ios"> auch als iPhone-Timer stellen (klingelt bei gesperrtem Gerät) – Kurzbefehl „Küchentimer“ nötig</label>
-    <div class="muted small" style="margin-top:8px">Im Dashboard klingelt der Timer, solange die Seite geöffnet ist. Die Restzeit steht oben neben der Uhr.</div>
+    <div class="kt-favh"><span>Eigene Zeit</span></div>
+    <div class="kt-card">
+      <div class="kt-own"><label><input type="number" id="kt-om" inputmode="numeric" min="0" max="359" placeholder="0"><span>Min.</span></label><label><input type="number" id="kt-os" inputmode="numeric" min="0" max="59" placeholder="0"><span>Sek.</span></label></div>
+      <input type="text" id="kt-name" class="kt-name" placeholder="Name, z. B. Grüner Tee" maxlength="60">
+      <button type="button" id="kt-fsave" class="kt-fsave">＋ Als „Meine Timer“ speichern</button>
+    </div>
+    <div class="kt-favh"><span>iPhone</span></div>
+    <label class="kt-card kt-ios" id="kt-ios-row"><span><b>Auch als iPhone-Timer stellen</b><small>klingelt auch bei gesperrtem Gerät · Kurzbefehl „Küchentimer“ mit Einheit Sekunden</small></span><input type="checkbox" id="kt-ios" class="kt-sw"></label>
+    <div class="muted small kt-foot">Im Dashboard klingelt der Timer, solange die Seite geöffnet ist. Die Restzeit steht oben neben der Uhr.</div>
   </div>
 </dialog>
 <dialog id="cam-dlg" class="tooldlg camdlg" aria-label="Webcam groß">

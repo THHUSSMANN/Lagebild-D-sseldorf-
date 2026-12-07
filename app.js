@@ -400,10 +400,10 @@ $("alarmbar").addEventListener("click",e=>{if(e.target.closest("[data-ack]")){st
   ["kt-om","kt-os"].forEach(i=>{$(i).addEventListener("input",own);$(i).addEventListener("focus",e=>e.target.select());});
   $("kt-disp").addEventListener("click",()=>{if(!S.run)$("kt-om").focus();});
   /* 07.12.: „Meine Timer“ – gespeicherte Favoriten (Name + Zeit), antippen = einstellen und starten */
-  const FDEF=[{n:"Tee",t:180},{n:"Eier weich",t:360},{n:"Eier hart",t:600},{n:"Nudeln",t:600},{n:"Reis",t:1200},{n:"Pizza",t:720}];
+  const FDEF=[];/* 07.12.: keine Vorgaben – nur eigene Timer */
   let FAV=load("kt_favs")||FDEF;let FED=false;
   function favs(){const b=$("kt-favs");b.classList.toggle("edit",FED);$("kt-fedit").textContent=FED?"Fertig":"Bearbeiten";
-    b.innerHTML=FAV.length?FAV.map((x,i)=>'<button type="button" class="kt-fav'+(x.t===S.set&&x.n===S.name?' on':'')+'" data-kf="'+i+'">'+esc(x.n)+'<small>'+f(x.t)+'</small><span class="kt-del" data-kfd="'+i+'" aria-label="'+esc(x.n)+' löschen">×</span></button>').join(""):'<div class="muted small" style="grid-column:1/-1">Noch keine – Zeit und Namen einstellen, dann „Als Meine Timer speichern“.</div>';}
+    b.innerHTML=FAV.length?FAV.map((x,i)=>'<button type="button" class="kt-fav'+(x.t===S.set&&x.n===S.name?' on':'')+'" data-kf="'+i+'">'+esc(x.n)+'<small>'+f(x.t)+'</small><span class="kt-del" data-kfd="'+i+'" aria-label="'+esc(x.n)+' löschen">×</span></button>').join(""):'<div class="kt-empty">Noch keine eigenen Timer.<br>Unter „Eigene Zeit“ Minuten, Sekunden und Namen eingeben – dann speichern.</div>';}
   $("kt-favs").addEventListener("click",e=>{const d=e.target.closest("[data-kfd]");if(d){FAV.splice(+d.dataset.kfd,1);store("kt_favs",FAV);favs();return;}
     const k=e.target.closest("[data-kf]");if(!k||FED)return;const x=FAV[+k.dataset.kf];S.run=false;S.set=x.t;S.rem=x.t;S.name=x.n;$("kt-name").value=x.n;$("kt-om").value="";$("kt-os").value="";sv();paint();favs();$("kt-start").click();});
   $("kt-fedit").addEventListener("click",()=>{FED=!FED;favs();});
@@ -417,7 +417,7 @@ $("alarmbar").addEventListener("click",e=>{if(e.target.closest("[data-ack]")){st
     try{const AC=new (window.AudioContext||window.webkitAudioContext)();AC.resume();}catch(e){}
     if(S.run){S.rem=left();S.run=false;sv();paint();return;}
     S.end=Date.now()+S.rem*1000;S.run=true;doneAt=0;sv();paint();
-    if(IOS&&$("kt-ios").checked){const min=Math.max(1,Math.round(S.rem/60));location.href="shortcuts://run-shortcut?name="+encodeURIComponent("Küchentimer")+"&input=text&text="+min;}
+    if(IOS&&$("kt-ios").checked){/* 07.12.: Sekunden übergeben – im Kurzbefehl Einheit „Sekunden“ */const sec=Math.max(1,Math.round(S.rem));location.href="shortcuts://run-shortcut?name="+encodeURIComponent("Küchentimer")+"&input=text&text="+sec;}
     setTimeout(()=>dlg.close(),400);});
   /* Zurücksetzen: läuft/pausiert → zurück auf die eingestellte Zeit; steht schon dort → alles auf Anfang (10:00, ohne Namen) */
   $("kt-reset").addEventListener("click",()=>{const busy=S.run||S.rem!==S.set;S.run=false;doneAt=0;
