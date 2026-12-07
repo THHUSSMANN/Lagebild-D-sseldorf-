@@ -1554,6 +1554,10 @@ body.arranging #arr-float{display:block}
 .kt-favs.edit .kt-fav .kt-del{display:block}.kt-favs.edit .kt-fav{animation:ktwig .3s ease-in-out infinite alternate}
 @keyframes ktwig{from{transform:rotate(-1deg)}to{transform:rotate(1deg)}}
 .kt-fsave{width:100%;min-height:46px;border-radius:14px;border:1px dashed color-mix(in srgb,var(--accent) 60%,transparent);background:transparent;color:var(--accent);font:700 16px var(--f-display);margin-bottom:12px}
+/* 07.12.: Unteransicht wie ein eigenes Fenster – Kopf mit Uhr, Kacheln und Tools ausgeblendet, oben nur die Leiste mit Titel und ✕ */
+body.inview header.top{display:none!important}
+body.inview main{padding-top:calc(env(safe-area-inset-top,0px) + 76px)!important}
+body.inview .view .view-x{display:none!important}
 </style>
 </head>
 <body>

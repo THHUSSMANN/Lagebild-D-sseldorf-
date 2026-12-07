@@ -2935,7 +2935,7 @@ function route0(){
   document.querySelectorAll("#staus [data-pane]").forEach(p=>p.hidden=p.dataset.pane!==pane);
   if(v&&!$("v-"+v))v="";
   if(v&&!tileAvailable(v))v="";
-  const inView=!!v;
+  const inView=!!v;document.body.classList.toggle("inview",inView);[0,120,400].forEach(t=>setTimeout(()=>dispatchEvent(new Event("scroll")),t));/* 07.12.: Unteransicht als eigene Seite – Kopf mit Kacheln/Tools ausblenden */
   $("home").hidden=inView;$("viewbar").hidden=false;document.querySelector("#viewbar .back").classList.toggle("home",!inView);document.querySelector("#viewbar .back").textContent=inView?"‹ Übersicht":"Übersicht";
   document.querySelectorAll(".view").forEach(el=>el.hidden=el.dataset.view!==v);
   buildViewbar();
@@ -3560,7 +3560,7 @@ addEventListener("hashchange",()=>setTimeout(vtopCenter,60));addEventListener("l
 {const fx=document.createElement("div");fx.id="fx";
  fx.innerHTML='<span class="fx-t"></span><a href="#" aria-label="Schließen, eine Ebene zurück"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>';document.body.appendChild(fx);const fa=fx.querySelector("a"),ft=fx.querySelector(".fx-t");
  const cur=()=>{const v=[...document.querySelectorAll(".view")].find(v=>!v.hidden&&v.offsetParent!==null);return v?v.querySelector(".view-x"):null;};
- let raf=0;const upd=()=>{raf=0;const x=cur();if(!x){fx.classList.remove("on");document.body.classList.remove("fxon");return;}/* 02.12.: Leiste mit ✕ sichtbar, sobald eine Unteransicht offen ist. 07.12.: aber nicht, solange man ganz oben den Kopf mit Uhr sieht – dann ✕ der Ansicht selbst */const vv=x.closest(".view");const fh=fx.offsetHeight||64;if(vv&&vv.getBoundingClientRect().top>fh+60){fx.classList.remove("on");document.body.classList.remove("fxon");return;}fx.classList.add("on");document.body.classList.add("fxon");fa.href=x.getAttribute("href")||"#";const v=x.closest(".view"),h=v&&v.querySelector("h2");ft.textContent=h?h.textContent.trim():"";};
+ let raf=0;const upd=()=>{raf=0;const x=cur();if(!x){fx.classList.remove("on");document.body.classList.remove("fxon");return;}/* 02.12.: Leiste mit ✕ sichtbar, sobald eine Unteransicht offen ist. 07.12.: aber nicht, solange man ganz oben den Kopf mit Uhr sieht – dann ✕ der Ansicht selbst */const vv=x.closest(".view");const fh=fx.offsetHeight||64;if(vv&&!document.body.classList.contains("inview")&&vv.getBoundingClientRect().top>fh+60){fx.classList.remove("on");document.body.classList.remove("fxon");return;}fx.classList.add("on");document.body.classList.add("fxon");fa.href=x.getAttribute("href")||"#";const v=x.closest(".view"),h=v&&v.querySelector("h2");ft.textContent=h?h.textContent.trim():"";};
  const req=()=>{if(!raf)raf=requestAnimationFrame(upd);};
  addEventListener("scroll",req,{passive:true});addEventListener("hashchange",()=>setTimeout(upd,60));addEventListener("resize",req);
  fa.addEventListener("click",e=>{const x=cur();if(x){e.preventDefault();x.click();}setTimeout(upd,80);});}
