@@ -372,7 +372,7 @@ $("alarmbar").addEventListener("click",e=>{if(e.target.closest("[data-ack]")){st
   const dlg=$("kt-dlg"),chip=$("kt-chip");if(!dlg||!chip)return;
   const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
   if(!IOS)$("kt-ios-row").hidden=true;
-  let S=load("kt")||{set:600,rem:600,end:0,run:false,name:""};
+  let S=load("kt")||{set:0,rem:0,end:0,run:false,name:""};
   const sv=()=>store("kt",S);
   const left=()=>S.run?Math.max(0,Math.round((S.end-Date.now())/1000)):S.rem;
   const f=t=>{const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return (h?h+":"+String(m).padStart(2,"0"):String(m))+":"+String(s).padStart(2,"0");};
@@ -394,7 +394,7 @@ $("alarmbar").addEventListener("click",e=>{if(e.target.closest("[data-ack]")){st
   $("clock").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open();}});
   const setT=sec=>{sec=Math.max(10,Math.min(sec,6*3600));if(S.run){S.end=Date.now()+sec*1000;}else{S.rem=sec;}S.set=S.run?S.set:sec;sv();paint();};
   dlg.addEventListener("click",e=>{const p=e.target.closest("[data-ktm]");if(p){const sec=+p.dataset.ktm*60;S.run=false;S.set=sec;S.rem=sec;$("kt-om").value="";$("kt-os").value="";sv();paint();return;}
-    const a=e.target.closest("[data-kta]");if(a){const d=+a.dataset.kta;if(S.run)S.end=Math.max(Date.now()+10000,S.end+d*1000);else{S.rem=Math.max(10,S.rem+d);S.set=S.rem;}sv();paint();}});
+    const a=e.target.closest("[data-kta]");if(a){const d=+a.dataset.kta;if(S.run)S.end=Math.max(Date.now()+10000,S.end+d*1000);else{S.rem=Math.max(0,S.rem+d);S.set=S.rem;}sv();paint();}});
   /* eigene Zeit: Minuten + Sekunden frei eintippen */
   const own=()=>{const m=Math.max(0,parseInt($("kt-om").value||"0",10)||0),sc=Math.max(0,Math.min(59,parseInt($("kt-os").value||"0",10)||0));const t=m*60+sc;if(t<5)return;S.run=false;S.set=t;S.rem=t;sv();paint();};
   ["kt-om","kt-os"].forEach(i=>{$(i).addEventListener("input",own);$(i).addEventListener("focus",e=>e.target.select());});
@@ -416,12 +416,13 @@ $("alarmbar").addEventListener("click",e=>{if(e.target.closest("[data-ack]")){st
   $("kt-start").addEventListener("click",()=>{
     try{const AC=new (window.AudioContext||window.webkitAudioContext)();AC.resume();}catch(e){}
     if(S.run){S.rem=left();S.run=false;sv();paint();return;}
+    if(S.rem<1){$("kt-om").focus();return;}/* 0:00 → erst Zeit eingeben */
     S.end=Date.now()+S.rem*1000;S.run=true;doneAt=0;sv();paint();
     if(IOS&&$("kt-ios").checked){/* 07.12.: Sekunden übergeben – im Kurzbefehl Einheit „Sekunden“ */const sec=Math.max(1,Math.round(S.rem));location.href="shortcuts://run-shortcut?name="+encodeURIComponent("Küchentimer")+"&input=text&text="+sec;}
     setTimeout(()=>dlg.close(),400);});
   /* Zurücksetzen: läuft/pausiert → zurück auf die eingestellte Zeit; steht schon dort → alles auf Anfang (10:00, ohne Namen) */
-  $("kt-reset").addEventListener("click",()=>{const busy=S.run||S.rem!==S.set;S.run=false;doneAt=0;
-    if(busy){S.rem=S.set;}else{S.set=600;S.rem=600;S.name="";$("kt-name").value="";$("kt-om").value="";$("kt-os").value="";}
+  /* 07.12.: Zurücksetzen = alles auf 0:00, Name und Eingaben leer */
+  $("kt-reset").addEventListener("click",()=>{S.run=false;doneAt=0;S.set=0;S.rem=0;S.name="";$("kt-name").value="";$("kt-om").value="";$("kt-os").value="";
     sv();paint();const b=$("kt-reset");b.textContent="✓";setTimeout(()=>b.textContent="Zurücksetzen",700);});
   dlg.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>dlg.close()));
   dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close();});
