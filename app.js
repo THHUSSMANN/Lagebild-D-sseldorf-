@@ -375,7 +375,7 @@ $("alarmbar").addEventListener("click",e=>{if(e.target.closest("[data-ack]")){st
   const KT_TOPIC="lagebild-thh-de66cb14565a";
   async function pushCancel(){const id=S.pid;S.pid="";sv();if(!id)return;try{await fetch("https://ntfy.sh/"+KT_TOPIC+"/"+id,{method:"DELETE"});}catch(e){}}
   async function pushPlan(){await pushCancel();if(!$("kt-ios").checked||!S.run)return;const sec=Math.round((S.end-Date.now())/1000);if(sec<10)return;
-    try{const r=await fetch("https://ntfy.sh/",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({topic:KT_TOPIC,title:"⏱ "+(S.name||"Timer")+" – Zeit ist um",message:(S.name?S.name+": ":"")+f(S.set)+" sind abgelaufen.",priority:5,tags:["timer_clock"],delay:String(Math.floor(S.end/1000)),click:location.origin+location.pathname})});
+    try{const r=await fetch("https://ntfy.sh/",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({topic:KT_TOPIC,title:"⏱ "+(S.name||"Timer")+" – Zeit ist um",message:(S.name?S.name+": ":"")+f(S.set)+" sind abgelaufen.",priority:5,tags:["timer_clock"],delay:String(Math.floor(S.end/1000))})});
       if(r.ok){const j=await r.json();S.pid=j.id||"";sv();}}catch(e){}}
   let S=load("kt")||{set:0,rem:0,end:0,run:false,name:""};
   const sv=()=>store("kt",S);
