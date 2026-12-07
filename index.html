@@ -1610,6 +1610,9 @@ body.inview .view .view-x{display:none!important}
 .kt-favs.edit .kt-fav .kt-del{position:static!important;display:inline-flex!important;align-items:center;justify-content:center;width:42px!important;height:42px!important;border:0!important;box-shadow:none!important;font:800 20px/1 var(--f-body)!important;flex:0 0 42px}
 #kt-dlg .kt-ring{width:min(190px,50vw);margin:2px auto 12px}
 #kt-dlg .kt-ring .kt-disp{font-size:clamp(40px,11vw,50px)}
+/* 07.12.: kein Hineinzoomen bei schnellem Doppeltippen (z. B. +1 min zweimal) – Zoomen mit zwei Fingern bleibt möglich */
+html,body,button,a,input,label,.tooldlg{touch-action:manipulation}
+#kt-dlg input{font-size:max(16px,1em)}
 </style>
 </head>
 <body>
