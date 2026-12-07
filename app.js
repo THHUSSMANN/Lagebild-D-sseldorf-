@@ -409,7 +409,10 @@ $("alarmbar").addEventListener("click",e=>{if(e.target.closest("[data-ack]")){st
     if(!S.uhr&&window.alRing)window.alRing({text:(S.name||"Timer")+" – Zeit ist um",at:Date.now(),timer:true});S.uhr=false;sv();}
   setInterval(()=>{if(S.run&&Date.now()>=S.end)finish();paint();},500);
   const open=()=>{doneAt=0;$("kt-name").value=S.name||"";paint();dlg.showModal();};
-  chip.addEventListener("click",open);$("clock").addEventListener("click",open);
+  chip.addEventListener("click",open);
+  {const qt=$("qa-timer");if(qt)qt.addEventListener("click",open);
+   /* Zustand des (versteckten) Knopfs neben der Uhr auf die 5. Kachel spiegeln */
+   setInterval(()=>{if(!qt)return;const v=$("kt-cv").textContent;$("qa-tmv").textContent=v||"Timer";qt.className="qapp qa-timer "+chip.className.replace("kt-chip","").trim();},400);}$("clock").addEventListener("click",open);
   $("clock").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open();}});
   const setT=sec=>{sec=Math.max(10,Math.min(sec,6*3600));if(S.run){S.end=Date.now()+sec*1000;}else{S.rem=sec;}S.set=S.run?S.set:sec;sv();paint();};
   dlg.addEventListener("click",e=>{const p=e.target.closest("[data-ktm]");if(p){const sec=+p.dataset.ktm*60;S.run=false;S.set=sec;S.rem=sec;$("kt-om").value="";$("kt-os").value="";sv();paint();return;}
