@@ -337,8 +337,11 @@ $("alarmbar").addEventListener("click",e=>{if(e.target.closest("[data-ack]")){st
     $("al-list").innerHTML=l.length?l.map(a=>'<div class="al-it"><div><b>'+hm(a.at)+'</b> <span class="muted small">'+dayLbl(a.at)+(a.push?' · mit Push':'')+'</span><div>'+esc(a.text||"Wecker")+'</div></div><button type="button" data-del="'+a.id+'">Löschen</button></div>').join(""):'<div class="muted small">Kein Wecker gestellt.</div>';
     {const ab=$("alarm-btn"),sv=ab.querySelector("svg");ab.textContent="Wecker"+(l.length?" ("+hm(l[0].at)+")":"");if(sv)ab.prepend(sv);}
     $("al-next").innerHTML=l.length?'<div><div class="lbl2">Nächster Wecker</div><div class="big-t">'+hm(l[0].at)+'</div></div><div>'+esc(l[0].text||"Wecker")+'<div class="small" style="opacity:.7">'+dayLbl(l[0].at)+'</div></div>':'<div><div class="lbl2">Jetzt</div><div class="big-t" id="al-now">'+hm(Date.now())+'</div></div><div style="opacity:.8">Kein Wecker gestellt</div>';}
-  function unlockAudio(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();}catch(e){}}
-  function beep(){if(!AC)return;const t=AC.currentTime;[0,.25,.5].forEach((d,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type="square";o.frequency.value=i===2?1175:880;g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.25,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.2);o.connect(g).connect(AC.destination);o.start(t+d);o.stop(t+d+.22);});}
+  /* 07.12.: Ton auf iPhone zuverlässig freischalten – beim Antippen einmal stumm abspielen; „playback“ = klingelt auch im Stummmodus (iOS 17+) */
+  function unlockAudio(){try{if(navigator.audioSession)navigator.audioSession.type="playback";}catch(e){}
+    try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();const b=AC.createBuffer(1,1,22050),src=AC.createBufferSource();src.buffer=b;src.connect(AC.destination);src.start(0);}catch(e){}}
+  window.alUnlock=unlockAudio;
+  function beep(){if(!AC)return;const t=AC.currentTime;[0,.25,.5].forEach((d,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type="square";o.frequency.value=i===2?1175:880;g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.6,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.2);o.connect(g).connect(AC.destination);o.start(t+d);o.stop(t+d+.22);});}
   function ring(a){document.querySelectorAll("dialog[open]").forEach(d=>d.close());ringing=a;$("ring-t").textContent=a.text||"Wecker";$("ring-time").textContent=hm(a.at)+" Uhr";$("ring").hidden=false;unlockAudio();beep();clearInterval(beepT);beepT=setInterval(beep,1200);
     try{navigator.vibrate&&navigator.vibrate([400,200,400]);}catch(e){}
     document.title="⏰ "+(a.text||"Wecker");}
@@ -427,7 +430,7 @@ $("alarmbar").addEventListener("click",e=>{if(e.target.closest("[data-ack]")){st
   if(!IOS)$("kt-uhr-row").hidden=true;
   $("kt-uhr").checked=!!load("kt_uhr");$("kt-uhr").addEventListener("change",e=>store("kt_uhr",e.target.checked));
   $("kt-start").addEventListener("click",()=>{
-    try{const AC=new (window.AudioContext||window.webkitAudioContext)();AC.resume();}catch(e){}
+    if(window.alUnlock)window.alUnlock();
     if(S.run&&S.uhr){ktStop();return;}/* Uhr-Timer lässt sich nicht pausieren → Stopp */
     if(S.run){S.rem=left();S.run=false;sv();paint();pushCancel();return;}
     if(S.rem<1){$("kt-om").focus();return;}/* 0:00 → erst Zeit eingeben */
@@ -442,6 +445,7 @@ if(wasUhr&&IOS)location.href="shortcuts://run-shortcut?name="+encodeURIComponent
   $("kt-reset").addEventListener("click",()=>{ktStop();const b=$("kt-reset");b.textContent="✓";setTimeout(()=>b.textContent="Zurücksetzen",700);});
   dlg.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>dlg.close()));
   dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close();});
+  dlg.addEventListener("pointerdown",()=>{if(window.alUnlock)window.alUnlock();});
   paint();
 })();
 // Radio
