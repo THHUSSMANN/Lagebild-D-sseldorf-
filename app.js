@@ -364,7 +364,7 @@ $("alarmbar").addEventListener("click",e=>{if(e.target.closest("[data-ack]")){st
   $("al-list").addEventListener("click",e=>{const b=e.target.closest("[data-del]");if(!b)return;const a=list().find(x=>x.id===b.dataset.del);save(list().filter(x=>x.id!==b.dataset.del));render();
     if(a&&a.push)$("al-msg").textContent="Gelöscht. Die bereits vorgemerkte Push-Nachricht kommt trotzdem noch.";});
   window.alRing=ring;
-  $("ring-stop").addEventListener("click",stopRing);
+  $("ring-stop").addEventListener("click",()=>{stopRing();if(window.ktPushCancel)window.ktPushCancel();});
   $("ring-snooze").addEventListener("click",()=>{const a=ringing;stopRing();if(a){const l=list();l.push({id:String(Date.now()),at:Date.now()+5*60000,text:a.text,push:false});save(l);render();}});
   document.querySelectorAll(".tooldlg [data-close]").forEach(b=>b.addEventListener("click",()=>b.closest("dialog").close()));
   document.querySelectorAll(".tooldlg").forEach(d=>d.addEventListener("click",e=>{if(e.target===d)d.close();}));
@@ -376,10 +376,16 @@ $("alarmbar").addEventListener("click",e=>{if(e.target.closest("[data-ack]")){st
   const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
   /* 07.12.: statt Kurzbefehl jetzt Push über ntfy (vorgemerkt, abbrechbar) – kein Wechsel in die Kurzbefehle-App */
   const KT_TOPIC="lagebild-thh-de66cb14565a";
-  async function pushCancel(){const id=S.pid;S.pid="";sv();if(!id)return;try{await fetch("https://ntfy.sh/"+KT_TOPIC+"/"+id,{method:"DELETE"});}catch(e){}}
+  /* 07.12.: „Klingeln“ per Push so gut es geht – 4 Mitteilungen im Abstand von 12 s; Stopp/Pause/Alarm-Aus bricht die restlichen ab */
+  async function pushCancel(){const ids=[].concat(S.pids||[],S.pid?[S.pid]:[]);S.pid="";S.pids=[];sv();
+    await Promise.all(ids.map(id=>fetch("https://ntfy.sh/"+KT_TOPIC+"/"+id,{method:"DELETE"}).catch(()=>{})));}
+  window.ktPushCancel=()=>{if(!S.run)pushCancel();};
   async function pushPlan(){await pushCancel();if(!$("kt-ios").checked||!S.run)return;const sec=Math.round((S.end-Date.now())/1000);if(sec<10)return;
-    try{const r=await fetch("https://ntfy.sh/",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({topic:KT_TOPIC,title:"⏱ "+(S.name||"Timer")+" – Zeit ist um",message:(S.name?S.name+": ":"")+f(S.set)+" sind abgelaufen.",priority:5,tags:["timer_clock"],delay:String(Math.floor(S.end/1000))})});
-      if(r.ok){const j=await r.json();S.pid=j.id||"";sv();}}catch(e){}}
+    const nm=S.name||"Timer";const ids=[];
+    for(let k=0;k<4;k++){const at=Math.floor(S.end/1000)+k*12;
+      try{const r=await fetch("https://ntfy.sh/",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({topic:KT_TOPIC,title:(k?"⏰ Noch einmal: ":"⏱ ")+nm+" – Zeit ist um",message:k?("Erinnerung "+(k+1)+" von 4 – Timer im Dashboard stoppen"):((S.name?S.name+": ":"")+f(S.set)+" sind abgelaufen."),priority:5,tags:["timer_clock"],delay:String(at)})});
+        if(r.ok){const j=await r.json();if(j.id)ids.push(j.id);}}catch(e){}}
+    S.pids=ids;sv();}
   let S=load("kt")||{set:0,rem:0,end:0,run:false,name:""};
   const sv=()=>store("kt",S);
   const left=()=>S.run?Math.max(0,Math.round((S.end-Date.now())/1000)):S.rem;
@@ -399,7 +405,7 @@ $("alarmbar").addEventListener("click",e=>{if(e.target.closest("[data-ack]")){st
     if(!S.run&&!act&&!done&&window.swState){const w=window.swState();if(w.run||w.ms>0){$("kt-cv").textContent=w.txt;chip.className="kt-chip sw";const kf=$("kc-fg");if(kf)kf.style.strokeDashoffset=String(100-(w.ms%60000)/600);}}}
   function finish(){S.run=false;S.rem=S.set;sv();doneAt=Date.now();paint();
     /* 07.12.: läuft parallel der iPhone-Timer, klingelt nur das iPhone – kein doppelter Alarm */
-    if(!S.uhr&&window.alRing)window.alRing({text:"Timer"+(S.name?": "+S.name:"")+" – Zeit ist um",at:Date.now()});S.pid="";S.uhr=false;sv();}
+    if(!S.uhr&&window.alRing)window.alRing({text:"Timer"+(S.name?": "+S.name:"")+" – Zeit ist um",at:Date.now()});S.uhr=false;sv();}
   setInterval(()=>{if(S.run&&Date.now()>=S.end)finish();paint();},500);
   const open=()=>{doneAt=0;$("kt-name").value=S.name||"";paint();dlg.showModal();};
   chip.addEventListener("click",open);$("clock").addEventListener("click",open);
