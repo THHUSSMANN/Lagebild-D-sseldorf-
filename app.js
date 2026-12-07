@@ -419,7 +419,10 @@ $("alarmbar").addEventListener("click",e=>{if(e.target.closest("[data-ack]")){st
     S.end=Date.now()+S.rem*1000;S.run=true;doneAt=0;sv();paint();
     if(IOS&&$("kt-ios").checked){const min=Math.max(1,Math.round(S.rem/60));location.href="shortcuts://run-shortcut?name="+encodeURIComponent("Küchentimer")+"&input=text&text="+min;}
     setTimeout(()=>dlg.close(),400);});
-  $("kt-reset").addEventListener("click",()=>{S.run=false;S.rem=S.set;doneAt=0;sv();paint();});
+  /* Zurücksetzen: läuft/pausiert → zurück auf die eingestellte Zeit; steht schon dort → alles auf Anfang (10:00, ohne Namen) */
+  $("kt-reset").addEventListener("click",()=>{const busy=S.run||S.rem!==S.set;S.run=false;doneAt=0;
+    if(busy){S.rem=S.set;}else{S.set=600;S.rem=600;S.name="";$("kt-name").value="";$("kt-om").value="";$("kt-os").value="";}
+    sv();paint();const b=$("kt-reset");b.textContent="✓";setTimeout(()=>b.textContent="Zurücksetzen",700);});
   dlg.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>dlg.close()));
   dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close();});
   paint();
