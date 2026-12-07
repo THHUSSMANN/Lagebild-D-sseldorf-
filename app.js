@@ -460,7 +460,7 @@ if(wasUhr&&IOS)location.href="shortcuts://run-shortcut?name="+encodeURIComponent
     for(let i=W.laps.length-1;i>=0;i--){const x=W.laps[i];const c=W.laps.length>1?(x===mn?" best":x===mx?" worst":""):"";rows.push('<div class="sw-lap'+c+'"><span>Runde '+(i+1)+'</span><span>'+wf(x)+'</span></div>');}
     b.innerHTML=rows.join("");}
   function wPaint(){const ms=wms();$("sw-disp").textContent=wf(ms);$("sw-rfg").style.strokeDashoffset=String(1000-(ms%60000)/60);$("sw-rfg").style.opacity=ms>0?"1":"0";
-    $("sw-main").textContent=W.run?"Stopp":(ms?"Weiter":"Start");$("sw-main").classList.toggle("stop",W.run);$("sw-left").textContent=W.run?"Runde":"Zurücksetzen";$("sw-left").disabled=!W.run&&!ms;
+    $("sw-main").textContent=W.run?"Stopp":(ms?"Weiter":"Start");$("sw-main").classList.toggle("stop",W.run);$("sw-left").textContent=(W.run||!ms)?"Runde":"Zurücksetzen";$("sw-left").disabled=!W.run&&!ms;
     $("sw-lbl").textContent=W.run?"läuft":(ms?"angehalten":"");const c=document.getElementById("sw-cur");if(c){const prev=W.laps.reduce((a,x)=>a+x,0);c.textContent=wf(ms-prev);}}
   $("sw-main").addEventListener("click",()=>{if(W.run){W.acc=wms();W.run=false;}else{W.start=Date.now();W.run=true;}wsv();wLaps();wPaint();paint();});
   $("sw-left").addEventListener("click",()=>{if(W.run){const prev=W.laps.reduce((a,x)=>a+x,0);W.laps.push(wms()-prev);}else{W={run:false,start:0,acc:0,laps:[]};}wsv();wLaps();wPaint();paint();});
