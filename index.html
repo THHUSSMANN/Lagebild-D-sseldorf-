@@ -1613,6 +1613,14 @@ body.inview .view .view-x{display:none!important}
 /* 07.12.: kein Hineinzoomen bei schnellem Doppeltippen (z. B. +1 min zweimal) – Zoomen mit zwei Fingern bleibt möglich */
 html,body,button,a,input,label,.tooldlg{touch-action:manipulation}
 #kt-dlg input{font-size:max(16px,1em)}
+/* 07.12.: iPhone-Schalter als iOS-Einstellungszeile */
+#kt-dlg .kt-ios.kt-card{margin-top:22px;padding:12px 14px;gap:12px;align-items:center}
+.kt-ico{flex:0 0 36px;width:36px;height:36px;border-radius:10px;background:#ff9f0a;display:inline-flex;align-items:center;justify-content:center}
+.kt-ico svg{width:22px;height:22px;stroke:#fff;stroke-width:2.2;fill:none;stroke-linecap:round}
+.kt-iot{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.kt-iot b{font:700 17px var(--f-display)}.kt-iot small{font-size:14px;color:color-mix(in srgb,currentColor 55%,transparent)}
+#kt-dlg .kt-foot{margin-top:14px;font-size:14px;line-height:1.45;color:color-mix(in srgb,currentColor 55%,transparent)}
+.kt-fn{font-size:12.5px;opacity:.8}
 </style>
 </head>
 <body>
@@ -1747,9 +1755,8 @@ html,body,button,a,input,label,.tooldlg{touch-action:manipulation}
     </div>
     <div class="kt-favh"><span>Meine Timer</span><button type="button" id="kt-fedit" class="kt-link">Bearbeiten</button></div>
     <div class="kt-favs" id="kt-favs"></div>
-    <div class="kt-favh"><span>iPhone</span></div>
-    <label class="kt-card kt-ios" id="kt-ios-row"><span><b>Auch als iPhone-Timer stellen</b><small>klingelt auch bei gesperrtem Gerät · Kurzbefehle „Küchentimer“ (Timer starten, Sekunden) und „Küchentimer Stopp“ (Timer abbrechen)</small></span><input type="checkbox" id="kt-ios" class="kt-sw"></label>
-    <div class="muted small kt-foot">Im Dashboard klingelt der Timer, solange die Seite geöffnet ist. Die Restzeit steht oben neben der Uhr.</div>
+    <label class="kt-card kt-ios" id="kt-ios-row"><span class="kt-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4.2l2.6 1.6M9.5 3h5M12 3v3"/></svg></span><span class="kt-iot"><b>iPhone-Timer mitstellen</b><small>klingelt auch bei gesperrtem iPhone</small></span><input type="checkbox" id="kt-ios" class="kt-sw"></label>
+    <div class="kt-foot">Ohne iPhone-Timer klingelt nur das geöffnete Dashboard.<br><span class="kt-fn">Benötigt die Kurzbefehle „Küchentimer“ und „Küchentimer Stopp“.</span></div>
   </div>
 </dialog>
 <dialog id="cam-dlg" class="tooldlg camdlg" aria-label="Webcam groß">
