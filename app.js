@@ -390,6 +390,7 @@ $("alarmbar").addEventListener("click",e=>{if(e.target.closest("[data-ack]")){st
     dlg.querySelectorAll("[data-ktm]").forEach(b=>b.classList.toggle("on",+b.dataset.ktm*60===S.set));
     const done=doneAt&&Date.now()-doneAt<5*60000;
     $("kt-cv").textContent=done?"Fertig":(S.run||act?f(t):"");
+    {const kf=$("kc-fg");if(kf){const tot=Math.max(1,S.set||t);const fr=(S.run||act)?Math.max(0,Math.min(1,t/tot)):0;kf.style.strokeDashoffset=String(100-fr*100);}}
     chip.className="kt-chip"+(done?" done":S.run?(t<=60?" last":" run"):act?" pause":"");
     chip.setAttribute("aria-label",S.run?"Timer läuft, noch "+f(t):"Timer");}
   function finish(){S.run=false;S.rem=S.set;sv();doneAt=Date.now();paint();

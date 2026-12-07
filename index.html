@@ -1642,6 +1642,19 @@ html,body,button,a,input,label,.tooldlg{touch-action:manipulation}
 .kt-chip.pause svg{stroke:#ffb340!important}
 .kt-chip.last{background:#ff453a!important;color:#fff!important;border-color:rgba(255,255,255,.35)!important}
 .kt-chip.done{background:#ff453a!important;color:#fff!important}
+/* 07.12.: Timer-Knopf mit Mini-Fortschrittsring wie eine Live-Aktivität */
+.kt-chip svg.kc{width:30px!important;height:30px!important;stroke:none!important;transform:rotate(-90deg);flex:0 0 30px}
+.kc-bg{fill:none;stroke:rgba(255,159,10,.35);stroke-width:2.6}
+.kc-fg{fill:none;stroke:#ff9f0a;stroke-width:2.6;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;transition:stroke-dashoffset .5s linear}
+.kc-ic{fill:none;stroke:#ff9f0a;stroke-width:2.4;stroke-linecap:round;transform:rotate(90deg);transform-origin:16px 16px}
+.kt-chip:not(.run):not(.pause):not(.last):not(.done) .kc-bg{stroke:rgba(255,159,10,.9)}
+.kt-chip.run{background:rgba(255,159,10,.16) linear-gradient(rgba(255,255,255,.14),rgba(255,255,255,0) 60%)!important;border-color:rgba(255,159,10,.55)!important;color:#ffb340!important;box-shadow:0 0 0 1px rgba(255,159,10,.15),0 6px 18px rgba(255,159,10,.3)!important}
+.kt-chip.run .kc-ic,.kt-chip.pause .kc-ic{stroke:#ffb340}
+.kt-chip.last{background:rgba(255,69,58,.2)!important;border-color:rgba(255,69,58,.6)!important;color:#ff6961!important}
+.kt-chip.last .kc-fg,.kt-chip.last .kc-ic{stroke:#ff453a}.kt-chip.last .kc-bg{stroke:rgba(255,69,58,.35)}
+.kt-chip.done{background:#ff453a!important;color:#fff!important}.kt-chip.done .kc-ic,.kt-chip.done .kc-bg{stroke:#fff}
+.kt-chip .kt-cv{font:700 20px var(--f-display);letter-spacing:.01em}
+.kt-chip:has(.kt-cv:empty){padding:0!important;width:46px;justify-content:center}
 </style>
 </head>
 <body>
@@ -1649,7 +1662,7 @@ html,body,button,a,input,label,.tooldlg{touch-action:manipulation}
   <div class="wrap">
     <div class="brand">
       <div class="titlerow"><h1 id="app-title">Lagebild Thomas Hußmann</h1><button id="refresh" type="button" class="refresh" aria-label="Aktualisieren" title="Aktualisieren"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4.5V11h-6.5"/></svg></button><a id="qa-licht" class="refresh licht" href="shortcuts://run-shortcut?name=Licht%20Entspannen" aria-label="Licht" title="Licht" aria-controls="licht-menu" aria-expanded="false"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg></a><div id="licht-menu" class="licht-menu" hidden><button type="button" data-licht="licht">Entspannen</button><button type="button" data-licht="lichtaus" class="aus">Aus</button></div><span class="updmini" id="upd-mini"></span></div>
-      <div class="dt"><span class="clock" id="clock" role="button" tabindex="0" title="Timer">--:--:--</span><button type="button" class="kt-chip" id="kt-chip" aria-label="Timer"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4.2l2.6 1.6M9.5 3h5M12 3v3"/></svg><span class="kt-cv" id="kt-cv"></span></button><span class="sub" id="sub"></span></div>
+      <div class="dt"><span class="clock" id="clock" role="button" tabindex="0" title="Timer">--:--:--</span><button type="button" class="kt-chip" id="kt-chip" aria-label="Timer"><svg class="kc" viewBox="0 0 32 32" aria-hidden="true"><circle class="kc-bg" cx="16" cy="16" r="13"/><circle class="kc-fg" id="kc-fg" cx="16" cy="16" r="13" pathLength="100"/><path class="kc-ic" d="M16 10.5v5.8l3.4 2.1M13.2 6.8h5.6"/></svg><span class="kt-cv" id="kt-cv"></span></button><span class="sub" id="sub"></span></div>
       <a class="warnpill wp-info" id="warnpill" href="#warnungen"><span class="wp-dot"></span><span class="wp-t">Warnungen</span><span class="wp-v" id="warnpill-v">…</span><span class="wp-go">›</span></a>
       <div class="qapps"><a class="qapp" id="qa-cal" href="weekcal://"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>WeekCal</a><a class="qapp" id="qa-termine" href="#termine"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="12" cy="15" r="2.2"/></svg><span class="qa-tv">Termine</span></a><a class="qapp" id="qa-rem" href="x-apple-reminderkit://"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="7" r="1.6"/><circle cx="5.5" cy="12" r="1.6"/><circle cx="5.5" cy="17" r="1.6"/><path d="M10 7h10M10 12h10M10 17h10"/></svg><span class="qa-rl">Erinnerungen</span></a><button type="button" class="qapp qa-radio" data-radio-open aria-controls="radio-list" aria-expanded="false"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><span class="qa-rv">Musik</span></button></div>
     </div>
