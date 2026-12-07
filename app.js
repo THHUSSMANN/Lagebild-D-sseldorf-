@@ -379,7 +379,8 @@ $("alarmbar").addEventListener("click",e=>{if(e.target.closest("[data-ack]")){st
   let doneAt=0;
   function paint(){const t=left();const act=S.run||S.rem!==S.set;
     $("kt-disp").textContent=f(t);$("kt-disp").classList.toggle("run",S.run);
-    $("kt-lbl2").textContent=S.run?("läuft"+(S.name?" · "+S.name:"")+" · fertig "+new Date(S.end).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})+" Uhr"):(act?"pausiert"+(S.name?" · "+S.name:""):(S.name||""));
+    {const rg=$("kt-rfg");if(rg){const tot=Math.max(1,S.set||t);const fr=(S.run||act)&&tot?Math.max(0,Math.min(1,t/tot)):(t>0?1:0);rg.style.strokeDashoffset=String(1000-fr*1000);rg.style.opacity=fr>0.001?"1":"0";const R=rg.closest(".kt-ring");R.classList.toggle("run",S.run);R.classList.toggle("last",S.run&&t<=60);}}
+    $("kt-lbl2").textContent=S.run?((S.name?S.name+" · ":"")+"bis "+new Date(S.end).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})):(act?"pausiert"+(S.name?" · "+S.name:""):(S.name||""));
     const st=$("kt-start");st.textContent=S.run?"Pause":(act?"Weiter":"Start");st.classList.toggle("pause",S.run);
     dlg.querySelectorAll("[data-ktm]").forEach(b=>b.classList.toggle("on",+b.dataset.ktm*60===S.set));
     const done=doneAt&&Date.now()-doneAt<5*60000;

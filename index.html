@@ -1575,6 +1575,21 @@ body.inview .view .view-x{display:none!important}
 .kt-foot{margin-top:14px;text-align:center}
 .kt-empty{grid-column:1/-1;text-align:center;padding:16px 12px;border-radius:16px;border:1px dashed color-mix(in srgb,var(--fg) 22%,transparent);color:var(--muted);font-size:15px;line-height:1.45}
 #kt-dlg .kt-disp{font-size:72px;margin:10px 0 2px}
+/* 07.12.: Küchentimer im Stil der iOS-Uhr – Fortschrittsring, grüner Start, oranger Pause-Knopf */
+.kt-ring{position:relative;width:min(230px,62vw);aspect-ratio:1;margin:6px auto 14px}
+.kt-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.kt-rbg{fill:none;stroke:color-mix(in srgb,currentColor 12%,transparent);stroke-width:9}
+.kt-rfg{fill:none;stroke:#ff9f0a;stroke-width:9;stroke-linecap:round;stroke-dasharray:1000;stroke-dashoffset:1000;transition:stroke-dashoffset .5s linear,stroke .3s}
+.kt-ring.run .kt-rfg{stroke:#ff9f0a}.kt-ring.last .kt-rfg{stroke:#ff453a}
+.kt-rin{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#kt-dlg .kt-ring .kt-disp{font-size:clamp(44px,13vw,58px);margin:0;color:inherit}
+#kt-dlg .kt-ring .kt-lbl{margin:2px 10px 0;min-height:0;font-size:13px;max-width:80%;text-align:center}
+.kt-main{background:#30d158!important;color:#06290f!important}
+.kt-main.pause{background:#ff9f0a!important;color:#2b1700!important}
+.kt-sec{background:color-mix(in srgb,currentColor 12%,transparent)!important;border:0!important;color:inherit!important}
+.kt-adj button{background:color-mix(in srgb,currentColor 10%,transparent)!important;border:0!important;color:inherit!important}
+.kt-fav{background:color-mix(in srgb,currentColor 10%,transparent)!important;border:0!important;color:inherit!important}
+.kt-fav.on{background:#ff9f0a!important;color:#2b1700!important}.kt-fav.on small{color:rgba(43,23,0,.75)!important}
 </style>
 </head>
 <body>
@@ -1696,8 +1711,8 @@ body.inview .view .view-x{display:none!important}
   <div class="td-head"><h2>Küchentimer</h2><button type="button" class="td-x x-round" data-close aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="td-body">
     <div class="kt-top">
-      <div class="kt-disp" id="kt-disp">10:00</div>
-      <div class="kt-lbl" id="kt-lbl2"></div>
+      <div class="kt-ring"><svg viewBox="0 0 220 220" aria-hidden="true"><circle class="kt-rbg" cx="110" cy="110" r="100"/><circle class="kt-rfg" id="kt-rfg" cx="110" cy="110" r="100" pathLength="1000"/></svg>
+        <div class="kt-rin"><div class="kt-disp" id="kt-disp">0:00</div><div class="kt-lbl" id="kt-lbl2"></div></div></div>
       <div class="kt-adj"><button type="button" data-kta="-60">−1 min</button><button type="button" data-kta="60">+1 min</button><button type="button" data-kta="300">+5 min</button></div>
       <div class="kt-go"><button type="button" id="kt-start" class="kt-main">Start</button><button type="button" id="kt-reset" class="kt-sec">Zurücksetzen</button></div>
     </div>
