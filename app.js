@@ -388,7 +388,8 @@ $("alarmbar").addEventListener("click",e=>{if(e.target.closest("[data-ack]")){st
     chip.className="kt-chip"+(done?" done":S.run?(t<=60?" last":" run"):act?" pause":"");
     chip.setAttribute("aria-label",S.run?"Küchentimer läuft, noch "+f(t):"Küchentimer");}
   function finish(){S.run=false;S.rem=S.set;sv();doneAt=Date.now();paint();
-    if(window.alRing)window.alRing({text:"Küchentimer"+(S.name?": "+S.name:"")+" – Zeit ist um",at:Date.now()});}
+    /* 07.12.: läuft parallel der iPhone-Timer, klingelt nur das iPhone – kein doppelter Alarm */
+    if(!S.ios&&window.alRing)window.alRing({text:"Küchentimer"+(S.name?": "+S.name:"")+" – Zeit ist um",at:Date.now()});S.ios=false;sv();}
   setInterval(()=>{if(S.run&&Date.now()>=S.end)finish();paint();},500);
   const open=()=>{doneAt=0;$("kt-name").value=S.name||"";paint();dlg.showModal();};
   chip.addEventListener("click",open);$("clock").addEventListener("click",open);
@@ -418,7 +419,7 @@ $("alarmbar").addEventListener("click",e=>{if(e.target.closest("[data-ack]")){st
     try{const AC=new (window.AudioContext||window.webkitAudioContext)();AC.resume();}catch(e){}
     if(S.run){S.rem=left();S.run=false;sv();paint();return;}
     if(S.rem<1){$("kt-om").focus();return;}/* 0:00 → erst Zeit eingeben */
-    S.end=Date.now()+S.rem*1000;S.run=true;doneAt=0;sv();paint();
+    S.end=Date.now()+S.rem*1000;S.run=true;doneAt=0;S.ios=!!(IOS&&$("kt-ios").checked);sv();paint();
     if(IOS&&$("kt-ios").checked){/* 07.12.: Sekunden übergeben – im Kurzbefehl Einheit „Sekunden“ */const sec=Math.max(1,Math.round(S.rem));location.href="shortcuts://run-shortcut?name="+encodeURIComponent("Küchentimer")+"&input=text&text="+sec;}
     setTimeout(()=>dlg.close(),400);});
   /* Zurücksetzen: läuft/pausiert → zurück auf die eingestellte Zeit; steht schon dort → alles auf Anfang (10:00, ohne Namen) */
