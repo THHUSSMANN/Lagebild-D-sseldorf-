@@ -3448,24 +3448,27 @@ let TMBUSY=0;
 async function tmFetch(){const t=load("cal_topic");if(!t||TMBUSY){tmRender();return;}TMBUSY=1;
   try{const r=await fetch("https://ntfy.sh/"+encodeURIComponent(t)+"/json?poll=1&since=all",{cache:"no-store"});const tx=await r.text();let last=null;
     const all=[];tx.split("\n").forEach(l=>{try{const m=JSON.parse(l);if(m.event==="message"){all.push(m);if(!last||m.time>=last.time)last=m;}}catch(e){}});
-    if(last){let msg=last.message||"";if(last.attachment&&last.attachment.url){try{msg=await(await fetch(last.attachment.url)).text();}catch(e){}}
+    /* 07.12.: Basis ist immer die neueste ECHTE Sendung des Kurzbefehls (nicht die „X|merged“-Zusammenführung),
+       sonst bleiben verschobene oder gelöschte Termine stehen */
+    const txtOf=async m=>{if(m.attachment&&m.attachment.url){try{return await(await fetch(m.attachment.url)).text();}catch(e){return "";}}return m.message||"";};
+    const recent=all.sort((x,y)=>x.time-y.time).slice(-16);const texts=await Promise.all(recent.map(txtOf));
+    let bi=-1;for(let i=recent.length-1;i>=0;i--){if(texts[i]&&!/^\s*X\|merged/.test(texts[i])){bi=i;break;}}
+    if(bi>=0){last=recent[bi];let msg=texts[bi];
       const c=load("cal_data");
-      if(msg&&(!c||last.time*1000>=c.at)){
-        /* 01.12.: Geburtstage/ganztägige Termine von heute beginnen um 0:00 – der Kurzbefehl („Startdatum in den nächsten Tagen“)
-           liefert sie nach Mitternacht nicht mehr. Deshalb aus früheren Abrufen (lokal + ntfy-Zwischenspeicher) für heute übernehmen. */
-        /* lange Sendungen liegen bei ntfy als Anhang – die heutigen (max. 10) mitladen */
-        const t0=new Date();t0.setHours(0,0,0,0);
-        const olds=await Promise.all(all.filter(m=>m!==last).slice(-15).map(async m=>{if(m.attachment&&m.attachment.url){try{return await(await fetch(m.attachment.url)).text();}catch(e){return "";}}return m.message||"";}));
+      if(msg&&(!c||!c.base||last.time*1000>=c.base)){
+        /* Aus früheren Abrufen nur übernehmen, was der Kurzbefehl nach Beginn nicht mehr liefert:
+           Geburtstage von heute, ganztägige Termine von heute und heutige Termine, die zum Zeitpunkt der neuesten Sendung schon begonnen hatten.
+           Spätere Termine von heute kommen immer frisch aus der neuesten Sendung (Änderungen/Löschungen wirken sofort). */
         const nd=new Date(),td=nd.getFullYear()+"-"+String(nd.getMonth()+1).padStart(2,"0")+"-"+String(nd.getDate()).padStart(2,"0");
-        /* alle Einträge von heute (auch bereits begonnene) aus früheren Abrufen übernehmen */const isTodayAllDay=l=>new RegExp("^\\s*[BT]\\s*\\|\\s*"+td).test(l);
-        const norm=l=>l.toLowerCase().replace(/\s+/g," ").trim();
+        const keep=l=>{const m=l.match(new RegExp("^\\s*([BT])\\s*\\|\\s*"+td+"(?:T(\\d\\d):(\\d\\d))?"));if(!m)return false;
+          if(m[1]==="B"||!m[2]||(m[2]==="00"&&m[3]==="00"))return true;const st=new Date(nd);st.setHours(+m[2],+m[3],0,0);return st.getTime()<=last.time*1000;};
+        const norm=l=>l.toLowerCase().replace(/\s*\|\s*#.*$/,"").replace(/\s+/g," ").trim();
         msg=msg.replace(/\r?\n(?![BbTtRrXx]\s*\|)/g," ");const have=new Set(msg.split(/\r?\n/).map(norm));const add=[];
-        [c&&c.txt||"",...olds].forEach(txt=>String(txt).replace(/\r?\n(?![BbTtRrXx]\s*\|)/g," ").split(/\r?\n/).forEach(l=>{if(isTodayAllDay(l)&&!have.has(norm(l))){have.add(norm(l));add.push(l);}}));
+        [c&&c.txt||"",...texts.filter((x,i)=>i!==bi)].forEach(txt=>String(txt).replace(/\r?\n(?![BbTtRrXx]\s*\|)/g," ").split(/\r?\n/).forEach(l=>{if(keep(l)&&!have.has(norm(l))){have.add(norm(l));add.push(l);}}));
         if(add.length)msg=add.join("\n")+"\n"+msg;
-        store("cal_data",{at:last.time*1000,txt:msg});
-        /* 02.12.: ergänzte Einträge (z. B. Geburtstag heute) zurück in den Kanal schreiben, damit alle Geräte sie sehen –
-           mit Kennzeile „X|merged“, damit daraus keine Schleife entsteht */
-        if(add.length&&!/^X\|merged/m.test(msg)){try{await fetch("https://ntfy.sh/"+encodeURIComponent(t),{method:"POST",body:"X|merged\n"+msg});}catch(e){}}}}}catch(e){}
+        store("cal_data",{at:Math.max(last.time*1000,c&&c.at||0),base:last.time*1000,txt:msg});
+        /* ergänzte Einträge zurück in den Kanal (Kennzeile „X|merged“ → wird nie Basis) */
+        if(add.length&&bi===recent.length-1){try{await fetch("https://ntfy.sh/"+encodeURIComponent(t),{method:"POST",body:"X|merged\n"+msg});}catch(e){}}}}}catch(e){}
   TMBUSY=0;tmRender();}
 window.tmFetch=tmFetch;
 tmTopic();tmRender();tmFetch();
