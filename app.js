@@ -1448,7 +1448,11 @@ async function loadVT(){
     const all=dedupe([...(sp.features||[]).map(f=>norm(f,"Sperrung")),...(me.features||[]).map(f=>norm(f,"Meldung"))]);
     const active=all.filter(x=>new Date(x.from)<=now&&new Date(x.to)>=now).sort((a,b)=>(a.kind==="Sperrung"?0:1)-(b.kind==="Sperrung"?0:1)||new Date(b.from)-new Date(a.from));
     const soon=all.filter(x=>new Date(x.from)>now&&new Date(x.from)<=wk).sort((a,b)=>new Date(a.from)-new Date(b.from));
-    const ev=dedupe((ve.features||[]).map(f=>norm(f,"Veranstaltung"))).filter(x=>new Date(x.to)>=now).sort((a,b)=>new Date(a.from)-new Date(b.from));
+    const ev=dedupe((ve.features||[]).map(f=>norm(f,"Veranstaltung"))).filter(x=>new Date(x.to)>=now);
+    /* 08.12.: Großveranstaltungen mit Verkehrswirkung, die die Verkehrszentrale nicht als Veranstaltung führt (Termine laut visitduesseldorf.de) */
+    [{id:"wm2026",name:"Düsseldorfer Weihnachtsmarkt",short:"Düsseldorfer Weihnachtsmarkt – Altstadt und Innenstadt (Marktplatz, Flinger Str., Schadowplatz, Kö)",text:"19.11.–30.12.2026 · So–Do 11–20 Uhr, Fr/Sa 11–21 Uhr · 24.12. 11–15 Uhr, 26.12. 14–21 Uhr. Viele Fußgänger in Altstadt und Innenstadt – Anreise am besten mit der Rheinbahn bis Heinrich-Heine-Allee.",from:"2026-11-19T11:00:00+01:00",to:"2026-12-30T21:00:00+01:00",geo:{type:"Point",coordinates:[6.7727,51.2257]}}]
+      .forEach(x=>{if(new Date(x.to)>=now&&!ev.some(y=>/weihnachtsmarkt/i.test(y.name+" "+y.short)))ev.push(Object.assign({kind:"Veranstaltung",addr:""},x));});
+    ev.sort((a,b)=>new Date(a.from)-new Date(b.from));
     VTGEO={active,ev};
     const range=x=>dateTime(x.from)+" – "+(isoDay(new Date(x.from))===isoDay(new Date(x.to))?hhmm(x.to):dateTime(x.to));
     const pt=g=>{let c=g&&g.coordinates;while(Array.isArray(c)&&Array.isArray(c[0]))c=c[0];return Array.isArray(c)&&isFinite(c[1])&&Math.abs(c[1])<=90?c:null;};
@@ -3268,7 +3272,7 @@ function vlCount(){const body=$("vl-body");if(!body)return;vlFacts();
   em.style.display="";const has=[...body.querySelectorAll('[data-kat~="'+VLK+'"]')].some(vlVis);em.hidden=has;em.textContent="Derzeit keine "+VLN[VLK]+" gemeldet.";}
 function setVL(k){VLK=VLN[k]?k:"stau";store("vl_k",VLK);const body=$("vl-body");if(!body)return;
   body.dataset.k=VLK;body.classList.toggle("flt",VLK!=="karte"&&VLK!=="next"&&VLK!=="event");
-  {const nb=document.querySelector('#vt-seg [data-vts="now"]');if(nb&&!nb.classList.contains("on"))nb.click();}
+  {const want=VLK==="event"?"events":VLK==="next"?"next":"now";const nb=document.querySelector('#vt-seg [data-vts="'+want+'"]');if(nb&&!nb.classList.contains("on"))nb.click();}
   document.querySelectorAll("#vl-cat [data-vl]").forEach(b=>b.classList.toggle("on",b.dataset.vl===VLK));
   vlMapFilter();vlCount();try{vlMerge();}catch(e){}}
 // Karte: Meldungen der gewählten Kategorie kräftig, die übrigen blass
