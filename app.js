@@ -2671,7 +2671,7 @@ function svUpd(k,a){const cl=(a.ab||[]).some(w=>w.cl);const lv=a.dl>=20?2:a.dl>=
 /* 08.12.: auf den Strecken-Knöpfen „Alt-Heerdt“ statt „Düsseldorf“ – gemeint ist die Wohnung, nicht die Stadtmitte */
 const RSDIRS=CITYPAIRS.map(([a,b])=>[a+">"+b,RTN(a)+" → "+RTN(b),a,b]);
 function setStauTitle(){const el=$("stau-title");if(!el)return;const pane=(location.hash.split("/")[1]||"reise");
-  let mg=null;try{mg=MAPGO;}catch(e){}const mk=(mg==="dus"||mg==="datteln")?mg:(C.key==="datteln"?"datteln":"dus");el.textContent=pane==="reise"?"Reise ab "+((typeof RS!=="undefined"&&RS.gps&&RS.pos)?"Standort":(CITYN[(typeof RS!=="undefined"&&RS.city)||""]||C.town)):"Verkehrslage · "+(pane==="karte"?((TOWNS[mg]||{}).name||C.town):C.town);}
+  let mg=null;try{mg=MAPGO;}catch(e){}const mk=(mg==="dus"||mg==="datteln")?mg:(C.key==="datteln"?"datteln":"dus");el.textContent=pane==="reise"?"Reise ab "+((typeof RS!=="undefined"&&RS.gps&&RS.pos)?"Standort":((typeof RS!=="undefined"&&RS.city)?RTN(RS.city):C.town)):"Verkehrslage · "+(pane==="karte"?((TOWNS[mg]||{}).name||C.town):C.town);}
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 // Nur ansehen (ohne Navigation): auf dem iPhone direkt die Routenübersicht der Google-Maps-App
 // App: exakte Koordinaten statt Adresstext (Google findet sonst z. B. Alpen-Menzelen/Salzhausen nicht sicher)
