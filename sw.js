@@ -1,6 +1,6 @@
 // Lagebild Düsseldorf – Offline-Hülle. Die App-Dateien werden zwischengespeichert,
 // Live-Daten der Schnittstellen dagegen nie (sie laufen immer direkt über das Netz).
-const CACHE = "lagebild-v517";
+const CACHE = "lagebild-v518";
 const SHELL = ["./", "index.html", "app.js", "manifest.webmanifest", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png"];
 
 self.addEventListener("install", e => {
