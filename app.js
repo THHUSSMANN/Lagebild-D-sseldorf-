@@ -1515,6 +1515,7 @@ const TRIP_KEYS={dus:["dus-re","re-dus"],datteln:["re-dus","dus-re"]};
 // Bahnhöfe je Ort und Kürzel für die Bahnverbindungen
 const STN={dus:["dus","Düsseldorf Hbf"],datteln:["re","Recklinghausen Hbf"],dortmund:["do","Dortmund Hbf"],alpen:["al","Alpen"],salzhausen:["wl","Winsen (Luhe)"]};
 const CITYN={dus:"Düsseldorf",datteln:"Datteln",dortmund:"Dortmund",alpen:"Alpen-Menzelen",salzhausen:"Salzhausen"};
+const RTN=c=>c==="dus"?"Alt-Heerdt":CITYN[c];/* Strecken: Wohnung statt Stadtname */
 const CITYPAIRS=(()=>{const core=["dus","datteln","dortmund"],o=[];for(const a of core)for(const b of core)if(a!==b)o.push([a,b]);for(const x of ["alpen","salzhausen"])for(const b of core){o.push([x,b]);o.push([b,x]);}o.push(["alpen","salzhausen"],["salzhausen","alpen"]);return o;})();
 const RSTRIP=Object.fromEntries(CITYPAIRS.map(([a,b])=>[a+">"+b,STN[a][0]+"-"+STN[b][0]]));
 /* Bahnverbindungen live: Regional-/S-Bahn-Verbindungen über den eigenen VRR-Vermittler frisch holen und mit den gesammelten Daten
@@ -1988,7 +1989,7 @@ let ROUTE_ITEMS=[],AB_SETS={},AB_SEL=null;
 let AUTOR=[];
 function renderAutoPrio(){const box=$("prio");if(!box||typeof RS==="undefined"||!RS.city)return false;
   const dirs=rsDirs();ROUTE_ITEMS=[];AUTOR=[];const O=(RS.gps&&RS.pos)?RS.pos:FIXHOME[RS.city];
-  {const h=$("prio-h");if(h)h.innerHTML='Meine Strecken ab '+esc(RS.gps&&RS.pos?"Standort":CITYN[RS.city])+' <span class="muted small">· Route TomTom, Meldungen Autobahn GmbH</span>';}
+  {const h=$("prio-h");if(h)h.innerHTML='Meine Strecken ab '+esc(RS.gps&&RS.pos?"Standort":RTN(RS.city))+' <span class="muted small">· Route TomTom, Meldungen Autobahn GmbH</span>';}
   const cards=dirs.map((d,i)=>{const D=RS.data[d[0]];const a=D&&D.alts&&D.alts[0];const to=CITYN[d[3]];
     if(!a)return '<div class="route unk"><span class="tag">PKW</span><span class="rt">→ '+esc(to)+'</span><span class="rv muted">'+(D&&D.err?"nicht verfügbar"+(/HTTP 4(03|29)/.test(D.err)?" · TomTom-Kontingent":""):"wird berechnet …")+'</span></div>';
     const items=[...(a.ab||[]).map(w=>({...w,_c:w.cl?1:0})),...(a.rw||[]).map(w=>({...w,_rw:1}))].map(w=>({...w,km:distKm(O.lat,O.lon,w.lat,w.lon)}));
@@ -2667,7 +2668,8 @@ function svUpd(k,a){const cl=(a.ab||[]).some(w=>w.cl);const lv=a.dl>=20?2:a.dl>=
   const mk=()=>({lv,cl,sv:lv>=2?"dl-bad":lv?"dl-warn":"",n:0,cand:-1});
   if(!s||lv>=s.lv){RS.sv[k]=mk();return;}
   s.n=(s.cand===lv?s.n:0)+1;s.cand=lv;if(s.n>=2)RS.sv[k]=mk();}
-const RSDIRS=CITYPAIRS.map(([a,b])=>[a+">"+b,CITYN[a]+" → "+CITYN[b],a,b]);
+/* 08.12.: auf den Strecken-Knöpfen „Alt-Heerdt“ statt „Düsseldorf“ – gemeint ist die Wohnung, nicht die Stadtmitte */
+const RSDIRS=CITYPAIRS.map(([a,b])=>[a+">"+b,RTN(a)+" → "+RTN(b),a,b]);
 function setStauTitle(){const el=$("stau-title");if(!el)return;const pane=(location.hash.split("/")[1]||"reise");
   let mg=null;try{mg=MAPGO;}catch(e){}const mk=(mg==="dus"||mg==="datteln")?mg:(C.key==="datteln"?"datteln":"dus");el.textContent=pane==="reise"?"Reise ab "+((typeof RS!=="undefined"&&RS.gps&&RS.pos)?"Standort":(CITYN[(typeof RS!=="undefined"&&RS.city)||""]||C.town)):"Verkehrslage · "+(pane==="karte"?((TOWNS[mg]||{}).name||C.town):C.town);}
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
@@ -2680,9 +2682,9 @@ const uberUrl=d=>"https://m.uber.com/ul/?action=setPickup&pickup=my_location&dro
 const hm=min=>min>=60?Math.floor(min/60)+" h "+String(min%60).padStart(2,"0")+" min":min+" min";
 /* Start am aktuellen Standort: Ziele = alle Wohnorte, außer dem, an dem man gerade ist (< 2 km) */
 RS.gps=load("rs_gps")===true;RS.pos=null;
-function rsDirs(){if(RS.gps&&RS.pos)return Object.keys(CITYN).filter(c=>distKm(RS.pos.lat,RS.pos.lon,FIXHOME[c].lat,FIXHOME[c].lon)>2).map(c=>["@"+c,"Standort → "+CITYN[c],"@",c]);return RSDIRS.filter(x=>x[2]===RS.city);}
+function rsDirs(){if(RS.gps&&RS.pos)return Object.keys(CITYN).filter(c=>distKm(RS.pos.lat,RS.pos.lon,FIXHOME[c].lat,FIXHOME[c].lon)>2).map(c=>["@"+c,"Standort → "+RTN(c),"@",c]);return RSDIRS.filter(x=>x[2]===RS.city);}
 function rsEnds(k){if(k&&k[0]==="@"&&RS.pos)return [{lat:+RS.pos.lat.toFixed(5),lon:+RS.pos.lon.toFixed(5),label:""},FIXHOME[k.slice(1)]];const r=RSDIRS.find(x=>x[0]===k)||RSDIRS[0];return [FIXHOME[r[2]],FIXHOME[r[3]]];}
-function rsStart(){const el=$("rs-start");if(el)setBtns(el,'<button type="button" data-rshome="1"'+(RS.gps?"":' class="on"')+'>Ab '+esc(CITYN[RS.city]||"Wohnort")+'</button><button type="button" data-rsgps="1"'+(RS.gps?' class="on"':"")+'>Ab Standort</button>');}
+function rsStart(){const el=$("rs-start");if(el)setBtns(el,'<button type="button" data-rshome="1"'+(RS.gps?"":' class="on"')+'>Ab '+esc(RS.city?RTN(RS.city):"Wohnort")+'</button><button type="button" data-rsgps="1"'+(RS.gps?' class="on"':"")+'>Ab Standort</button>');}
 function cityChips(){return Object.entries(CITYN).map(([c,n])=>'<button type="button" data-rscity="'+c+'" class="cc-'+c+(c===RS.city?" on":"")+'">'+n+'</button>').join("");}
 async function rsPos(f){const p=await nearPos(f);if(!p)return false;const old=RS.pos;RS.pos=p;if(old&&distKm(old.lat,old.lon,p.lat,p.lon)>1)Object.keys(RS.data).forEach(k=>{if(k[0]==="@")delete RS.data[k];});return true;}
 const gmUrl=(o,d,via,nav)=>"https://www.google.com/maps/dir/?api=1&travelmode=driving"+(o?"&origin="+(o.label?encodeURIComponent(o.label):o.lat+","+o.lon):"")+"&destination="+(d.label?encodeURIComponent(d.label):d.lat+","+d.lon)+(via?"&waypoints="+via[0].toFixed(5)+","+via[1].toFixed(5):"")+(nav?"&dir_action=navigate":"");
