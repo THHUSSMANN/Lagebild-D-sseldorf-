@@ -1749,6 +1749,21 @@ header .dt .kt-chip{display:none!important}
 .kl-b.kl-stop{width:84px;height:36px;font-size:17px}
 @media (min-width:900px){.kl-time{font-size:72px}.kl-ring{flex-basis:80px;width:80px;height:80px}.kl-btns{flex-direction:row}.kl-b{height:56px;min-width:110px;font-size:17px}.kl-b.kl-stop{width:56px;min-width:56px;height:56px}}
 .kt-live.long .kl-time{font-size:42px}@media (min-width:900px){.kt-live.long .kl-time{font-size:64px}}
+/* 08.12.: Ton-Auswahl als iOS-Liste mit Häkchen statt Segment + langem Text */
+.kt-snd2{display:flex;flex-direction:column;border-radius:22px;overflow:hidden;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}
+.kt-snd2 button{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 16px 10px 12px;border:0;background:none;color:inherit;text-align:left;cursor:pointer;font:inherit}
+.kt-snd2 button+button{border-top:1px solid rgba(255,255,255,.08)}
+.kt-snd2 button[hidden]{display:none}
+.ks-ico{flex:0 0 38px;width:38px;height:38px;border-radius:11px;display:grid;place-items:center}
+.ks-ico svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ks-dash{background:#0a84ff}.ks-ios{background:#ff9f0a}
+.ks-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ks-t b{font:600 16.5px var(--f-display)}.ks-t small{font-size:13px;color:var(--muted);line-height:1.3}
+.ks-chk{flex:0 0 26px;width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.28)}
+.kt-snd2 button.on .ks-chk{border:0;background:#30d158 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/18px no-repeat}
+.kt-snd2 button.on{background:rgba(255,255,255,.05)}
+.kt-sndh{text-align:left!important;margin:8px 6px 0!important;font-size:13px!important}
+.kt-sndh:empty{display:none}
 </style>
 </head>
 <body>
@@ -1890,12 +1905,15 @@ header .dt .kt-chip{display:none!important}
     </div>
     <div class="kt-favh"><span>Meine Timer</span><button type="button" id="kt-fedit" class="kt-link">Bearbeiten</button></div>
     <div class="kt-favs" id="kt-favs"></div>
-    <div class="kt-favh"><span>Klingeln über</span></div>
-    <div class="kt-seg kt-snd" role="radiogroup"><button type="button" data-snd="dash">Ton vom Dashboard</button><button type="button" data-snd="ios" id="kt-snd-ios">Ton vom iPhone</button></div>
+    <div class="kt-favh"><span>Ton bei Ablauf</span></div>
+    <div class="kt-snd2" role="radiogroup">
+      <button type="button" data-snd="dash" role="radio"><span class="ks-ico ks-dash" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg></span><span class="ks-t"><b>Ton vom Dashboard</b><small>Piept hier – App offen lassen</small></span><span class="ks-chk" aria-hidden="true"></span></button>
+      <button type="button" data-snd="ios" id="kt-snd-ios" role="radio"><span class="ks-ico ks-ios" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M9.5 3h5"/></svg></span><span class="ks-t"><b>Ton vom iPhone</b><small>Wie ein Wecker – auch gesperrt</small></span><span class="ks-chk" aria-hidden="true"></span></button>
+    </div>
     <input type="checkbox" id="kt-uhr" hidden>
     <div class="kt-sndh" id="kt-sndh"></div>
     <div class="kt-card kt-opts">
-      <label class="kt-ios" id="kt-ios-row"><span class="kt-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></span><span class="kt-iot"><b>Zusätzlich Mitteilung</b><small>4 kurze Hinweise aufs Handy (ntfy) – auch am Mac gestartet</small></span><input type="checkbox" id="kt-ios" class="kt-swi"><span class="kt-swv" aria-hidden="true"></span></label>
+      <label class="kt-ios" id="kt-ios-row"><span class="kt-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></span><span class="kt-iot"><b>Zusätzlich Push-Mitteilung</b><small>4 Hinweise über die ntfy-App</small></span><input type="checkbox" id="kt-ios" class="kt-swi"><span class="kt-swv" aria-hidden="true"></span></label>
     </div>
     </div>
     <div id="kt-pane-s" hidden>

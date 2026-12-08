@@ -476,8 +476,9 @@ $("alarmbar").addEventListener("click",e=>{if(e.target.closest("[data-ack]")){st
   $("kt-ios").checked=!!load("kt_ios");$("kt-ios").addEventListener("change",e=>store("kt_ios",e.target.checked));
   /* 07.12.: Wahl „Ton vom Dashboard“ / „Ton vom iPhone“ (= Uhr-Timer über Kurzbefehl) */
   function sndPaint(){const ios=$("kt-uhr").checked;dlg.querySelectorAll("[data-snd]").forEach(b=>b.classList.toggle("on",(b.dataset.snd==="ios")===ios));
-    $("kt-sndh").textContent=ios?"Klingelt wie ein Wecker – auch gesperrt und im Stummmodus. Beim Start kurz Kurzbefehle („◀ Lagebild“ führt zurück).":"Klingelt über das Dashboard – kein App-Wechsel. Der Bildschirm bleibt an, solange der Timer läuft. Nicht sperren, Lautstärke hoch.";}
-  if(!IOS){$("kt-snd-ios").hidden=true;dlg.querySelector(".kt-snd").style.gridTemplateColumns="1fr";}
+    dlg.querySelectorAll("[data-snd]").forEach(b=>b.setAttribute("aria-checked",String(b.classList.contains("on"))));
+    $("kt-sndh").textContent=ios?"Beim Start öffnet sich kurz die Kurzbefehle-App – oben links „◀ Lagebild“ führt zurück.":"Der Bildschirm bleibt an, solange der Timer läuft. Lautstärke mit den Seitentasten hochdrehen.";}
+  if(!IOS){$("kt-snd-ios").hidden=true;}
   dlg.querySelectorAll("[data-snd]").forEach(b=>b.addEventListener("click",()=>{$("kt-uhr").checked=b.dataset.snd==="ios";store("kt_uhr",$("kt-uhr").checked);sndPaint();}));
   $("kt-uhr").checked=!!(IOS&&load("kt_uhr"));sndPaint();
   $("kt-start").addEventListener("click",()=>{
