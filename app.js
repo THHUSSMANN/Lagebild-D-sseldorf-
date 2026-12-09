@@ -423,6 +423,7 @@ $("alarmbar").addEventListener("click",e=>{if(e.target.closest("[data-ack]")){st
     /* 07.12.: läuft parallel der iPhone-Timer, klingelt nur das iPhone – kein doppelter Alarm */
     if(!S.uhr&&window.alRing)window.alRing({text:(S.name||"Timer")+" – Zeit ist um",at:Date.now(),timer:true});S.uhr=false;sv();if(window.alKeepStop)window.alKeepStop();}
   window.ktCheck=()=>{if(S.run&&Date.now()>=S.end)finish();};
+  {const cp=$("kt-cp");if(cp&&IOS)cp.hidden=false;}/* 09.12.: ClockPhone-Absprung nur am iPhone – braucht Kurzbefehl „ClockPhone öffnen“ */
   /* 07.12.: Bildschirm wach halten, solange der Dashboard-Timer läuft oder klingelt – sonst sperrt das iPhone und iOS hält die App an (dann kein Ton) */
   let WL=null,wlBusy=false;
   async function wakeSync(){const want=(S.run&&!S.uhr)||!$("ring").hidden;

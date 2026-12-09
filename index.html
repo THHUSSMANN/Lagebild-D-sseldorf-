@@ -1769,6 +1769,13 @@ header .dt .kt-chip{display:none!important}
 body.inview .view{min-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 76px - 170px)!important}/* kurze Ansichten lassen sich nicht mehr ins Leere scrollen */
 .tabseg.setseg{background:rgba(20,33,43,.88)!important}
 table th{font-size:12px!important}
+/* 09.12.: Absprung zu ClockPhone im Timer-Fenster */
+#kt-dlg .kt-cp{display:flex;align-items:center;gap:12px;margin-top:10px;text-decoration:none;color:inherit;cursor:pointer}
+#kt-dlg .kt-cp[hidden]{display:none}
+#kt-dlg .kt-cpi{background:#1c1c1e!important;border:1px solid rgba(255,255,255,.25)}
+#kt-dlg .kt-cpi svg{fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round}
+#kt-dlg .kt-cp .kt-iot{flex:1;min-width:0}
+#kt-dlg .kt-chev{font-size:26px;line-height:1;opacity:.45;padding-right:4px}
 </style>
 </head>
 <body>
@@ -1920,6 +1927,7 @@ table th{font-size:12px!important}
     <div class="kt-card kt-opts">
       <label class="kt-ios" id="kt-ios-row"><span class="kt-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></span><span class="kt-iot"><b>Zusätzlich Push-Mitteilung</b><small>4 Hinweise über die ntfy-App</small></span><input type="checkbox" id="kt-ios" class="kt-swi"><span class="kt-swv" aria-hidden="true"></span></label>
     </div>
+    <a class="kt-card kt-opts kt-cp" id="kt-cp" href="shortcuts://run-shortcut?name=ClockPhone%20%C3%B6ffnen" hidden><span class="kt-ico kt-cpi" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><span class="kt-iot"><b>ClockPhone öffnen</b><small>Timer und Wecker in ClockPhone</small></span><span class="kt-chev" aria-hidden="true">›</span></a>
     </div>
     <div id="kt-pane-s" hidden>
       <div class="kt-ring sw-ring"><svg viewBox="0 0 220 220" aria-hidden="true"><circle class="kt-rbg" cx="110" cy="110" r="100"/><circle class="sw-rfg" id="sw-rfg" cx="110" cy="110" r="100" pathLength="1000"/></svg>
