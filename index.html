@@ -1776,6 +1776,13 @@ table th{font-size:12px!important}
 #kt-dlg .kt-cpi svg{fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round}
 #kt-dlg .kt-cp .kt-iot{flex:1;min-width:0}
 #kt-dlg .kt-chev{font-size:26px;line-height:1;opacity:.45;padding-right:4px}
+/* 09.12.: ClockPhone als dritter Eintrag in der Leiste Timer | Stoppuhr */
+.kt-seg:has(.kt-segcp:not([hidden])){grid-template-columns:1fr 1fr 1fr}
+.kt-segcp{display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;border-radius:999px;color:var(--fg);font:700 16px var(--f-display);text-decoration:none;white-space:nowrap}
+.kt-segcp[hidden]{display:none}
+.kt-segcp svg{width:18px;height:18px;flex:0 0 18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.kt-segcp:active{background:color-mix(in srgb,#fff 14%,transparent)}
+@media (max-width:360px){.kt-segcp{font-size:14px}}
 </style>
 </head>
 <body>
@@ -1901,7 +1908,7 @@ table th{font-size:12px!important}
 <dialog id="kt-dlg" class="tooldlg" aria-label="Timer">
   <div class="td-head"><h2>Timer</h2><button type="button" class="td-x x-round" data-close aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="td-body">
-    <div class="kt-seg" role="tablist"><button type="button" class="on" data-ktp="t" role="tab">Timer</button><button type="button" data-ktp="s" role="tab">Stoppuhr</button></div>
+    <div class="kt-seg" role="tablist"><button type="button" class="on" data-ktp="t" role="tab">Timer</button><button type="button" data-ktp="s" role="tab">Stoppuhr</button><a class="kt-segcp" id="kt-cp" href="shortcuts://run-shortcut?name=ClockPhone%20%C3%B6ffnen" hidden aria-label="ClockPhone öffnen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>ClockPhone</a></div>
     <div id="kt-pane-t">
     <div class="kt-top">
       <div class="kt-ring"><svg viewBox="0 0 220 220" aria-hidden="true"><circle class="kt-rbg" cx="110" cy="110" r="100"/><circle class="kt-rfg" id="kt-rfg" cx="110" cy="110" r="100" pathLength="1000"/></svg>
@@ -1927,7 +1934,6 @@ table th{font-size:12px!important}
     <div class="kt-card kt-opts">
       <label class="kt-ios" id="kt-ios-row"><span class="kt-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></span><span class="kt-iot"><b>Zusätzlich Push-Mitteilung</b><small>4 Hinweise über die ntfy-App</small></span><input type="checkbox" id="kt-ios" class="kt-swi"><span class="kt-swv" aria-hidden="true"></span></label>
     </div>
-    <a class="kt-card kt-opts kt-cp" id="kt-cp" href="shortcuts://run-shortcut?name=ClockPhone%20%C3%B6ffnen" hidden><span class="kt-ico kt-cpi" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><span class="kt-iot"><b>ClockPhone öffnen</b><small>Timer und Wecker in ClockPhone</small></span><span class="kt-chev" aria-hidden="true">›</span></a>
     </div>
     <div id="kt-pane-s" hidden>
       <div class="kt-ring sw-ring"><svg viewBox="0 0 220 220" aria-hidden="true"><circle class="kt-rbg" cx="110" cy="110" r="100"/><circle class="sw-rfg" id="sw-rfg" cx="110" cy="110" r="100" pathLength="1000"/></svg>
