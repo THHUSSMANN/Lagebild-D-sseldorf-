@@ -3535,7 +3535,7 @@ const dayLbl=d=>{const n=Math.round((d0(d)-d0(new Date()))/864e5);return n===0?"
 const tm=d=>d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
 const parse=txt=>{const out=[];String(txt||"").replace(/\r?\n(?![BbTtRrXx]\s*\|)/g," ").split(/\r?\n/).forEach(l=>{
   /* 10.12.: Teams-Link (aus Notizen/URL/Ort) herauslösen und als Knopf zeigen */
-  let tl="";l=l.replace(/<?(https:\/\/(?:teams\.microsoft\.com|teams\.live\.com)\/[^\s|<>"]+)>?/i,(x,u)=>{tl=u;return "";}).replace(/\s{2,}/g," ");
+  let tl="";l=l.replace(/\s*\|?\s*<?(https:\/\/(?:teams\.microsoft\.com|teams\.live\.com)\/[^\s|<>"]+)>?/i,(x,u)=>{tl=u;return "";}).replace(/(\|\s*)+$/,"").replace(/\s{2,}/g," ");
   /* tolerant: Datum darf auch ohne Trennstrich direkt vor dem Titel stehen */
   let m=/^\s*([BbTt])\s*\|\s*(\d{4}-\d\d-\d\d(?:[T ]\d\d:\d\d(?::\d\d)?(?:Z|[+-]\d\d:?\d\d)?)?)\s*\|?\s*(.*)$/.exec(l);
   if(!m){/* deutsches Datumsformat aus Kurzbefehlen, z. B. „05.12.26, 09:00“ oder „5. Dezember 2026 um 09:00“ */
