@@ -3534,6 +3534,8 @@ const d0=d=>{const x=new Date(d);x.setHours(0,0,0,0);return x;};
 const dayLbl=d=>{const n=Math.round((d0(d)-d0(new Date()))/864e5);return n===0?"heute":n===1?"morgen":n===2?"übermorgen":WD[d.getDay()]+" "+d.getDate()+"."+(d.getMonth()+1)+".";};
 const tm=d=>d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
 const parse=txt=>{const out=[];String(txt||"").replace(/\r?\n(?![BbTtRrXx]\s*\|)/g," ").split(/\r?\n/).forEach(l=>{
+  /* 10.12.: Teams-Link (aus Notizen/URL/Ort) herauslösen und als Knopf zeigen */
+  let tl="";l=l.replace(/<?(https:\/\/(?:teams\.microsoft\.com|teams\.live\.com)\/[^\s|<>"]+)>?/i,(x,u)=>{tl=u;return "";}).replace(/\s{2,}/g," ");
   /* tolerant: Datum darf auch ohne Trennstrich direkt vor dem Titel stehen */
   let m=/^\s*([BbTt])\s*\|\s*(\d{4}-\d\d-\d\d(?:[T ]\d\d:\d\d(?::\d\d)?(?:Z|[+-]\d\d:?\d\d)?)?)\s*\|?\s*(.*)$/.exec(l);
   if(!m){/* deutsches Datumsformat aus Kurzbefehlen, z. B. „05.12.26, 09:00“ oder „5. Dezember 2026 um 09:00“ */
@@ -3546,7 +3548,7 @@ const parse=txt=>{const out=[];String(txt||"").replace(/\r?\n(?![BbTtRrXx]\s*\|)
   const old5=r.length>=3&&/^(ja|nein|yes|no|true|false|wahr|falsch|1|0)$/i.test(r[r.length-1]);
   const p=old5?[m[1],m[2],r.slice(0,-2).join(" · "),r[r.length-2],r[r.length-1]]:[m[1],m[2],r.filter(Boolean).join(" · "),"",""];if(!p[2].trim())return;let ds=p[1].trim().replace(" ","T");if(/^\d{4}-\d\d-\d\d$/.test(ds))ds+="T00:00:00";const d=new Date(ds);if(isNaN(d))return;
   const allday=/^(ja|yes|true|1|wahr)$/i.test((p[4]||"").trim())||(d.getHours()===0&&d.getMinutes()===0);
-  out.push({k:/^b/i.test(p[0].trim())?"B":"T",d,t:p[2].trim(),o:(p[3]||"").trim(),a:allday,c:cal?[cal]:[]});});return out;};
+  out.push({k:/^b/i.test(p[0].trim())?"B":"T",d,t:p[2].trim(),o:(p[3]||"").trim(),a:allday,c:cal?[cal]:[],tl});});return out;};
 const gebAge=t=>{const m=/(\d+)\.\s*Geburtstag/i.exec(t);return m?+m[1]:0;};
 const gebName=t=>t.replace(/\s*\((\d+\.\s*)?Geburtstag\)\s*$/i,"").replace(/^Geburtstag (von )?/i,"").replace(/[’']?s?\s+(\d+\.\s*)?Geburtstag$/i,"").trim()||t;
 function tmQa(txt){const q=document.querySelector("#qa-termine .qa-tv");if(q)q.textContent=txt||"Termine";}
@@ -3602,7 +3604,7 @@ function tmRender(){const c=load("cal_data");const url=$("tm-url");if(url)url.te
     const tv=q.querySelector(".qa-tv");if(tv)tv.textContent=bts.length?"🎂 Termine":"Termine";q.title=bts.map(e=>gebName(e.t)).join(", ");}}
   if(T.length){const e=T[0];setKpi("k-termine",dayLbl(e.d)+(e.a?"":" "+tm(e.d)),(bt?"🎂 "+gebName(bt.t)+" · ":"")+e.t,+d0(e.d)===today?"warn":"info");}
   else setKpi("k-termine",bt?"🎂 heute":"frei",bt?gebName(bt.t):"keine Termine","info");
-  const row=(e,geb)=>'<div class="tm-row'+(geb?" geb":"")+(+d0(e.d)===today?" today":"")+'">'+(!geb&&e.c&&e.c.length?'<span class="tm-cal" title="'+esc(e.c.join(" · "))+'" style="background:'+calGrad(e.c)+'"></span>':'')+(geb?'<span class="tm-cake">🎂</span>':'')+'<div class="tm-when">'+(geb?esc(dayLbl(e.d)):(e.a?'ganztägig':esc(tm(e.d))))+'<small>'+(geb?(()=>{const n=Math.round((d0(e.d)-d0(new Date()))/864e5);return n<=2?esc(WD[e.d.getDay()]+", "+e.d.getDate()+"."+(e.d.getMonth()+1)+"."):"in "+n+" Tagen";})():"")+'</small></div><div class="tm-what">'+esc(geb?gebName(e.t):e.t)+(geb&&gebAge(e.t)?'<small>wird '+gebAge(e.t)+'</small>':e.o?'<small>'+esc(e.o)+'</small>':'')+'</div></div>';
+  const row=(e,geb)=>'<div class="tm-row'+(geb?" geb":"")+(+d0(e.d)===today?" today":"")+'">'+(!geb&&e.c&&e.c.length?'<span class="tm-cal" title="'+esc(e.c.join(" · "))+'" style="background:'+calGrad(e.c)+'"></span>':'')+(geb?'<span class="tm-cake">🎂</span>':'')+'<div class="tm-when">'+(geb?esc(dayLbl(e.d)):(e.a?'ganztägig':esc(tm(e.d))))+'<small>'+(geb?(()=>{const n=Math.round((d0(e.d)-d0(new Date()))/864e5);return n<=2?esc(WD[e.d.getDay()]+", "+e.d.getDate()+"."+(e.d.getMonth()+1)+"."):"in "+n+" Tagen";})():"")+'</small></div><div class="tm-what">'+esc(geb?gebName(e.t):e.t)+(geb&&gebAge(e.t)?'<small>wird '+gebAge(e.t)+'</small>':e.o?'<small>'+esc(e.o)+'</small>':'')+(!geb&&e.tl?'<a class="tm-teams" href="'+esc(e.tl)+'" target="_blank" rel="noopener">In Teams beitreten</a>':'')+'</div></div>';
   if($("tm-next")){/* 01.12.: nach Tagen gebündelt – heute und morgen */
     const grp=(n,lbl)=>{const L=T.filter(e=>+d0(e.d)===today+n*864e5);const dd=new Date(today+n*864e5+12*36e5);
       return '<div class="tm-day d'+n+'">'+lbl+' <span>'+WD[dd.getDay()]+', '+dd.getDate()+'.'+(dd.getMonth()+1)+'.</span><b>'+(L.length?L.length+(L.length===1?" Termin":" Termine"):"frei")+'</b></div>'+(L.length?L.map(e=>row(e)).join(""):'<div class="state small">Keine Termine.</div>');};

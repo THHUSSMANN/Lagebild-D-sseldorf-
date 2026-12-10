@@ -1418,7 +1418,7 @@ body.radio-on.rc-light .qapp.qa-radio,body.radio-on.rc-light .qapp.qa-radio .mi{
 #efa-stops.stop-seg>button small{display:block;font:500 13px/1.2 var(--f-body);opacity:.8;margin-top:1px}
 #efa-stops.stop-seg>button:active{transform:scale(.965)}
 /* v346: Alle Auswahl-Leisten in allen Fenstern gleich (iOS-26-Segment): Glas-Spur, gewählter Teil als helle Kapsel, 16 px */
-.view .seg:not(#rs-mode):not(#rs-dir):not(#ships-pos):not(#efa-stops):not(#rs-tdir):not(#tm-seg):has(>:nth-child(2)),.tabseg,.vtop .subtabs,#al-seg,#wx-seg{display:flex!important;flex-wrap:nowrap!important;gap:2px!important;padding:4px!important;border-radius:999px!important;background:color-mix(in srgb,var(--fg) 9%,transparent)!important;border:1px solid color-mix(in srgb,var(--fg) 10%,transparent)!important}
+.view .seg:not(#rs-mode):not(#rs-dir):not(#ships-pos):not(#efa-stops):not(#rs-tdir):not(#tm-seg):not(#vt-seg):has(>:nth-child(2)),.tabseg,.vtop .subtabs,#al-seg,#wx-seg{display:flex!important;flex-wrap:nowrap!important;gap:2px!important;padding:4px!important;border-radius:999px!important;background:color-mix(in srgb,var(--fg) 9%,transparent)!important;border:1px solid color-mix(in srgb,var(--fg) 10%,transparent)!important}
 .view .seg:not(#rs-mode):not(#rs-dir):not(#ships-pos):not(#efa-stops):not(#rs-tdir):not(#tm-seg):has(>:nth-child(2))>button,.view .seg:not(#rs-mode):not(#rs-dir):not(#ships-pos):not(#efa-stops):not(#rs-tdir):not(#tm-seg):has(>:nth-child(2))>a,.tabseg button,#al-seg button,#wx-seg button{flex:1 1 0;min-width:0;min-height:40px!important;padding:0 10px!important;border:0!important;border-radius:999px!important;background:transparent!important;background-image:none!important;box-shadow:none!important;color:var(--fg)!important;opacity:.85;font:600 16px/1.15 var(--f-body)!important;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .view .seg:not(#rs-mode):not(#rs-dir):not(#ships-pos):not(#efa-stops):not(#rs-tdir):not(#tm-seg):has(>:nth-child(2))>button.on,.view .seg:not(#rs-mode):not(#rs-dir):not(#ships-pos):not(#efa-stops):not(#rs-tdir):not(#tm-seg):has(>:nth-child(2))>a.on,.view .seg:not(#rs-mode):not(#rs-dir):not(#ships-pos):not(#efa-stops):not(#rs-tdir):not(#tm-seg):has(>:nth-child(2))>button[aria-pressed="true"],.tabseg button.on,#al-seg button.on,#wx-seg button.on{opacity:1;background:var(--seg-on,#fff)!important;color:var(--seg-on-fg,#111)!important;box-shadow:0 1px 2px rgba(0,0,0,.12),0 3px 10px rgba(0,0,0,.14)!important}
 .vtop .subtabs a{font-size:16px!important}
@@ -1783,6 +1783,9 @@ table th{font-size:12px!important}
 .kt-segcp svg{width:18px;height:18px;flex:0 0 18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .kt-segcp:active{background:color-mix(in srgb,#fff 14%,transparent)}
 @media (max-width:360px){.kt-segcp{font-size:14px}}
+/* 10.12.: Ortsschild immer in eigener Zeile über dem Titel; Teams-Knopf in Terminen */
+#vl-body .li .t>.ortp:not(:empty),#vl-body .jam .t>.ortc{display:table;margin:0 0 4px}
+.tm-teams{display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:6px 14px;border-radius:999px;background:#5b5fc7;color:#fff!important;font:600 14px var(--f-body);text-decoration:none}
 </style>
 </head>
 <body>
@@ -2099,8 +2102,7 @@ table th{font-size:12px!important}
     <button type="button" data-vl="stau">Staus<b class="n"></b></button><button type="button" data-vl="unfall">Unfälle &amp; Behinderungen<b class="n"></b></button><button type="button" data-vl="sperr">Sperrungen<b class="n"></b></button><button type="button" data-vl="bau">Baustellen<b class="n"></b></button><button type="button" data-vl="event" class="vl-dus">Veranstaltungen<b class="n"></b></button><button type="button" data-vl="next" class="vl-dus">Demnächst (7 Tage)<b class="n"></b></button>
   </div>
   <div class="vlfacts" id="vl-facts"></div>
-  <div class="muted small" style="margin:-4px 2px 8px">Knopf antippen zeigt die Liste darunter und hebt die Meldungen in der Karte hervor. Eintrag antippen zeigt seine Stelle in der Karte.</div>
-  <div class="vl-sec" id="vl-all"><h3 class="sub2 vl-h" id="vl-all-h">Meldungen</h3><div id="vl-merged"><div class="state">wird geladen …</div></div></div>
+    <div class="vl-sec" id="vl-all"><h3 class="sub2 vl-h" id="vl-all-h">Meldungen</h3><div id="vl-merged"><div class="state">wird geladen …</div></div></div>
   <div id="mapcity-dus" class="mapcity vl-sec" hidden>
   <h3 class="sub2 vl-h">Stadt Düsseldorf <span class="muted small">· Verkehrszentrale (live)</span></h3>
   <div class="stau-sum" id="vt-sum"></div>
