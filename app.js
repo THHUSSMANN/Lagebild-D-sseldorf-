@@ -3536,6 +3536,14 @@ const tm=d=>d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
 const parse=txt=>{const out=[];String(txt||"").replace(/\r?\n(?![BbTtRrXx]\s*\|)/g," ").split(/\r?\n/).forEach(l=>{
   /* 10.12.: Teams-Link (aus Notizen/URL/Ort) herauslösen und als Knopf zeigen */
   let tl="";l=l.replace(/\s*\|?\s*<?(https:\/\/(?:teams\.microsoft\.com|teams\.live\.com)\/[^\s|<>"]+)>?/i,(x,u)=>{tl=u;return "";}).replace(/(\|\s*)+$/,"").replace(/\s{2,}/g," ");
+  /* 10.12.: Enddatum darf auch ganz am Ende stehen: „…|#Kalender|Link|Ende“ (ISO oder deutsch, z. B. „01.01.2027, 23:59“ / „1. Jan. 2027 um 23:59“) */
+  let en0=null;{const MO={jan:1,feb:2,"mär":3,mar:3,apr:4,mai:5,jun:6,jul:7,aug:8,sep:9,okt:10,oct:10,nov:11,dez:12,dec:12},pd=n=>String(n).padStart(2,"0");
+    let q=/\|\s*(\d{4}-\d\d-\d\d(?:[T ]\d\d:\d\d(?::\d\d)?(?:Z|[+-]\d\d:?\d\d)?)?)\s*$/.exec(l);
+    if(q){const x=new Date(q[1].length===10?q[1]+"T23:59:59":q[1].replace(" ","T"));if(!isNaN(x))en0=x;}
+    else{q=/\|\s*(\d{1,2})\.\s*(\d{1,2}\.|[A-Za-zäÄ]+\.?)\s*(\d{2,4})(?:,?\s*(?:um\s*)?(\d{1,2}):(\d\d))?(?:\s*Uhr)?\s*$/.exec(l);
+      if(q){const mo=/^\d/.test(q[2])?parseInt(q[2]):MO[q[2].toLowerCase().slice(0,3)];let y=+q[3];if(y<100)y+=2000;
+        if(mo){const x=new Date(y+"-"+pd(mo)+"-"+pd(+q[1])+"T"+(q[4]?pd(+q[4])+":"+q[5]+":00":"23:59:59"));if(!isNaN(x))en0=x;}}}
+    if(en0)l=l.slice(0,q.index).replace(/(\|\s*)+$/,"");}
   /* tolerant: Datum darf auch ohne Trennstrich direkt vor dem Titel stehen */
   let m=/^\s*([BbTt])\s*\|\s*(\d{4}-\d\d-\d\d(?:[T ]\d\d:\d\d(?::\d\d)?(?:Z|[+-]\d\d:?\d\d)?)?)\s*\|?\s*(.*)$/.exec(l);
   if(!m){/* deutsches Datumsformat aus Kurzbefehlen, z. B. „05.12.26, 09:00“ oder „5. Dezember 2026 um 09:00“ */
@@ -3544,7 +3552,7 @@ const parse=txt=>{const out=[];String(txt||"").replace(/\r?\n(?![BbTtRrXx]\s*\|)
     const mo=/^\d/.test(g[3])?parseInt(g[3]):MO[g[3].toLowerCase().slice(0,3)];if(!mo)return;let y=g[4]?+g[4]:new Date().getFullYear();if(y<100)y+=2000;
     const pd=n=>String(n).padStart(2,"0");m=[0,g[1],y+"-"+pd(mo)+"-"+pd(+g[2])+(g[5]?"T"+pd(+g[5])+":"+g[6]+":00":""),g[7]];}
   /* 10.12.: optionales Enddatum direkt nach dem Startdatum: „T|Start|Ende|Titel|#Kalender|Link“ */
-  let en=null;{const q=/^(\d{4}-\d\d-\d\d[T ]\d\d:\d\d(?::\d\d)?(?:Z|[+-]\d\d:?\d\d)?)\s*\|\s*/.exec(m[3]||"");if(q){const x=new Date(q[1].replace(" ","T"));if(!isNaN(x))en=x;m[3]=m[3].slice(q[0].length);}}
+  let en=en0;{const q=/^(\d{4}-\d\d-\d\d[T ]\d\d:\d\d(?::\d\d)?(?:Z|[+-]\d\d:?\d\d)?)\s*\|\s*/.exec(m[3]||"");if(q){const x=new Date(q[1].replace(" ","T"));if(!isNaN(x))en=x;m[3]=m[3].slice(q[0].length);}}
   let r=m[3].split("|").map(x=>x.trim());let cal="";if(r.length>1&&/^#/.test(r[r.length-1])){cal=r[r.length-1].slice(1).trim();r=r.slice(0,-1);}else{const mm=/\s#\s*([^#|]+)$/.exec(r[r.length-1]);if(mm){cal=mm[1].trim();r[r.length-1]=r[r.length-1].slice(0,mm.index).trim();}}
   /* Striche im Titel (z. B. „Spiel | DFB-Pokal | Achtelfinale“) gehören zum Titel; Ort/ganztägig nur im alten Format mit ja/nein am Ende */
   const old5=r.length>=3&&/^(ja|nein|yes|no|true|false|wahr|falsch|1|0)$/i.test(r[r.length-1]);
