@@ -1,4 +1,4 @@
-// Cloudflare Worker „vrr-proxy“: reicht VRR-Abfahrten/-Verbindungen (EFA) und DB-Fernverkehr (IRIS) live an das Lagebild weiter.
+// Cloudflare Worker „vrr-proxy“: reicht VRR-Abfahrten/-Verbindungen (EFA), DB-Fernverkehr (IRIS) und NINA-Warnungen live an das Lagebild weiter.
 // Einrichten: dash.cloudflare.com → Workers & Pages → vrr-proxy → Code bearbeiten → diesen Code einfügen → Bereitstellen.
 // Sicher: leitet nur diese Fahrplan-Abfragen weiter, sonst nichts.
 // Robust (Stand 11/2026): Der VRR lehnt Anfragen zeitweise kurz ab (HTTP 403/429/5xx). Dann
@@ -44,6 +44,9 @@ export default {
       const station = u.pathname.startsWith("/iris/station/");
       return antwort(u.pathname, "https://iris.noncd.db.de/iris-tts/timetable/" + u.pathname.slice(6), {}, station ? 86400 : 20, 180, "text/xml; charset=utf-8", c);
     }
+    // 11.12.2026: NINA-Warnungen (BBK) live – warnung.bund.de erlaubt keine Browser-Abfragen von anderen Seiten
+    const n = u.pathname.match(/^\/nina\/(dashboard\/\d{12}|warnings\/[A-Za-z0-9._-]+)\.json$/);
+    if (n) return antwort(u.pathname, "https://warnung.bund.de/api31/" + n[1] + ".json", {}, 30, 600, "application/json; charset=utf-8", c);
     if (!A.includes(u.pathname)) return new Response("nicht erlaubt", { status: 403, headers: c });
     const stop = u.pathname === "/standard/XML_STOPFINDER_REQUEST";
     return antwort(u.pathname + u.search, "https://efa.vrr.de" + u.pathname + u.search, { headers: { Accept: "application/json" } }, stop ? 86400 : 20, stop ? 86400 : 180, "application/json; charset=utf-8", c);

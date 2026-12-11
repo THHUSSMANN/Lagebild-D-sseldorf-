@@ -245,12 +245,23 @@ let LOCAL_ALARM={n:0,title:""};const FAV_ALARM={};
 function setAlarm(n,title,all){LOCAL_ALARM={n,title:title||"",all:all||[]};if(FAVKEYS.includes(C.key))FAV_ALARM[C.key]={n,title:title||"",all:all||[],name:C.key==="dus"?"Düsseldorf":C.town};renderAlarm();}
 let ALARM_SIG="";
 function favPlaces(){return [{key:"dus",name:"Düsseldorf",lat:BEZIRKE[0].lat,lon:BEZIRKE[0].lon,sel:"dus-4"},...FAVS.map(f=>({key:f.key,name:f.name,lat:f.lat,lon:f.lon,sel:"p-"+f.key}))];}
+/* 11.12.: NINA live über den Vermittler (der Datensammler bei GitHub läuft oft nur etwa stündlich); ohne Vermittler-Route: gesammelte Datei */
+const NINA_ARS=k=>k==="dus"?DUS.ars:((FAVS.find(f=>f.key===k)||{}).ars);const NINADET={};
+async function ninaLive(k){let base="";try{base=(EFAPROXY||"").replace(/\/+$/,"");}catch(e){}const ars=NINA_ARS(k);if(!base||!ars)throw new Error("kein Vermittler");
+  const list=await getJSON1(base+"/nina/dashboard/"+ars+".json",12000);if(!Array.isArray(list))throw new Error("unerwartet");
+  const st=s=>String(s||"").replace(/<[^>]+>/g," ").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&").replace(/\s+/g," ").trim();const out=[];
+  for(const a of list){const d=a.payload&&a.payload.data||{};if(String(d.provider).toUpperCase()==="DWD")continue;
+    let det=NINADET[a.id];if(!det){try{const w=await getJSON1(base+"/nina/warnings/"+encodeURIComponent(a.id)+".json",12000);const i=(w.info||[]).find(x=>/^de/i.test(x.language||""))||(w.info||[])[0]||{};
+      det={headline:i.headline,text:st(i.description).slice(0,1200),instr:st(i.instruction).slice(0,800),area:(i.area||[]).map(x=>x.areaDesc).join(", ").slice(0,300)};NINADET[a.id]=det;}catch(e){det={};}}
+    out.push({id:a.id,provider:d.provider,severity:d.severity,type:d.msgType,sent:a.sent,title:(a.i18nTitle&&a.i18nTitle.de)||d.headline,...det});}
+  return {generated:new Date().toISOString(),live:true,data:out};}
+async function ninaFor(k){try{return await ninaLive(k);}catch(e){return getData("nina-"+k+".json");}}
 async function scanFavAlarms(){
   await Promise.all(favPlaces().map(async p=>{
     const titles=[];let ok=false;
     await Promise.all([
       getJSON("https://api.brightsky.dev/alerts?lat="+p.lat+"&lon="+p.lon+"&tz=Europe/Berlin").then(d=>{ok=true;(d.alerts||[]).forEach(a=>titles.push(a.headline_de||a.event_de));}).catch(()=>{}),
-      getData("nina-"+p.key+".json").then(d=>{ok=true;(d.data||[]).forEach(a=>titles.unshift(a.headline||a.title));}).catch(()=>{})]);
+      ninaFor(p.key).then(d=>{ok=true;(d.data||[]).forEach(a=>titles.unshift(a.headline||a.title));}).catch(()=>{})]);
     if(ok)FAV_ALARM[p.key]={n:titles.length,title:titles[0]||"",all:titles,name:p.name};
   }));
   renderAlarm();
@@ -1293,11 +1304,11 @@ async function loadAlerts(){
     (d.alerts||[]).forEach(a=>out.push({src:"DWD",title:a.headline_de||a.event_de,text:a.description_de,instr:a.instruction_de,sev:a.severity,from:a.onset,to:a.expires}));
     setStatus("dwd",true);}).catch(e=>setStatus("dwd",false,errText(e)));
   const fav=FAVKEYS.includes(C.key);
-  const pN=getData(fav?"nina-"+C.key+".json":"nina-all.json").then(d=>{okN=true;
+  const pN=(fav?ninaFor(C.key):getData("nina-all.json")).then(d=>{okN=true;
     let list=d.data||[];
     if(!fav)list=list.filter(w=>w.geo&&pointIn(w.geo,C.lat,C.lon));
     list.forEach(a=>out.push({src:"NINA · "+(a.provider||"BBK"),title:a.headline||a.title,text:a.text,instr:a.instr,area:a.area,sev:a.severity,from:a.sent,id:a.id,nina:true}));
-    setStatus("nina",true,"Stand "+dataAge(d)+(fav?"":" · Abgleich über Warngebiete")+(d.stale?" · veraltet":""));}).catch(e=>setStatus("nina",false,errText(e)));
+    setStatus("nina",true,(d.live?"live":"Stand "+dataAge(d))+(fav?"":" · Abgleich über Warngebiete")+(d.stale?" · veraltet":""));}).catch(e=>setStatus("nina",false,errText(e)));
   await Promise.all([pD,pN]);
   const order={extreme:4,severe:3,moderate:2,minor:1};
   out.sort((a,b)=>(b.nina?1:0)-(a.nina?1:0)||(order[String(b.sev).toLowerCase()]||0)-(order[String(a.sev).toLowerCase()]||0));
