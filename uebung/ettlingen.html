@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Übungsuhr">
+<meta name="theme-color" content="#111111">
+<meta name="robots" content="noindex">
+<title>Übungsuhr – Planübung Stadtfest Ettlingen</title>
+<style>
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#111}
+body{color:#fff;font:16px/1.35 -apple-system,"SF Pro Display",Arial,Helvetica,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+button,input{font:inherit}
+button{border:0;border-radius:16px;font-weight:700;cursor:pointer;color:#fff;touch-action:manipulation}
+main{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.6vh;
+  padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));text-align:center}
+.t{font-size:clamp(18px,min(3vw,4.2vh),40px);font-weight:700;color:#D9D9D9}
+.lbl{font-size:clamp(14px,min(1.8vw,2.6vh),24px);color:#A6A6A6}
+#clk{font-size:clamp(64px,min(22vw,27vh),340px);font-weight:700;line-height:1;letter-spacing:-.01em}
+.rm{font-size:clamp(22px,min(4.4vw,6vh),72px);font-weight:700;background:#AF2B1E;padding:.08em .6em;border-radius:14px;line-height:1.2}
+#sub{font-size:clamp(16px,min(2.4vw,3.4vh),32px);color:#A6A6A6;min-height:1.4em}
+#sub.p{color:#FFB347;font-weight:700}
+#sub.go{color:#7CD67F;font-weight:700}
+.bar{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;gap:10px;justify-content:center;flex-wrap:wrap;
+  padding:12px max(14px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));background:#181818;border-top:1px solid #2a2a2a}
+.bar button{min-height:56px;padding:0 22px;font-size:19px;background:#333}
+.bar .go{background:#2E7D32;min-width:220px}
+.bar .pa{background:#E67E00;min-width:220px}
+.bar .rt{margin-left:auto;color:#888;font-size:14px;text-align:right}
+.bar .lft{margin-right:auto;color:#777;font-size:13px}
+@media (max-width:700px){.bar .rt,.bar .lft{display:none}.bar .go,.bar .pa{min-width:0;flex:1}}
+#hint{position:fixed;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#2b2b2b;border:1px solid #444;color:#ddd;border-radius:14px;padding:10px 14px;font-size:15px;max-width:92vw;display:none;align-items:center;gap:12px}
+#hint.on{display:flex}
+#hint button{background:#444;min-height:40px;padding:0 14px;font-size:15px}
+#set{position:fixed;inset:0;background:rgba(0,0,0,.78);display:none;align-items:center;justify-content:center;padding:16px;overflow:auto}
+#set.on{display:flex}
+.dlg{background:#fff;color:#111;border-radius:18px;padding:22px 24px;width:min(520px,100%);border-top:8px solid #AF2B1E;text-align:left;-webkit-user-select:text;user-select:text;max-height:100%;overflow:auto}
+.dlg h2{margin:0 0 6px;font-size:24px}
+.dlg label{display:block;font-weight:700;margin:16px 0 6px;font-size:17px}
+.dlg input{font-size:22px;padding:10px 12px;border:1px solid #A6A6A6;border-radius:10px;width:100%;background:#fff;color:#111;min-height:52px;-webkit-appearance:none;appearance:none}
+.dlg small{display:block;color:#595959;margin-top:4px;font-size:14px}
+.dlg .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.dlg .row button{min-height:52px;padding:0 18px;font-size:17px;flex:1}
+.adj{display:flex;gap:8px;align-items:center}
+.adj button{min-height:52px;min-width:64px;font-size:20px;background:#595959}
+.adj span{flex:1;text-align:center;font-size:22px;font-weight:700}
+.ok{background:#2E7D32}.gr{background:#595959}.rd{background:#AF2B1E}
+</style>
+</head>
+<body>
+<main>
+  <div class="t">Planübung „Stadtfest in Ettlingen“</div>
+  <div class="lbl">Übungszeit</div>
+  <div id="clk" class="num">14:30:00</div>
+  <div class="rm" id="room">Übungsleitung</div>
+  <div id="sub" class="num">Warten auf den Übungsstart</div>
+</main>
+<div id="hint"><span>Tipp für Vollbild: <b>Teilen ↑ → „Zum Home-Bildschirm“</b> und die Uhr von dort öffnen.</span><button id="hx" type="button">OK</button></div>
+<div class="bar">
+  <span class="lft">© Thomas Hußmann</span>
+  <button id="go" class="go" type="button">▶ Übung starten</button>
+  <button id="bPause" class="pa" type="button" hidden>❚❚ Pause</button>
+  <button id="bSet" type="button">⚙ Einstellungen</button>
+  <span class="rt">Echtzeit<br><b id="rt" class="num"></b></span>
+</div>
+
+<div id="set" role="dialog" aria-modal="true" aria-labelledby="sh">
+  <form class="dlg" id="frm">
+    <h2 id="sh">Einstellungen</h2>
+    <label for="rmIn">Raum / Funktion (Anzeige auf der Uhr)</label>
+    <input type="text" id="rmIn" maxlength="40" autocomplete="off">
+    <label for="auto">Automatischer Start um (echte Uhrzeit)</label>
+    <input type="time" id="auto" step="60">
+    <small>Alle Uhren mit derselben Startzeit starten gleichzeitig von selbst. Leer lassen = Start per Knopf.</small>
+    <label for="ex">Übungszeit beim Start</label>
+    <input type="time" id="ex" step="60" required>
+    <small>Laut Regiebuch 14:30 Uhr – nur ändern, wenn die Übungsleitung es sagt.</small>
+    <label>Uhr korrigieren (falls sie gegenüber den anderen Räumen abweicht)</label>
+    <div class="adj"><button type="button" data-a="-1">−1</button><span id="adjv">0 min</span><button type="button" data-a="1">+1</button></div>
+    <div class="row">
+      <button type="submit" class="ok">Übernehmen</button>
+      <button type="button" class="gr" id="bClose">Abbrechen</button>
+    </div>
+    <div class="row"><button type="button" class="rd" id="bReset">Uhr zurücksetzen</button></div>
+  </form>
+</div>
+
+<script>
+(function(){
+"use strict";
+var KEY="uebungsuhr-ettlingen-v1";
+function $(id){return document.getElementById(id);}
+var q=new URLSearchParams(location.search);
+var S={ex:"14:30",status:"bereit",start:0,elapsed:0,auto:"",room:q.get("raum")||"Übungsleitung"};
+try{var st=JSON.parse(localStorage.getItem(KEY)||"{}");for(var k in st)S[k]=st[k];}catch(e){}
+if(q.get("raum"))S.room=q.get("raum");
+if(q.get("start")&&/^\d{1,2}:\d{2}$/.test(q.get("start"))&&S.status==="bereit")S.auto=q.get("start");
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function pad(n){return String(n).padStart(2,"0");}
+function hm(s){var m=/^(\d{1,2}):(\d{2})/.exec(s||"");return m?(+m[1])*60+(+m[2]):null;}
+function fmt(sec){sec=((Math.floor(sec)%86400)+86400)%86400;return pad(Math.floor(sec/3600))+":"+pad(Math.floor(sec/60)%60)+":"+pad(sec%60);}
+function el(){return Math.max(0,(S.status==="aktiv"?Date.now()-S.start:S.elapsed)/1000);}
+function autoT(){var m=hm(S.auto);if(m==null)return null;var d=new Date();d.setHours(Math.floor(m/60),m%60,0,0);return d.getTime();}
+/* Bildschirm wach halten – wird nach jeder Berührung und beim Zurückkehren neu angefordert */
+var WL=null;
+function wake(){try{if(navigator.wakeLock&&!WL&&document.visibilityState==="visible"){navigator.wakeLock.request("screen").then(function(l){WL=l;l.addEventListener("release",function(){WL=null;});}).catch(function(){});}}catch(e){}}
+document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"){wake();tick();}});
+document.addEventListener("pointerdown",wake,{passive:true});
+function tick(){
+  $("rt").textContent=new Date().toLocaleTimeString("de-DE");
+  if(S.status==="bereit"){var at=autoT();if(at!=null){var late=Date.now()-at;if(late>=0&&late<6*3600e3){S.start=at;S.elapsed=0;S.status="aktiv";save();}}}
+  var e=el(),exm=hm(S.ex);if(exm==null)exm=870;
+  $("clk").textContent=fmt(exm*60+e);
+  $("room").textContent=S.room||"Übungsleitung";
+  var sub=$("sub");sub.className="num"+(S.status==="Pause"?" p":S.status==="aktiv"?" go":"");
+  if(S.status==="bereit"){var a2=autoT();sub.textContent=(a2!=null&&a2>Date.now())?"Start automatisch um "+S.auto+" Uhr · noch "+fmt((a2-Date.now())/1000+0.999).replace(/^00:/,""):"Warten auf den Übungsstart";}
+  else sub.textContent=S.status==="Pause"?"Übung unterbrochen":"Übung läuft · Minute +"+Math.floor(e/60);
+  $("go").hidden=S.status==="aktiv";
+  $("go").textContent=S.status==="Pause"?"▶ Weiter":"▶ Übung starten";
+  $("bPause").hidden=S.status!=="aktiv";
+}
+$("go").addEventListener("click",function(){S.start=Date.now()-S.elapsed;S.status="aktiv";S.auto="";save();wake();tick();});
+$("bPause").addEventListener("click",function(){S.elapsed=Date.now()-S.start;S.status="Pause";save();tick();});
+var adj=0;function adjP(){$("adjv").textContent=(adj>0?"+":"")+adj+" min";}
+document.querySelectorAll("[data-a]").forEach(function(b){b.addEventListener("click",function(){adj+= +b.dataset.a;adjP();});});
+$("bSet").addEventListener("click",function(){$("rmIn").value=S.room||"";$("auto").value=S.auto||"";$("ex").value=S.ex||"14:30";adj=0;adjP();$("set").classList.add("on");});
+$("bClose").addEventListener("click",function(){$("set").classList.remove("on");});
+$("bReset").addEventListener("click",function(){if(!confirm("Uhr wirklich zurücksetzen? Die laufende Übungszeit geht verloren."))return;S.status="bereit";S.start=0;S.elapsed=0;S.auto="";save();$("set").classList.remove("on");tick();});
+$("frm").addEventListener("submit",function(ev){ev.preventDefault();
+  S.room=($("rmIn").value||"").trim()||"Übungsleitung";S.ex=$("ex").value||"14:30";S.auto=$("auto").value||"";
+  var a=adj*60000;if(a){if(S.status==="aktiv")S.start=Math.min(Date.now(),S.start-a);else S.elapsed=Math.max(0,S.elapsed+a);}
+  save();$("set").classList.remove("on");tick();});
+/* Hinweis auf Vollbild nur im Browser am iPad/iPhone, nicht in der Home-Bildschirm-App */
+var iosDev=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+var standalone=window.navigator.standalone===true||matchMedia("(display-mode: standalone)").matches;
+var hintSeen=false;try{hintSeen=localStorage.getItem(KEY+"-hint")==="1";}catch(e){}
+if(iosDev&&!standalone&&!hintSeen)$("hint").classList.add("on");
+$("hx").addEventListener("click",function(){$("hint").classList.remove("on");try{localStorage.setItem(KEY+"-hint","1");}catch(e){}});
+wake();tick();setInterval(tick,250);
+})();
+</script>
+</body>
+</html>
