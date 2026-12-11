@@ -37,7 +37,7 @@ jobs:
       - name: Seite zusammenstellen
         run: |
           mkdir -p _site
-          cp -r index.html app.js sw.js manifest.webmanifest icons README.md .nojekyll _site/
+          cp -r index.html app.js sw.js manifest.webmanifest icons README.md .nojekyll uebung _site/
           mkdir -p _site/data && cp static/*.json _site/data/
       - name: Daten sammeln
         env:
