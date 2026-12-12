@@ -35,7 +35,7 @@ const POLLEN_REGION={SH:/Schleswig/,HH:/Schleswig/,MV:/Mecklenburg/,NI:/Niedersa
 const RADIUS_KM=20,JAM_RADIUS_KM=30;
 
 const SRC={
-  nina:{name:"NINA-Warn-App",prov:"BBK – Bevölkerungsschutz",url:"https://nina.api.bund.dev/",ep:"warnung.bund.de/api31 (über Datensammler)"},
+  nina:{name:"NINA-Warn-App",prov:"BBK – Bevölkerungsschutz",url:"https://nina.api.bund.dev/",ep:"warnung.bund.de/api31 (live über Vermittler)"},
   dwd:{name:"Unwetterwarnungen",prov:"Bright Sky (DWD Open Data)",url:"https://brightsky.dev/docs/",ep:"api.brightsky.dev/alerts"},
   wx:{name:"Wetter & Vorhersage",prov:"Open-Meteo (u. a. DWD ICON)",url:"https://open-meteo.com/en/docs",ep:"api.open-meteo.com/v1/forecast"},
   dwdobs:{name:"Messwerte DWD-Station",prov:"Bright Sky (DWD Open Data)",url:"https://brightsky.dev/docs/",ep:"api.brightsky.dev/current_weather"},
@@ -1129,8 +1129,13 @@ async function loadWeather(){
     "&hourly=temperature_2m,precipitation_probability,precipitation,weather_code"+
     "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_gusts_10m_max,sunrise,sunset,uv_index_max,daylight_duration"+
     "&forecast_days=7&timezone=Europe%2FBerlin&timeformat=unixtime";
-  try{const d=await getJSON(url);WX=Array.isArray(d)?d:[d];setStatus("wx",true);}
-  catch(e){setStatus("wx",false,errText(e));}
+  /* 12.12.: Open-Meteo lehnt bei vielen Abfragen kurz ab (HTTP 429) → einmal nachfassen, sonst letzte gute Vorhersage (bis 3 h) zeigen */
+  const K="wxlast:"+pts.map(p=>p.join(",")).join(";");
+  try{let d;try{d=await getJSON(url);}catch(e1){if(!/\b429\b|Failed to fetch|Load failed|abort/i.test(String(e1&&e1.message)))throw e1;await new Promise(r=>setTimeout(r,4000));d=await getJSON(url);}
+    WX=Array.isArray(d)?d:[d];setStatus("wx",true);try{localStorage.setItem(K,JSON.stringify({at:Date.now(),d:WX}));}catch(e){}}
+  catch(e){let c=null;try{c=JSON.parse(localStorage.getItem(K)||"null");}catch(x){}
+    if(c&&c.d&&Date.now()-c.at<3*3600e3){WX=c.d;setStatus("wx",true,"Stand "+new Date(c.at).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})+" (zwischengespeichert)");}
+    else setStatus("wx",false,errText(e));}
   renderWeather();
 }
 async function loadObs(){
