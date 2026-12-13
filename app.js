@@ -541,7 +541,7 @@ if(wasUhr&&IOS)location.href="shortcuts://run-shortcut?name="+encodeURIComponent
 let RADIO=null;
 const RADIO_SITE={wdr2:"https://www1.wdr.de/radio/wdr2/",wdr4:"https://www1.wdr.de/radio/wdr4/",antenne:"https://www.antenneduesseldorf.de/",orfstm:"https://steiermark.orf.at/radio/",orfnoe:"https://noe.orf.at/radio/",kronehit:"https://www.kronehit.at/",antstm:"https://www.antenne.at/"};
 /* Einstellungen auf andere Geräte übertragen (Text per AirDrop/Notizen, kein Server) */
-{const SKIP=["placecache","addrcache","nb_cities"],PFX="LAGEBILD1:";
+{const SKIP=["placecache","addrcache","nb_cities","cal_data"],PFX="LAGEBILD1:";/* 13.12.: cal_data (Termine) holt jedes Gerät selbst über den Kanal – muss nicht mit */
  const msg=(t,c)=>{const m=$("sync-msg");if(!m)return;m.textContent=t;m.className="hint "+(c||"");};
  const pack=()=>{const d={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||!k.startsWith("lbd_")||SKIP.includes(k.slice(4)))continue;const v=localStorage.getItem(k);if(v&&v.length>8000)continue;d[k]=v;}
    return PFX+btoa(unescape(encodeURIComponent(JSON.stringify({v:1,t:new Date().toISOString(),d}))));};
@@ -572,7 +572,7 @@ const RADIO_SITE={wdr2:"https://www1.wdr.de/radio/wdr2/",wdr4:"https://www1.wdr.
    const code=String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,"0");const topic=await topicOf(code);
    box.hidden=false;box.innerHTML='Auf dem iPhone „Senden“ tippen und diesen Code eingeben:<div class="code">'+code.slice(0,3)+' '+code.slice(3)+'</div><span class="muted small">wartet … (10 Minuten gültig)</span>';msg("","");
    es=new EventSource("https://ntfy.sh/"+topic+"/sse");
-   es.onmessage=async ev=>{try{const m=JSON.parse(ev.data);if(m.event!=="message"||!m.message)return;const p=JSON.parse(m.message);
+   es.onmessage=async ev=>{try{const m=JSON.parse(ev.data);if(m.event!=="message")return;let mt=m.message||"";if(m.attachment&&m.attachment.url){mt=await(await fetch(m.attachment.url,{cache:"no-store"})).text();}if(!mt||mt[0]!=="{")return;const p=JSON.parse(mt);
        const key=await keyOf(code,unb64(p.s));const raw=new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(p.i)},key,unb64(p.c)));
        let txt;if(p.z){const st=new Blob([raw]).stream().pipeThrough(new DecompressionStream("gzip"));txt=await new Response(st).text();}else txt=dec.decode(raw);
        stopRecv();apply(JSON.parse(txt));}catch(e){msg("Empfangen, aber nicht lesbar – bitte noch einmal versuchen.","err");}};
@@ -586,8 +586,9 @@ const RADIO_SITE={wdr2:"https://www1.wdr.de/radio/wdr2/",wdr4:"https://www1.wdr.
        if(typeof CompressionStream!=="undefined"){raw=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());z=1;}
        const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
        const c=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},await keyOf(code,salt),raw));
-       const body=JSON.stringify({s:b64(salt),i:b64(iv),c:b64(c),z});if(body.length>3900)throw new Error("zu viele Daten");
-       const r=await fetch("https://ntfy.sh/"+(await topicOf(code))+"?cache=no",{method:"POST",body});if(!r.ok)throw new Error("HTTP "+r.status);
+       const body=JSON.stringify({s:b64(salt),i:b64(iv),c:b64(c),z});if(body.length>2e6)throw new Error("zu viele Daten");
+       /* 13.12.: über 3,9 KB als (verschlüsselte) Datei – ntfy löscht sie nach wenigen Stunden */
+       const big=body.length>3900;const r=await fetch("https://ntfy.sh/"+(await topicOf(code))+(big?"?filename=lagebild.json":"?cache=no"),{method:"POST",body});if(!r.ok)throw new Error("HTTP "+r.status);
        box.innerHTML='<div class="code" style="font-size:30px">✓</div>Gesendet. Das andere Gerät übernimmt die Einstellungen und lädt neu.';msg("","");
      }catch(e){msg("Senden fehlgeschlagen ("+(e.message||e)+"). Läuft auf dem anderen Gerät „Empfangen“ mit diesem Code?","err");}};
    $("sync-code-go").addEventListener("click",go2);inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();go2();}});});
