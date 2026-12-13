@@ -1803,6 +1803,7 @@ table th{font-size:12px!important}
 :is(#v-termine) .mu-row .tm-what{display:flex;flex-wrap:wrap;align-items:center}:is(#v-termine) .mu-row .tm-what small{flex-basis:100%;white-space:normal;overflow:visible}
 .mu-next{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:13.5px;color:var(--muted)}
 .mu-next span{display:inline-flex;align-items:center;gap:6px}.mu-next b{color:var(--fg)}
+@media (max-width:440px){.tabseg.setseg{gap:0!important}.tabseg.setseg button{padding:0 5px!important;font-size:14.5px!important;letter-spacing:-.1px}}
 </style>
 </head>
 <body>
@@ -2459,23 +2460,23 @@ table th{font-size:12px!important}
       <span class="hint">Gilt für den gerade gewählten Ort. Autobahn und Fahrtrichtung, getrennt mit Semikolon, z. B. „A43 Münster; A2 Oberhausen“.</span>
     </div>
     <div class="field">
-      <label for="qa-cal-in">Kopf-Knopf „WeekCal“</label>
+      <label for="qa-cal-in">Kopfleiste „WeekCal“</label>
       <div class="inline"><input id="qa-cal-in" type="text" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="weekcal://"><button type="button" data-qasave="cal">Speichern</button></div>
-      <label for="qa-rem-in" style="margin-top:10px">Kopf-Knopf „Erinnerungen“</label>
+      <label for="qa-rem-in" style="margin-top:10px">Kopfleiste „Erinnerungen“</label>
       <div class="inline"><input id="qa-rem-in" type="text" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="x-apple-reminderkit://"><button type="button" data-qasave="rem">Speichern</button></div>
-      <label for="qa-sonos-in" style="margin-top:10px">Knopf „Sonos · WDR 2“</label>
+      <label for="qa-sonos-in" style="margin-top:10px">Kurzbefehl „Sonos · WDR 2“</label>
       <div class="inline"><input id="qa-sonos-in" type="text" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="shortcuts://run-shortcut?name=WDR%202%20Sonos"><button type="button" data-qasave="sonos">Speichern</button></div>
-      <label for="qa-sonos4-in" style="margin-top:10px">Knopf „Sonos · WDR 4“</label>
+      <label for="qa-sonos4-in" style="margin-top:10px">Kurzbefehl „Sonos · WDR 4“</label>
       <div class="inline"><input id="qa-sonos4-in" type="text" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="shortcuts://run-shortcut?name=WDR%204%20Sonos"><button type="button" data-qasave="sonos4">Speichern</button></div>
-      <label for="qa-sonosant-in" style="margin-top:10px">Knopf „Sonos · Antenne Düsseldorf“</label>
+      <label for="qa-sonosant-in" style="margin-top:10px">Kurzbefehl „Sonos · Antenne Düsseldorf“</label>
       <div class="inline"><input id="qa-sonosant-in" type="text" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="shortcuts://run-shortcut?name=Antenne%20Sonos"><button type="button" data-qasave="sonosant">Speichern</button></div>
-      <label for="qa-sonosstop-in" style="margin-top:10px">Knopf „Sonos ausschalten“</label>
+      <label for="qa-sonosstop-in" style="margin-top:10px">Kurzbefehl „Sonos ausschalten“</label>
       <div class="inline"><input id="qa-sonosstop-in" type="text" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="shortcuts://run-shortcut?name=Sonos%20Aus"><button type="button" data-qasave="sonosstop">Speichern</button></div>
-      <label for="qa-sonosfav-in" style="margin-top:10px">Knopf „Sonos · Favoriten“</label>
+      <label for="qa-sonosfav-in" style="margin-top:10px">Kurzbefehl „Sonos · Favoriten“</label>
       <div class="inline"><input id="qa-sonosfav-in" type="text" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="shortcuts://run-shortcut?name=Sonos%20Favoriten"><button type="button" data-qasave="sonosfav">Speichern</button></div>
-      <label for="qa-licht-in" style="margin-top:10px">Knopf „Licht“ (Glühbirne oben neben Aktualisieren)</label>
+      <label for="qa-licht-in" style="margin-top:10px">Kurzbefehl „Licht“ (Glühbirne oben neben Aktualisieren)</label>
       <div class="inline"><input id="qa-licht-in" type="text" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="shortcuts://run-shortcut?name=Licht%20Entspannen"><button type="button" data-qasave="licht">Speichern</button></div>
-      <label for="qa-lichtaus-in" style="margin-top:10px">Knopf „Licht aus“</label>
+      <label for="qa-lichtaus-in" style="margin-top:10px">Kurzbefehl „Licht aus“</label>
       <div class="inline"><input id="qa-lichtaus-in" type="text" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="shortcuts://run-shortcut?name=Licht%20Aus"><button type="button" data-qasave="lichtaus">Speichern</button></div>
       <span class="hint">Sonos: WDR 2 Rhein-Ruhr in der Sonos-App als Favorit sichern, dann in der Kurzbefehle-App einen Kurzbefehl „WDR 2 Sonos“ anlegen (Sonos-Aktion „Inhalte abspielen“ → Favorit WDR 2, Lautsprecher wählen; danach „Warten“ 2 Sekunden und erst dann Sonos-Aktion „Lautstärke festlegen“ auf 10 – sonst übernimmt Sonos beim Start die alte Lautstärke). Der Knopf startet ihn. Genauso „WDR 4 Sonos“ und „Sonos Favoriten“ (Aktion „Aus Menü auswählen“, je Favorit ein Eintrag). Heißen die Kurzbefehle anders, hier den Namen eintragen.</span>
       <span class="hint">Leer lassen = App direkt öffnen. Soll „Erinnerungen“ gleich eine neue Erinnerung anlegen, in der Kurzbefehle-App einen Kurzbefehl „Neue Erinnerung“ anlegen (Aktionen „Nach Eingabe fragen“ und „Erinnerung hinzufügen“) und hier eintragen: shortcuts://run-shortcut?name=Neue%20Erinnerung – wird nur auf diesem Gerät gespeichert.</span>

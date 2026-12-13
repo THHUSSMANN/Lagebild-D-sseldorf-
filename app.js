@@ -3737,8 +3737,8 @@ addEventListener("hashchange",()=>setTimeout(vtopCenter,60));addEventListener("l
 /* 02.12.: Einstellungen in Rubriken (Reiter oben, iOS-Stil) – auf allen Geräten gleich aufgebaut */
 {const st=document.querySelector("#v-einstellungen .settings");
  if(st&&!st.dataset.grp){st.dataset.grp=1;
-  const G=[["allg","Allgemein","Darstellung, Geräte übertragen, Termine & Kalenderfarben"],["orte","Orte","Orte, Adressen, Haltestellen & Wege"],["knopf","Knöpfe","Kurzbefehle für Kopfleiste, Musik & Licht"],["mail","Mail","Lage-Mail: Morgen-Zusammenfassung & Empfänger"],["key","Schlüssel","Zugänge zu Datendiensten – nur auf diesem Gerät"]];
-  const rule=t=>/^Übertragen|^Termine aus|^Darstellung/.test(t)?"allg":/^Ort hinzu|^Meine Orte|^Meine Adresse|^Haltestelle|^Meine Strecken|Google Maps ohne/.test(t)?"orte":/^Kopf-Knopf|^Knopf|^Link zur Finanz/.test(t)?"knopf":/^Lage-Mail|^Empfänger/.test(t)?"mail":"key";
+  const G=[["allg","Allgemein","Darstellung, Geräte übertragen, Termine & Kalenderfarben"],["orte","Orte","Orte, Adressen, Haltestellen & Wege"],["knopf","Kurzbefehle","iOS-Kurzbefehle für Kopfleiste, Musik & Licht"],["mail","Mail","Lage-Mail: Morgen-Zusammenfassung & Empfänger"],["key","Schlüssel","Zugänge zu Datendiensten – nur auf diesem Gerät"]];
+  const rule=t=>/^Übertragen|^Termine aus|^Darstellung/.test(t)?"allg":/^Ort hinzu|^Meine Orte|^Meine Adresse|^Haltestelle|^Meine Strecken|Google Maps ohne/.test(t)?"orte":/^Kopfleiste „|^Kurzbefehl „|^Link zur Finanz/.test(t)?"knopf":/^Lage-Mail|^Empfänger/.test(t)?"mail":"key";
   const box={};const seg=document.createElement("div");seg.className="tabseg setseg";seg.setAttribute("role","tablist");
   G.forEach(([k,l,d])=>{const b=document.createElement("button");b.type="button";b.dataset.sg=k;b.textContent=l;seg.appendChild(b);
     const g=document.createElement("div");g.className="setgrp";g.dataset.sg=k;g.innerHTML='<p class="setgrp-d">'+d+'</p>';box[k]=g;});
