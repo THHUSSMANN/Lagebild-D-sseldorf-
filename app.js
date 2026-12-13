@@ -2432,7 +2432,7 @@ function renderEFA(){const d=EFADATA;if(!d)return;
     const di=Math.min(+(load("busdir_"+ec().key)||0),nx.length-1);
     $("efa-stops").innerHTML=nx.map(({x},i)=>'<button type="button" data-bdir="'+i+'" class="'+(i===di?"on":"")+'">'+esc(short(x.from))+' → '+esc(short(x.to))+'</button>').join("");
     $("efa").innerHTML=nx.filter((_,i)=>i===di).map(({x,r})=>'<div class="sublbl">'+esc(short(x.from))+' → '+esc(short(x.to))+'</div>'+(r.length?'<div class="list" style="margin-bottom:12px">'+r.slice(0,6).map(r=>{const dm=r.depEst&&r.dep?Math.round((new Date(r.depEst)-new Date(r.dep))/6e4):0;
-      return '<div class="li"><span class="tag">'+esc(r.line)+'</span><div class="t"><b>'+hhmm(r.dep)+'</b>'+(dm>0?' <span style="color:var(--bad);font-weight:600">+'+dm+'</span>':'')+' → an '+hhmm(r.arrEst||r.arr)+'</div><div class="r muted small">'+(r.plat?'Steig '+esc(r.plat):'')+'</div><div class="d">Richtung '+esc(r.dir)+'</div></div>';}).join("")+'</div>':'<div class="muted small" style="margin-bottom:12px">Keine direkte Fahrt in den nächsten Stunden.</div>')).join("")+
+      return '<div class="li"><span class="tag">'+esc(r.line)+'</span><div class="t"><b>'+hhmm(r.dep)+'</b>'+(dm>0?' <span style="color:var(--bad);font-weight:600">+'+dm+'</span>':'')+' → an '+hhmm(r.arrEst||r.arr)+'</div><div class="r muted small">'+(r.plat?(/^(Gleis|Steig|Bstg)/i.test(r.plat)?'':'Steig ')+esc(r.plat):'')+'</div><div class="d">Richtung '+esc(r.dir)+'</div></div>';}).join("")+'</div>':'<div class="muted small" style="margin-bottom:12px">Keine direkte Fahrt in den nächsten Stunden.</div>')).join("")+
       '<div class="muted small">Nur Verbindungen ohne Umstieg · '+(pairs.every(x=>x.live)?'<b style="color:var(--ok)">● live</b> (VRR)':'Echtzeit abgerufen '+dataAge(d))+'</div>';
     return;}const now=Date.now()-60e3;const f=normStop(DIRF[ec().key]||"");
   let rows=(d.data.rows||[]).filter(x=>new Date(x.est||x.planned).getTime()>=now);
@@ -2474,7 +2474,7 @@ function busTripsHtml(stop){if(!BUSF)return"";const n=normStop(stop);
   const now=Date.now()-60e3;
   return t.map(x=>{const r=x.rows.filter(r=>new Date(r.depEst||r.dep).getTime()>=now).slice(0,5);
     return '<div class="sublbl">Direkt nach '+esc(x.to.replace(/^Datteln,?\s*/,"").replace(/^Bus Bf$/,"Busbahnhof"))+'</div>'+(r.length?'<div class="list" style="margin-bottom:10px">'+r.map(r=>{const dm=r.depEst&&r.dep?Math.round((new Date(r.depEst)-new Date(r.dep))/6e4):0;
-      return '<div class="li"><span class="tag">'+esc(r.line)+'</span><div class="t"><b>'+hhmm(r.dep)+'</b>'+(dm>0?' <span style="color:var(--bad);font-weight:600">+'+dm+'</span>':'')+' → an '+hhmm(r.arrEst||r.arr)+'</div><div class="r muted small">'+(r.plat?'Steig '+esc(r.plat):'')+'</div><div class="d">Richtung '+esc(r.dir)+'</div></div>';}).join("")+'</div>':'<div class="muted small" style="margin-bottom:10px">Keine direkte Fahrt im abgerufenen Zeitraum.</div>');}).join("");}
+      return '<div class="li"><span class="tag">'+esc(r.line)+'</span><div class="t"><b>'+hhmm(r.dep)+'</b>'+(dm>0?' <span style="color:var(--bad);font-weight:600">+'+dm+'</span>':'')+' → an '+hhmm(r.arrEst||r.arr)+'</div><div class="r muted small">'+(r.plat?(/^(Gleis|Steig|Bstg)/i.test(r.plat)?'':'Steig ')+esc(r.plat):'')+'</div><div class="d">Richtung '+esc(r.dir)+'</div></div>';}).join("")+'</div>':'<div class="muted small" style="margin-bottom:10px">Keine direkte Fahrt im abgerufenen Zeitraum.</div>');}).join("");}
 function depTable(rows){
   let r='<table><thead><tr><th>Zeit</th><th>Linie</th><th>Richtung</th><th class="num">Gleis/Steig</th><th class="num">+min</th></tr></thead><tbody>';
   /* gleiche Fahrt doppelt (z. B. „Neuss Hbf“ und „Neuss Hauptbahnhof“ zur selben Minute) nur einmal zeigen */
@@ -2771,9 +2771,10 @@ function setBtns(box,html){if(!box)return;const t=document.createElement("div");
     old.forEach((o,i)=>{if(o.className!==nw[i].className)o.className=nw[i].className;if(o.innerHTML!==nw[i].innerHTML)o.innerHTML=nw[i].innerHTML;});}
   else box.innerHTML=html;}
 // ÖPNV: Auswahl per Knopf statt langer Liste (Abfahrten vor Ort bzw. Verbindungen Dortmund ⇄ Datteln)
-const OEOPT={dortmund:[["o-do-dat","Westfalenstadion → Datteln Busbahnhof"],["dep","Westfalenstadion → Hauptbahnhof"]],datteln:[["dep","Bus Lohstraße ⇄ Busbahnhof"],["o-dat-do","Datteln Busbahnhof → Dortmund Hbf"]]};
+/* 13.12.: Knöpfe nach Ziel beschriftet (vorher zweimal „Westfalenstadio…“) – [Schlüssel, Titel, Knopf groß, Knopf klein] */
+const OEOPT={dortmund:[["o-do-dat","Westfalenstadion → Datteln Busbahnhof","→ Datteln","ab Westfalenstadion"],["dep","Westfalenstadion → Hauptbahnhof","→ Dortmund Hbf","ab Westfalenstadion"]],datteln:[["dep","Bus Lohstraße ⇄ Busbahnhof","Lohstraße ⇄ Busbf.","Bus in Datteln"],["o-dat-do","Datteln Busbahnhof → Dortmund Hbf","→ Dortmund Hbf","ab Datteln Busbahnhof"]]};
 function rsOe(){const opts=OEOPT[RS.city]||[["dep","Abfahrten vor Ort"]];if(!opts.some(o=>o[0]===RS.oe))RS.oe=opts.length>1?null:opts[0][0];
-  const seg=$("oe-seg");seg.hidden=opts.length<2;seg.style.gridTemplateColumns="repeat("+opts.length+",1fr)";setBtns(seg,opts.map(([k,l])=>'<button type="button" data-oe="'+k+'" class="'+(RS.oe===k?"on":"")+'">'+l+'</button>').join(""));
+  const seg=$("oe-seg");seg.hidden=opts.length<2;seg.style.gridTemplateColumns="repeat("+opts.length+",1fr)";setBtns(seg,opts.map(([k,l,g,sm])=>'<button type="button" data-oe="'+k+'" class="oe2'+(RS.oe===k?" on":"")+'" aria-label="'+esc(l)+'">'+esc(g||l)+(sm?'<small>'+esc(sm)+'</small>':'')+'</button>').join(""));
   const ob=$("oe-trips"),sec=ob.closest("section"),dep=$("oe-dep");
   if(!RS.oe){sec.hidden=true;dep.hidden=true;}
   else if(RS.oe==="dep"){sec.hidden=true;dep.hidden=false;}
