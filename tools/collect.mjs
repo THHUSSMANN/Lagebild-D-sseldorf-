@@ -595,6 +595,23 @@ async function stoerungenData() {
 // ---------- Landespegel NRW (Düssel, Anger) – LANUK Hochwasserportal ----------
 await job("messen.json", messenData);
 await job("stoerungen.json", stoerungenData);
+// ---------- Müllabfuhr (AWISTA Kommunal, Kalenderdatei je Adresse; höchstens alle 12 Std. neu) ----------
+const MUELL = { dus: { label: "Alt-Heerdt 87", id: "f242fdc3-2aa0-4f73-bd1f-5400005bb759" } };
+await job("muell.json", async () => {
+  try { const prev = await get(LIVE + "muell.json", { ms: 15000 });
+    if (prev && !prev.stale && prev.data && prev.data.dus && Date.now() - new Date(prev.generated) < 12 * 3600e3) {
+      const t = new Date(Date.now() - 864e5).toISOString().slice(0, 10); for (const k in prev.data) prev.data[k].dates = prev.data[k].dates.filter(x => x.d >= t); return prev.data; } } catch {}
+  const out = {};
+  for (const [k, a] of Object.entries(MUELL)) {
+    const ics = await get("https://www.awista-kommunal.de/abfallkalender/" + a.id + "/calendar.ics", { type: "text", ms: 30000 });
+    const t = new Date(Date.now() - 864e5).toISOString().slice(0, 10), dates = [];
+    for (const ev of ics.split("BEGIN:VEVENT").slice(1)) {
+      const d = (ev.match(/DTSTART[^:]*:(\d{4})(\d{2})(\d{2})/) || []).slice(1).join("-");
+      const sm = decode((ev.match(/SUMMARY:([^\r\n]*)/) || [])[1] || "").replace(/\\,/g, ",").split(" (")[0].trim();
+      if (d && sm && d >= t) dates.push({ d, t: sm }); }
+    if (!dates.length) throw new Error("keine Termine in der Kalenderdatei");
+    dates.sort((x, y) => x.d.localeCompare(y.d)); out[k] = { label: a.label, src: "AWISTA Kommunal", dates: dates.slice(0, 80) }; }
+  return out; });
 await job("landespegel.json", async () => {
   const L = await get("https://hochwasserportal.nrw.de/lanuv/data/internet/layers/10/index.json", { ms: 40000 });
   const arr = Array.isArray(L) ? L : (L.features || L.data || Object.values(L));

@@ -60,6 +60,7 @@ const SRC={
   boerse:{name:"Börse: Indizes, Devisen, Rohstoffe",prov:"Yahoo Finance (verzögert)",url:"https://finance.yahoo.com/",ep:"query1.finance.yahoo.com (über Datensammler)"},
   news:{name:"Regionale Nachrichten",prov:"tagesschau",url:"https://tagesschau.api.bund.dev/",ep:"tagesschau.de/api2u/news"},
   geo:{name:"Ortssuche",prov:"Open-Meteo Geocoding",url:"https://open-meteo.com/en/docs/geocoding-api",ep:"geocoding-api.open-meteo.com/v1/search"},
+  muell:{name:"Müllabfuhr",prov:"AWISTA Kommunal (über Datensammler)",url:"https://www.awista-kommunal.de/abfallkalender",ep:"awista-kommunal.de · Abfallkalender (ICS) → data/muell.json"},
   radar:{name:"Regenradar",prov:"Deutscher Wetterdienst (GeoServer)",url:"https://maps.dwd.de/",ep:"maps.dwd.de/geoserver/dwd/wms · Niederschlagsradar"},
   pegelwv:{name:"Rhein-Vorhersage",prov:"WSV PEGELONLINE / BfG",url:"https://www.pegelonline.wsv.de/webservice/dokuRestapi",ep:"pegelonline.wsv.de …/WV/measurements.json"},
   ships:{name:"Schiffe (AIS-Karte)",prov:"VesselFinder (eingebettete Karte)",url:"https://www.vesselfinder.com/embed",ep:"vesselfinder.com/aismap.js"},
@@ -619,6 +620,15 @@ function moonInfo(d){const syn=29.530588853,ref=Date.UTC(2000,0,6,18,14);let a=(
   const x=L.find(l=>a<l[0]);let f=14.765-a;if(f<0)f+=syn;const fd=Math.round(f);
   return {e:x[1],n:x[2],full:fd===0?"Mond · heute Vollmond":"Mond · Vollmond in "+fd+(fd===1?" Tag":" Tagen")};}
 
+/* 13.12.: Sonne & Mond direkt im Wetter „Jetzt“ (Daten von Open-Meteo, Mond lokal berechnet) */
+function wxSunMoon(day){try{if(!day||!day.sunrise)return"";const len=day.daylight_duration||[],l0=len[0],l1=len[1];
+  const dl=s=>Math.floor(s/3600)+" h "+String(Math.round(s%3600/60)).padStart(2,"0")+" min";
+  let tr="";if(isFinite(l0)&&isFinite(l1)){const dm=Math.round((l1-l0)/60);tr=dm===0?"morgen etwa gleich lang":"morgen "+(dm>0?"+":"−")+Math.abs(dm)+" min";}
+  const m=moonInfo(new Date());
+  return '<div class="sunmoon"><div class="sm-i"><span class="sm-e" aria-hidden="true">🌅</span><div><b>'+hhmm(day.sunrise[0]*1000)+'</b><span>Sonnenaufgang</span></div></div>'+
+    '<div class="sm-i"><span class="sm-e" aria-hidden="true">🌇</span><div><b>'+hhmm(day.sunset[0]*1000)+'</b><span>Sonnenuntergang</span></div></div>'+
+    (isFinite(l0)?'<div class="sm-i"><span class="sm-e" aria-hidden="true">☀️</span><div><b>'+dl(l0)+'</b><span>Tageslicht'+(tr?' · '+tr:'')+'</span></div></div>':'')+
+    '<div class="sm-i"><span class="sm-e" aria-hidden="true">'+m.e+'</span><div><b>'+esc(m.n)+'</b><span>'+esc(m.full.replace(/^Mond · /,""))+'</span></div></div></div>';}catch(e){return"";}}
 /* Regenradar (DWD, Messung bis −1 h und Vorhersage bis +2 h) */
 let RADAR=null,RADAR_I=0,RADAR_PLAY=0,RADAR_KEY="";
 function radarBase(){const s=3e5;return Math.floor((Date.now()-9e5)/s)*s;}
@@ -1187,7 +1197,7 @@ function renderWeather(){
    '<div class="muted" style="margin-left:auto;text-align:right">Heute<br><b style="color:var(--fg);font-size:18px">'+fmt(day.temperature_2m_min[0])+'° / '+fmt(day.temperature_2m_max[0])+'°</b></div></div>'+
    '<div class="facts">'+fact(fmt(c.relative_humidity_2m)+" %","Luftfeuchte")+fact(fmt(c.pressure_msl)+" hPa","Luftdruck")+fact(fmt(c.cloud_cover)+" %","Bewölkung")+
    fact(fmt(c.wind_speed_10m)+" km/h "+windDir(c.wind_direction_10m),"Wind")+fact(fmt(g)+" km/h (Bft "+bf+")","Böen")+fact(fmt(day.uv_index_max[0],1),"UV-Index max.")+
-   fact(fmt(day.precipitation_sum[0],1)+" mm","Regen heute")+fact(fmt(c.precipitation,1)+" mm","Regen jetzt")+'</div>'+obs+
+   fact(fmt(day.precipitation_sum[0],1)+" mm","Regen heute")+fact(fmt(c.precipitation,1)+" mm","Regen jetzt")+'</div>'+wxSunMoon(day)+obs+
    '<div class="muted small">Modellstand '+hhmm(c.time*1000)+' Uhr</div>';
   const h=w.hourly,now=Date.now()/1000;let i0=h.time.findIndex(t=>t>=now-3600);if(i0<0)i0=0;
   const T=[],P=[],L=[];for(let i=i0;i<Math.min(i0+24,h.time.length);i++){T.push(h.temperature_2m[i]);P.push(h.precipitation_probability[i]);L.push(h.time[i]);}
@@ -3620,20 +3630,44 @@ function remRender(txt){const box=$("tm-rem");if(!box)return;const R=[];
     q.title=(tdN?tdN+" heute fällig":"")+(tdN&&tmN?", ":"")+(tmN?tmN+" morgen fällig":"");
     q.classList.toggle("remnow",nowN>0);if(lb)lb.textContent=nowN?"⏰ "+(nowN>1?nowN+" fällig":"Fällig"):"Erinnerungen";}}
 setInterval(()=>{try{const c=load("cal_data");if(c)remRender(c.txt);}catch(e){}},60e3);
+/* 13.12.: Müllabfuhr (AWISTA Kommunal, vom Datensammler zweimal täglich geholt) */
+let MUELL=null,MUELL_AT=0;
+const MU_COL={"Restmüll":"#6b7280","Papier":"#2563eb","Wertstoff":"#e0a400","Bioabfall":"#8b5a2b","Bio":"#8b5a2b"};
+const muDs=ms=>{const x=new Date(ms+12*36e5);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");};
+function muOn(ms){if(!MUELL||!MUELL.dates)return [];const d=muDs(ms);return MUELL.dates.filter(x=>x.d===d).map(x=>x.t);}
+const muChips=L=>L.map(t=>'<span class="mu-chip"><i style="background:'+(MU_COL[t]||"#888")+'"></i>'+esc(t)+'</span>').join("");
+function muellRow(ms,n){const L=muOn(ms);if(!L.length)return"";
+  const hint=n===1?"Tonnen heute Abend rausstellen":n===0?(new Date().getHours()<10?"Abfuhr heute – noch rausstellen?":"Abfuhr heute"):"";
+  return '<div class="tm-row mu-row'+(n===1?" mu-tom":"")+'"><span class="tm-cake" aria-hidden="true">🗑️</span><div class="tm-when">Müll</div><div class="tm-what">'+muChips(L)+(hint?'<small>'+esc(hint)+'</small>':'')+'</div></div>';}
+function muellKpi(today){if(!MUELL)return"";const h=new Date().getHours();const t1=muOn(today+864e5),t0=muOn(today);
+  if(t1.length&&h>=15)return "🗑️ morgen "+t1.join(", ")+" · ";if(t0.length&&h<10)return "🗑️ heute "+t0.join(", ")+" · ";return"";}
+function muellCard(today){const box=$("tm-muell");if(!box)return;const sec=box.closest("section");
+  if(!MUELL||!MUELL.dates){if(sec)sec.hidden=true;return;}if(sec)sec.hidden=false;
+  const by=new Map();MUELL.dates.forEach(x=>{if(x.d>=muDs(today)){if(!by.has(x.d))by.set(x.d,[]);by.get(x.d).push(x.t);}});
+  const days=[...by.entries()].slice(0,6);const t0=muDs(today),t1=muDs(today+864e5);
+  const lbl=d=>{const x=new Date(d+"T12:00:00");return d===t0?"Heute":d===t1?"Morgen":WD[x.getDay()]+", "+x.getDate()+"."+(x.getMonth()+1)+".";};
+  const next={};MUELL.dates.forEach(x=>{if(x.d>=t0&&!next[x.t])next[x.t]=x.d;});
+  box.innerHTML=(days.length?days.map(([d,L])=>'<div class="tm-row mu-row'+(d===t1?" mu-tom":"")+(d===t0?" today":"")+'"><div class="tm-when">'+esc(lbl(d))+'</div><div class="tm-what">'+muChips(L)+'</div></div>').join(""):'<div class="state">Keine Abfuhrtermine.</div>')+
+    '<div class="mu-next">'+Object.entries(next).map(([t,d])=>'<span><i style="background:'+(MU_COL[t]||"#888")+'"></i>'+esc(t)+': <b>'+esc(lbl(d))+'</b></span>').join("")+'</div>';
+  const src=sec&&sec.querySelector(".src");if(src)src.textContent=(MUELL.label||"")+" · AWISTA Kommunal";}
+async function muellLoad(){if(Date.now()-MUELL_AT<3*36e5&&MUELL)return;try{const d=await getData("muell.json");MUELL=(d.data||{}).dus||null;MUELL_AT=Date.now();setStatus("muell",true);}catch(e){setStatus("muell",false,errText(e));}try{tmRender();}catch(e){}}
+setTimeout(muellLoad,1500);setInterval(()=>{if(!document.hidden)muellLoad();},60*6e4);
 function tmRender(){const c=load("cal_data");const url=$("tm-url");if(url)url.textContent="https://ntfy.sh/"+tmTopic();const tl=$("tm-link");if(tl)tl.textContent=location.origin+location.pathname+"?ort=duesseldorf&k="+tmTopic();
-  if(!c){setKpi("k-termine","einrichten","Apple-Kalender","info");if($("tm-next"))$("tm-next").innerHTML='<div class="state">Noch keine Termine empfangen. Kurzbefehl „Kalender Dashboard“ einrichten und einmal ausführen – siehe Tools → Einstellungen → „Termine aus dem Apple-Kalender“.</div>';if($("tm-geb"))$("tm-geb").innerHTML="";if($("tm-sub"))$("tm-sub").textContent="";return;}
+  if(!c){setKpi("k-termine","einrichten","Apple-Kalender","info");if($("tm-next"))$("tm-next").innerHTML='<div class="state">Noch keine Termine empfangen. Kurzbefehl „Kalender Dashboard“ einrichten und einmal ausführen – siehe Tools → Einstellungen → „Termine aus dem Apple-Kalender“.</div>';if($("tm-geb"))$("tm-geb").innerHTML="";if($("tm-sub"))$("tm-sub").textContent="";try{muellCard(+d0(new Date()));}catch(e){}return;}
   remRender(c.txt);const all=parse(c.txt).filter(e=>!(e.c&&e.c.length&&e.c.every(n=>/polar/i.test(n)))),now=Date.now(),today=+d0(new Date());/* Polar-Kalender ausblenden */tmCals(all);
   const TS=new Map();const T=all.filter(e=>{const k=e.k+"|"+(+e.d)+"|"+e.t;const f=TS.get(k);if(f){e.c.forEach(c=>{if(!f.c.includes(c))f.c.push(c);});return false;}TS.set(k,e);return true;}).filter(e=>e.k==="T"&&(+d0(e.d)>=today||(e.e&&+e.e>now))/* 10.12.: Termine von heute bleiben den ganzen Tag stehen; vergangene werden nur blasser; laufende mehrtägige Termine stehen unter „Heute“ */&&+d0(e.d)<=today+2*864e5).sort((a,b)=>a.d-b.d);
   const BS=new Set();const B=all.filter(e=>{const k=+d0(e.d)+"|"+gebName(e.t);if(BS.has(k))return false;BS.add(k);return true;}).filter(e=>e.k==="B"&&+d0(e.d)>=today&&+d0(e.d)<=today+8*864e5).sort((a,b)=>a.d-b.d);
   const bt=B.find(e=>+d0(e.d)===today);
   {const q=$("qa-termine");if(q){const bts=B.filter(e=>+d0(e.d)===today);q.classList.toggle("bday",bts.length>0);
     const tv=q.querySelector(".qa-tv");if(tv)tv.textContent=bts.length?"🎂 Termine":"Termine";q.title=bts.map(e=>gebName(e.t)).join(", ");}}
-  const TN=T.filter(e=>e.a||+e.d>=now-30*60e3);if(TN.length){const e=TN[0];setKpi("k-termine",dayLbl(e.d)+(e.a?"":" "+tm(e.d)),(bt?"🎂 "+gebName(bt.t)+" · ":"")+e.t,+d0(e.d)===today?"warn":"info");}
-  else setKpi("k-termine",bt?"🎂 heute":"frei",bt?gebName(bt.t):"keine Termine","info");
+  const mk=muellKpi(today);
+  const TN=T.filter(e=>e.a||+e.d>=now-30*60e3);if(TN.length){const e=TN[0];setKpi("k-termine",dayLbl(e.d)+(e.a?"":" "+tm(e.d)),mk+(bt?"🎂 "+gebName(bt.t)+" · ":"")+e.t,+d0(e.d)===today?"warn":"info");}
+  else setKpi("k-termine",bt?"🎂 heute":"frei",mk+(bt?gebName(bt.t):"keine Termine"),"info");
+  muellCard(today);
   const row=(e,geb)=>'<div class="tm-row'+(geb?" geb":"")+(+d0(e.d)===today?" today":"")+(!geb&&!e.a&&+e.d<now-60*60e3&&!(e.e&&+e.e>now)?" past":"")+'">'+(!geb&&e.c&&e.c.length?'<span class="tm-cal" title="'+esc(e.c.join(" · "))+'" style="background:'+calGrad(e.c)+'"></span>':'')+(geb?'<span class="tm-cake">🎂</span>':'')+'<div class="tm-when">'+(geb?esc(dayLbl(e.d)):(+d0(e.d)<today?'läuft':e.a?'ganztägig':esc(tm(e.d))))+'<small>'+(!geb&&e.e&&+d0(new Date(+e.e-1))>+d0(e.d)?(()=>{const x=new Date(+e.e-1);return 'bis '+x.getDate()+'.'+(x.getMonth()+1)+'.';})():"")+(geb?(()=>{const n=Math.round((d0(e.d)-d0(new Date()))/864e5);return n<=2?esc(WD[e.d.getDay()]+", "+e.d.getDate()+"."+(e.d.getMonth()+1)+"."):"in "+n+" Tagen";})():"")+'</small></div><div class="tm-what">'+esc(geb?gebName(e.t):e.t)+(geb&&gebAge(e.t)?'<small>wird '+gebAge(e.t)+'</small>':e.o?'<small>'+esc(e.o)+'</small>':'')+(!geb&&e.tl?'<a class="tm-teams" href="'+esc(e.tl)+'" target="_blank" rel="noopener">In Teams beitreten</a>':'')+'</div></div>';
   if($("tm-next")){/* 01.12.: nach Tagen gebündelt – heute und morgen */
     const grp=(n,lbl)=>{const L=T.filter(e=>+d0(e.d)===today+n*864e5||(n===0&&+d0(e.d)<today));const dd=new Date(today+n*864e5+12*36e5);
-      return '<div class="tm-day d'+n+'">'+lbl+' <span>'+WD[dd.getDay()]+', '+dd.getDate()+'.'+(dd.getMonth()+1)+'.</span><b>'+(L.length?L.length+(L.length===1?" Termin":" Termine"):"frei")+'</b></div>'+(L.length?L.map(e=>row(e)).join(""):'<div class="state small">Keine Termine.</div>');};
+      const mu=muellRow(today+n*864e5,n);return '<div class="tm-day d'+n+'">'+lbl+' <span>'+WD[dd.getDay()]+', '+dd.getDate()+'.'+(dd.getMonth()+1)+'.</span><b>'+(L.length?L.length+(L.length===1?" Termin":" Termine"):"frei")+'</b></div>'+mu+(L.length?L.map(e=>row(e)).join(""):(mu?'':'<div class="state small">Keine Termine.</div>'));};
     /* 01.12.: ab 20 Uhr zusätzlich übermorgen */const late=true;/* 02.12.: immer 3 Tage */
     $("tm-next").innerHTML=grp(0,"Heute")+grp(1,"Morgen")+(late?grp(2,"Übermorgen"):"");
     const hs=$("tm-next").closest("section")&&$("tm-next").closest("section").querySelector(".src");if(hs)hs.textContent="heute bis übermorgen";}
