@@ -642,12 +642,16 @@ function radarInit(){const el=$("radar-map");if(!el||!el.offsetParent||typeof L=
     let ok=0,bad=0;RADAR._wms.on("tileload",()=>{ok++;if(ok===1)setStatus("radar",true);}).on("tileerror",()=>{bad++;if(!ok&&bad>3)setStatus("radar",false,"Radarbilder nicht abrufbar");});
     RADAR._pin=L.circleMarker([C.lat,C.lon],{radius:6,color:"#fff",weight:2,fillColor:"#e53935",fillOpacity:1}).addTo(RADAR);
     $("radar-t").addEventListener("input",e=>{radarStop();radarSet(+e.target.value);});
-    $("radar-play").addEventListener("click",()=>{if(RADAR_PLAY){radarStop();return;}let i=-12;$("radar-play").textContent="❚❚";RADAR_PLAY=setInterval(()=>{radarSet(i);i=i>=24?-12:i+1;},650);});
+    $("radar-play").addEventListener("click",()=>{if(RADAR_PLAY){radarStop();return;}radarPlay();});
     $("radar-now").addEventListener("click",()=>{radarStop();radarSet(0);});
     setInterval(()=>{if(!RADAR_PLAY&&!document.hidden)radarSet(RADAR_I);},5*6e4);}
   if(RADAR_KEY!==C.key){RADAR_KEY=C.key;RADAR.setView([C.lat,C.lon],9);RADAR._pin.setLatLng([C.lat,C.lon]);}
-  setTimeout(()=>RADAR.invalidateSize(),60);radarSet(RADAR_I);}
-function radarStop(){clearInterval(RADAR_PLAY);RADAR_PLAY=0;const b=$("radar-play");if(b)b.textContent="▶";}
+  setTimeout(()=>RADAR.invalidateSize(),60);radarSet(RADAR_I);if(!RADAR_AUTO){RADAR_AUTO=1;setTimeout(()=>{if(!RADAR_PLAY)radarPlay(true);},1200);}}
+function radarStop(){clearInterval(RADAR_PLAY);RADAR_PLAY=0;const b=$("radar-play");if(b){b.innerHTML="▶&#xFE0E; Film abspielen";b.setAttribute("aria-label","Film abspielen");}}
+/* 13.12.: beschrifteter Knopf; beim ersten Öffnen läuft der Film automatisch einmal durch */
+function radarPlay(once){radarStop();let i=-12;const b=$("radar-play");if(b){b.innerHTML="❚❚ Anhalten";b.setAttribute("aria-label","Film anhalten");}
+  RADAR_PLAY=setInterval(()=>{radarSet(i);if(i>=24){if(once){radarStop();radarSet(0);return;}i=-12;}else i++;},650);}
+let RADAR_AUTO=0;
 
 /* Rhein-Vorhersage (Wasserstandsvorhersage WV der BfG über PEGELONLINE) */
 async function loadRheinWV(uuid,now){const box=$("pegel-wv");if(!box)return;

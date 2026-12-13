@@ -1804,6 +1804,8 @@ table th{font-size:12px!important}
 .mu-next{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:13.5px;color:var(--muted)}
 .mu-next span{display:inline-flex;align-items:center;gap:6px}.mu-next b{color:var(--fg)}
 @media (max-width:440px){.tabseg.setseg{gap:0!important}.tabseg.setseg button{padding:0 5px!important;font-size:14.5px!important;letter-spacing:-.1px}}
+/* 13.12.: Radar-Film – Knopf beschriftet, Regler darunter in voller Breite */
+.radar-bar{flex-wrap:wrap}.radar-bar #radar-play{flex:1 1 auto;font-weight:700!important;white-space:nowrap}.radar-bar #radar-now{flex:0 0 auto}.radar-bar input[type=range]{order:3;flex:1 1 100%}
 </style>
 </head>
 <body>
@@ -2029,7 +2031,7 @@ table th{font-size:12px!important}
   <section class="card wide" id="radar-card" data-wxp="radar" hidden>
     <div class="card-head"><h2>Regenradar</h2><span class="src">Deutscher Wetterdienst · letzte Stunde und Vorhersage bis 2 Stunden</span></div>
     <div class="map" id="radar-map" style="height:340px"></div>
-    <div class="radar-bar"><button type="button" class="btn sm" id="radar-play" aria-label="Abspielen">▶</button><input type="range" id="radar-t" min="-12" max="24" step="1" value="0" aria-label="Zeitpunkt"><button type="button" class="btn sm" id="radar-now">Jetzt</button></div>
+    <div class="radar-bar"><button type="button" class="btn sm" id="radar-play" aria-label="Film abspielen">▶&#xFE0E; Film abspielen</button><input type="range" id="radar-t" min="-12" max="24" step="1" value="0" aria-label="Zeitpunkt"><button type="button" class="btn sm" id="radar-now">Jetzt</button></div>
     <div class="radar-info"><span id="radar-lbl">wird geladen …</span><span class="radar-leg"><i style="background:#b4f0b4"></i>leicht <i style="background:#3cb43c"></i>mäßig <i style="background:#f0dc28"></i>stark <i style="background:#e63232"></i>sehr stark <i style="background:#a03cb4"></i>Unwetter</span></div>
   </section>
   <section class="card wide" data-wxp="24" hidden>
