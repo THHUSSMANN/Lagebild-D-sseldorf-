@@ -3691,9 +3691,11 @@ function tmqUpdate(){try{for(const n of [0,1,2]){const g=tmqGroup(n),el=$("tmq-"
     el.textContent=g?(c?c+(c===1?" Termin":" Termine"):"frei"):"–";el.parentElement.classList.toggle("has",c>0);}
   const m=$("tmq-mu");if(m){const r=$("tm-muell")&&$("tm-muell").querySelector(".tm-row .tm-when");m.textContent=MUELL&&r?r.textContent:"–";m.parentElement.classList.toggle("has",!!(r&&/Heute|Morgen/.test(r.textContent)));}}catch(e){}}
 function tmqOpen(k){const d=$("tmq-dlg"),b=$("tmq-body");if(!d||!b)return;b.innerHTML="";
+  const sg=$("tmq-seg"),q=$("tm-quick");if(sg&&q){sg.innerHTML=q.innerHTML.replace(/ id="tmq-[^"]*"/g,"");sg.querySelectorAll("[data-tmq]").forEach(x=>{x.classList.toggle("on",x.dataset.tmq===String(k));x.setAttribute("aria-pressed",x.dataset.tmq===String(k));});}
+  b.scrollTop=0;d.scrollTop=0;
   if(k==="mu"){$("tmq-t").textContent="Müllabfuhr"+(MUELL&&MUELL.label?" · "+MUELL.label:"");const src=$("tm-muell");if(src&&MUELL)b.innerHTML=src.innerHTML;else b.innerHTML='<div class="state">Noch keine Abfuhrtermine geladen.</div>';}
   else{const n=+k;$("tmq-t").textContent=["Heute","Morgen","Übermorgen"][n];const g=tmqGroup(n);if(g)g.forEach(e=>b.appendChild(e));else b.innerHTML='<div class="state">Noch keine Termine geladen – Kurzbefehl „Kalender Dashboard“ einmal ausführen.</div>';}
-  try{d.showModal();}catch(e){d.setAttribute("open","");}}
+  if(!d.open){try{d.showModal();}catch(e){d.setAttribute("open","");}}}
 document.addEventListener("click",e=>{const q=e.target.closest("[data-tmq]");if(q){tmqOpen(q.dataset.tmq);return;}
   const d=$("tmq-dlg");if(d&&e.target===d)d.close();if(e.target.closest("#tmq-dlg [data-close]"))d.close();});
 let TMBUSY=0;
