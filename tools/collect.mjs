@@ -21,7 +21,7 @@ const PLACES = {
   alpen: { name: "Alpen-Menzelen", lat: 51.6449, lon: 6.5634, ars: "051700000000", uR: 30,
     feeds: [["Alpen", "https://www.presseportal.de/rss/polizei/r/Alpen.rss2"], ["Xanten", "https://www.presseportal.de/rss/polizei/r/Xanten.rss2"], ["Rheinberg", "https://www.presseportal.de/rss/polizei/r/Rheinberg.rss2"]],
     efa: "Alpen Bahnhof" },
-  salzhausen: { name: "Salzhausen", lat: 53.2236, lon: 10.1653, ars: "033530000000", uR: 30,
+  salzhausen: { name: "Salzhausen", lat: 53.2236, lon: 10.1653, ars: "033530000000", uR: 45, /* 14.12.: im 30-km-Umkreis keine Station mit Stundenwerten */
     feeds: [["Blaulicht Salzhausen", "https://www.presseportal.de/rss/polizei/r/Salzhausen.rss2"]] }
 };
 
@@ -76,12 +76,13 @@ async function ninaDetail(id) {
     return { headline: info.headline, text: strip(info.description || "").slice(0, 1200), instr: strip(info.instruction || "").slice(0, 800), event: info.event, area: (info.area || []).map(a => a.areaDesc).join(", ").slice(0, 300) };
   } catch { return {}; }
 }
+const NINA_DWD = {}; // 14.12.: DWD-Warnungen aus NINA je Warngebiet (Ersatz für Bright Sky in den Push-Meldungen)
 async function ninaDashboard(p) {
   const list = await get("https://warnung.bund.de/api31/dashboard/" + p.ars + ".json");
-  const out = [];
+  const out = [], dwd = NINA_DWD[p.ars] = [];
   for (const a of list || []) {
     const d = a.payload && a.payload.data || {};
-    if (String(d.provider).toUpperCase() === "DWD") continue; // DWD kommt im Browser direkt
+    if (String(d.provider).toUpperCase() === "DWD") { dwd.push({ id: a.id, title: (a.i18nTitle && a.i18nTitle.de) || d.headline, severity: d.severity, sent: a.sent }); continue; } // DWD kommt im Browser direkt (Bright Sky); hier nur als Ersatz
     out.push({ id: a.id, provider: d.provider, severity: d.severity, type: d.msgType, sent: a.sent, title: (a.i18nTitle && a.i18nTitle.de) || d.headline, ...(await ninaDetail(a.id)) });
   }
   return out;
@@ -105,7 +106,8 @@ async function ubaStations() {
   if (UBA_ST) return UBA_ST;
   UBA_ST = (async () => {
     let d, err;
-    for (const u of ["https://luftdaten.umweltbundesamt.de/api/air-data/v3/stations/json?lang=de", "https://luftdaten.umweltbundesamt.de/api/air-data/v4/stations/json?lang=de", "https://luftdaten.umweltbundesamt.de/api/air-data/v3/stations/json?lang=de"]) {
+    /* 14.12.: v3 wird am 01.02.2027 abgeschaltet (schon jetzt ~20 % „410 Gone“) → v4 zuerst */
+    for (const u of ["https://luftdaten.umweltbundesamt.de/api/air-data/v4/stations/json?lang=de", "https://luftdaten.umweltbundesamt.de/api/air-data/v4/stations/json?lang=de", "https://luftdaten.umweltbundesamt.de/api/air-data/v3/stations/json?lang=de"]) {
       try { d = await get(u, { ms: 40000 }); if (d && d.data) break; } catch (e) { err = e; await sleep(3000); } }
     if (!d || !d.data) throw err || new Error("Stationsliste leer");
     const ix = d.indices || []; const I = n => ix.indexOf(n);
@@ -123,8 +125,11 @@ async function uba(p) {
   for (const s of st) {
     if (rows.length >= 4) break;
     try {
-      const d = await get("https://luftdaten.umweltbundesamt.de/api/air-data/v3/airquality/json?date_from=" + day(new Date(Date.now() - 864e5)) + "&time_from=1&date_to=" + day(new Date()) + "&time_to=24&station=" + s.id + "&lang=de");
-      const per = d.data && (d.data[s.id] || Object.values(d.data)[0]); if (!per) continue;
+      // v4 erwartet den Stationscode (z. B. DENW082); v3 nur noch als Rückfall bis zur Abschaltung
+      const q = "?date_from=" + day(new Date(Date.now() - 864e5)) + "&time_from=1&date_to=" + day(new Date()) + "&time_to=24&lang=de&station=";
+      let d = null; try { d = await get("https://luftdaten.umweltbundesamt.de/api/air-data/v4/airquality/json" + q + encodeURIComponent(s.code || s.id)); } catch {}
+      if (!d || !d.data || !Object.keys(d.data).length) { try { d = await get("https://luftdaten.umweltbundesamt.de/api/air-data/v3/airquality/json" + q + s.id); } catch {} }
+      const per = d && d.data && (d.data[s.code] || d.data[s.id] || Object.values(d.data)[0]); if (!per || !Object.keys(per).length) continue;
       const k = Object.keys(per).sort().pop(); const v = per[k]; const comps = {};
       v.slice(3).forEach(c => { if (Array.isArray(c)) comps[c[0]] = { val: c[1], idx: c[2] }; });
       rows.push({ name: s.name, code: s.code, km: Math.round(s.km * 10) / 10, time: k, idx: v[1], comps });
@@ -768,7 +773,7 @@ async function pushAlarms() {
     let nina = []; try { nina = JSON.parse(await fs.readFile(path.join(OUT, "nina-" + k + ".json"), "utf8")).data || []; } catch {}
     for (const a of nina) now.push({ id: "n:" + a.id, k, p, title: a.title || a.headline || "Warnung", text: a.text || "", sev: a.severity, src: "NINA" });
     try { const d = await get("https://api.brightsky.dev/alerts?lat=" + p.lat + "&lon=" + p.lon + "&tz=Europe/Berlin");
-      for (const a of d.alerts || []) now.push({ id: "d:" + k + ":" + (a.alert_id || a.id) , k, p, title: a.headline_de || a.event_de, text: (a.description_de || "") + (a.expires ? " (bis " + new Date(a.expires).toLocaleString("de-DE", { timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) + " Uhr)" : ""), sev: a.severity, src: "DWD" }); } catch {}
+      for (const a of d.alerts || []) now.push({ id: "d:" + k + ":" + (a.alert_id || a.id) , k, p, title: a.headline_de || a.event_de, text: (a.description_de || "") + (a.expires ? " (bis " + new Date(a.expires).toLocaleString("de-DE", { timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) + " Uhr)" : ""), sev: a.severity, src: "DWD" }); } catch { for (const a of NINA_DWD[p.ars] || []) now.push({ id: "n:" + a.id, k, p, title: a.title || "Wetterwarnung", text: a.title || "", sev: a.severity, src: "DWD (über NINA, Bright Sky gestört)" }); }
   }
   for (const w of now) if (!sent.has(w.id)) fresh.push(w);
   if (prev) for (const w of fresh.slice(0, 8)) {
