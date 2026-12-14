@@ -3650,12 +3650,12 @@ function muellKpi(today){if(!MUELL)return"";const h=new Date().getHours();const 
 function muellCard(today){const box=$("tm-muell");if(!box)return;const sec=box.closest("section");
   if(!MUELL||!MUELL.dates){if(sec)sec.hidden=true;return;}if(sec)sec.hidden=false;
   const by=new Map();MUELL.dates.forEach(x=>{if(x.d>=muDs(today)){if(!by.has(x.d))by.set(x.d,[]);by.get(x.d).push(x.t);}});
-  const days=[...by.entries()].slice(0,6);const t0=muDs(today),t1=muDs(today+864e5);
+  const days=[...by.entries()].sort((a,b)=>a[0].localeCompare(b[0])).slice(0,6);const t0=muDs(today),t1=muDs(today+864e5);
   const lbl=d=>{const x=new Date(d+"T12:00:00");return d===t0?"Heute":d===t1?"Morgen":WD[x.getDay()]+", "+x.getDate()+"."+(x.getMonth()+1)+".";};
   const next={};MUELL.dates.forEach(x=>{if(x.d>=t0&&!next[x.t])next[x.t]=x.d;});
   box.innerHTML=(days.length?days.map(([d,L])=>'<div class="tm-row mu-row'+(d===t1?" mu-tom":"")+(d===t0?" today":"")+'"><div class="tm-when">'+esc(lbl(d))+'</div><div class="tm-what">'+muChips(L)+'</div></div>').join(""):'<div class="state">Keine Abfuhrtermine.</div>')+
     '<div class="mu-next">'+Object.entries(next).map(([t,d])=>'<span><i style="background:'+(MU_COL[t]||"#888")+'"></i>'+esc(t)+': <b>'+esc(lbl(d))+'</b></span>').join("")+'</div>';
-  const src=sec&&sec.querySelector(".src");if(src)src.textContent=(MUELL.label||"")+" · AWISTA Kommunal";}
+  const src=sec&&sec.querySelector(".src");if(src)src.textContent=(MUELL.label||"")+" · AWISTA Kommunal";tmqUpdate();}
 async function muellLoad(){if(Date.now()-MUELL_AT<3*36e5&&MUELL)return;try{const d=await getData("muell.json");MUELL=(d.data||{}).dus||null;MUELL_AT=Date.now();setStatus("muell",true);}catch(e){setStatus("muell",false,errText(e));}try{tmRender();}catch(e){}}
 setTimeout(muellLoad,1500);setInterval(()=>{if(!document.hidden)muellLoad();},60*6e4);
 function tmRender(){const c=load("cal_data");const url=$("tm-url");if(url)url.textContent="https://ntfy.sh/"+tmTopic();const tl=$("tm-link");if(tl)tl.textContent=location.origin+location.pathname+"?ort=duesseldorf&k="+tmTopic();
@@ -3678,7 +3678,20 @@ function tmRender(){const c=load("cal_data");const url=$("tm-url");if(url)url.te
     $("tm-next").innerHTML=grp(0,"Heute")+grp(1,"Morgen")+(late?grp(2,"Übermorgen"):"");
     const hs=$("tm-next").closest("section")&&$("tm-next").closest("section").querySelector(".src");if(hs)hs.textContent="heute bis übermorgen";}
   if($("tm-geb"))$("tm-geb").innerHTML=B.length?B.map(e=>row(e,1)).join(""):'<div class="state">Keine Geburtstage in den nächsten 8 Tagen.</div>';
-  if($("tm-sub"))$("tm-sub").textContent="Stand "+new Date(c.at).toLocaleString("de-DE",{weekday:"short",hour:"2-digit",minute:"2-digit"})+" Uhr";}
+  if($("tm-sub"))$("tm-sub").textContent="Stand "+new Date(c.at).toLocaleString("de-DE",{weekday:"short",hour:"2-digit",minute:"2-digit"})+" Uhr";tmqUpdate();}
+/* 14.12.: Schnellwahl Heute/Morgen/Übermorgen/Müll – Fenster mit nur dieser Liste */
+function tmqGroup(n){const box=$("tm-next");if(!box)return null;const hd=box.querySelector(".tm-day.d"+n);if(!hd)return null;const out=[hd.cloneNode(true)];let x=hd.nextElementSibling;
+  while(x&&!x.classList.contains("tm-day")){out.push(x.cloneNode(true));x=x.nextElementSibling;}return out;}
+function tmqUpdate(){try{for(const n of [0,1,2]){const g=tmqGroup(n),el=$("tmq-"+n);if(!el)continue;
+    const c=g?g.slice(1).filter(e=>e.classList.contains("tm-row")&&!e.classList.contains("mu-row")).length:0,mu=g?g.some(e=>e.classList&&e.classList.contains("mu-row")):false;
+    el.textContent=g?(c?c+(c===1?" Termin":" Termine"):"frei"):"–";el.parentElement.classList.toggle("has",c>0);}
+  const m=$("tmq-mu");if(m){const r=$("tm-muell")&&$("tm-muell").querySelector(".tm-row .tm-when");m.textContent=MUELL&&r?r.textContent:"–";m.parentElement.classList.toggle("has",!!(r&&/Heute|Morgen/.test(r.textContent)));}}catch(e){}}
+function tmqOpen(k){const d=$("tmq-dlg"),b=$("tmq-body");if(!d||!b)return;b.innerHTML="";
+  if(k==="mu"){$("tmq-t").textContent="Müllabfuhr"+(MUELL&&MUELL.label?" · "+MUELL.label:"");const src=$("tm-muell");if(src&&MUELL)b.innerHTML=src.innerHTML;else b.innerHTML='<div class="state">Noch keine Abfuhrtermine geladen.</div>';}
+  else{const n=+k;$("tmq-t").textContent=["Heute","Morgen","Übermorgen"][n];const g=tmqGroup(n);if(g)g.forEach(e=>b.appendChild(e));else b.innerHTML='<div class="state">Noch keine Termine geladen – Kurzbefehl „Kalender Dashboard“ einmal ausführen.</div>';}
+  try{d.showModal();}catch(e){d.setAttribute("open","");}}
+document.addEventListener("click",e=>{const q=e.target.closest("[data-tmq]");if(q){tmqOpen(q.dataset.tmq);return;}
+  const d=$("tmq-dlg");if(d&&e.target===d)d.close();if(e.target.closest("#tmq-dlg [data-close]"))d.close();});
 let TMBUSY=0;
 async function tmFetch(){const t=load("cal_topic");if(!t||TMBUSY){tmRender();return;}TMBUSY=1;
   try{const r=await fetch("https://ntfy.sh/"+encodeURIComponent(t)+"/json?poll=1&since=all",{cache:"no-store"});const tx=await r.text();let last=null;

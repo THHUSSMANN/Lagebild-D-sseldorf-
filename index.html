@@ -1809,6 +1809,12 @@ table th{font-size:12px!important}
 /* 13.12.: ÖPNV-Zielknöpfe zweizeilig */
 #oe-seg button.oe2{display:flex!important;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;padding-top:6px!important;padding-bottom:6px!important;min-height:52px;white-space:normal}
 #oe-seg button.oe2 small{display:block;font-size:12px;font-weight:500;opacity:.75;margin-top:2px}
+/* 14.12.: Termine-Schnellwahl + Fenster */
+#tm-quick{margin:2px 0 4px}#tm-quick button{flex:1 1 auto!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;min-height:54px;padding:6px 2px!important;min-width:0;font-size:15.5px!important;letter-spacing:-.2px}
+#tm-quick button small{display:block;font-size:12px;font-weight:500;opacity:.75;margin-top:2px;white-space:nowrap}
+#tm-quick button.has small{opacity:1;font-weight:700}
+.tmqdlg{width:min(520px,calc(100vw - 20px))!important}.tmqdlg .td-body{padding:4px 18px 20px}
+.tmqdlg .tm-day{margin-top:0!important}.tmqdlg .tm-row.today{background:color-mix(in srgb,#0a84ff 14%,transparent);border-radius:12px}
 </style>
 </head>
 <body>
@@ -2194,6 +2200,9 @@ table th{font-size:12px!important}
 </div>
 <div class="view" id="v-termine" data-view="termine" hidden>
 <section><div class="sec-title"><h2>Termine</h2><span class="muted small" id="tm-sub"></span></div></section>
+  <!-- 14.12.: Schnellwahl – öffnet ein Fenster nur mit der jeweiligen Liste (Scrollen bleibt) -->
+  <section><div class="seg" id="tm-quick"><button type="button" data-tmq="0">Heute<small id="tmq-0"></small></button><button type="button" data-tmq="1">Morgen<small id="tmq-1"></small></button><button type="button" data-tmq="2">Übermorgen<small id="tmq-2"></small></button><button type="button" data-tmq="mu">Müll<small id="tmq-mu"></small></button></div>
+  <dialog id="tmq-dlg" class="tooldlg tmqdlg" aria-label="Liste"><div class="td-head"><h2 id="tmq-t">Heute</h2><button type="button" class="td-x x-round" data-close aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="td-body" id="tmq-body"></div></dialog></section>
 <div class="grid">
   <section class="card wide"><div class="card-head"><h2>Geburtstage</h2><span class="src">nächste 8 Tage</span></div><div id="tm-geb"></div></section>
   <section class="card wide"><div class="card-head"><h2>Termine</h2><span class="src">heute bis übermorgen</span></div><div id="tm-next"><div class="state">wird geladen …</div></div></section>
