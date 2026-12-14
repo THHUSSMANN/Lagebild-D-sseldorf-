@@ -1815,6 +1815,8 @@ table th{font-size:12px!important}
 #tm-quick button.has small{opacity:1;font-weight:700}
 .tmqdlg{width:min(520px,calc(100vw - 20px))!important}.tmqdlg .td-body{padding:4px 18px 20px}
 .tmqdlg .tm-day{margin-top:0!important}.tmqdlg .tm-row.today{background:color-mix(in srgb,#0a84ff 14%,transparent);border-radius:12px}
+/* 14.12.: Pressemitteilungen auf dem iPhone – Datum klein über dem Titel statt als schmale Spalte rechts */
+@media (max-width:600px){#bl .li{grid-template-columns:auto 1fr}#bl .li>.r{grid-column:2;grid-row:1;text-align:left;font-size:12.5px;font-weight:600;margin-bottom:-2px}#bl .li>.tag{grid-row:1/3;align-self:start}#bl .li>.t{grid-column:2;grid-row:2}#bl .li>.d{grid-column:2}}
 </style>
 </head>
 <body>

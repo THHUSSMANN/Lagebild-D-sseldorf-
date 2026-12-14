@@ -3377,8 +3377,9 @@ function fixSharpS(){try{document.querySelectorAll("label,th,small,.lbl,.stop-gr
   for(const n of e.childNodes)if(n.nodeType===3&&n.textContent.includes("ß"))n.textContent=n.textContent.replace(/ß/g,"ẞ");});}catch(e){}}
 setTimeout(fixSharpS,1500);addEventListener("hashchange",()=>setTimeout(fixSharpS,600));
 /* Versionsnummer der geladenen App: Name des aktiven Offline-Speichers (lagebild-vNNN), sonst aus sw.js */
-let APPV="";(async()=>{try{const k=(await caches.keys()).map(x=>(x.match(/^lagebild-v(\d+)$/)||[])[1]).filter(Boolean).map(Number);if(k.length)APPV="v"+Math.max(...k);}catch(e){}
-  if(!APPV){try{const t=await (await fetch("sw.js",{cache:"no-store"})).text();const m=t.match(/lagebild-v(\d+)/);if(m)APPV="v"+m[1];}catch(e){}}
+/* 14.12.: zuerst die aktuelle Nummer vom Server (vorher beim ersten Öffnen nach einem Update noch die alte), ohne Netz aus dem Speicher */
+let APPV="";(async()=>{try{const t=await (await fetch("sw.js",{cache:"no-store"})).text();const m=t.match(/lagebild-v(\d+)/);if(m)APPV="v"+m[1];}catch(e){}
+  if(!APPV){try{const k=(await caches.keys()).map(x=>(x.match(/^lagebild-v(\d+)$/)||[])[1]).filter(Boolean).map(Number);if(k.length)APPV="v"+Math.max(...k);}catch(e){}}
   if(APPV){const um=document.querySelector("#upd-mini > span");if(um&&!um.querySelector(".appv"))um.insertAdjacentHTML("beforeend",' · <span class="appv">'+APPV+'</span>');
     const ft=document.querySelector(".ft-min");if(ft)ft.textContent="© Thomas Hußmann · "+APPV;}})();
 const noPic0=s=>String(s||"").replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}️‍⃣]/gu,"").replace(/\s+/g," ").trim();
