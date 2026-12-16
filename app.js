@@ -446,6 +446,8 @@ $("alarmbar").addEventListener("click",e=>{if(e.target.closest("[data-ack]")){st
       else if(!want&&WL){const w=WL;WL=null;await w.release();}}catch(e){}wlBusy=false;}
   setInterval(wakeSync,1000);document.addEventListener("visibilitychange",()=>{if(S.run&&Date.now()>=S.end)finish();wakeSync();});
   setInterval(()=>{if(S.run&&Date.now()>=S.end)finish();paint();},500);
+  /* 16.12.: Klingeln mit „Stopp“ beendet → Timer-Knopf und Balken sofort wieder normal (nicht 5 Min. orange/rot) */
+  {const rs=document.getElementById("ring-stop");if(rs)rs.addEventListener("click",()=>{if(!S.run){doneAt=0;paint();}});}
   const open=()=>{doneAt=0;$("kt-name").value=S.name||"";paint();dlg.showModal();};
   chip.addEventListener("click",open);
   {const qt=$("qa-timer");if(qt)qt.addEventListener("click",open);
