@@ -1707,7 +1707,8 @@ header .dt .kt-chip{height:40px!important;min-width:40px!important}
 header .dt .kt-chip{display:none!important}
 .qapp .qa-rl{letter-spacing:-.01em}
 @media (max-width:430px){.qapps{gap:6px!important}.qapp{font-size:12.5px!important;padding:5px 1px!important}.qapp .qa-rl{font-family:var(--f-display)!important;font-size:12px!important;letter-spacing:-.01em!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;max-width:none!important}}
-.qa-timer .mi{stroke:#ff9f0a}
+.qa-timer .mi{stroke:currentColor}/* 16.12.: in Ruhe wie die anderen Knöpfe; farbig nur, wenn etwas läuft */
+.qa-timer.run .mi,.qa-timer.pause .mi{stroke:#ff9f0a}
 .qa-timer.run{background:rgba(255,159,10,.18) linear-gradient(rgba(255,255,255,.14),rgba(255,255,255,0) 60%)!important;border-color:rgba(255,159,10,.6)!important;color:#ffb340!important;box-shadow:0 4px 16px rgba(255,159,10,.3)!important}
 .qa-timer.pause{border-color:rgba(255,159,10,.5)!important;color:#ffb340!important}
 .qa-timer.last,.qa-timer.done{background:rgba(255,69,58,.22)!important;border-color:rgba(255,69,58,.7)!important;color:#ff6961!important}.qa-timer.last .mi,.qa-timer.done .mi{stroke:#ff453a}
