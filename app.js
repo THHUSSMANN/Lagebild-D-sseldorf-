@@ -3668,7 +3668,7 @@ function tmRender(){const c=load("cal_data");const url=$("tm-url");if(url)url.te
   if(!c){setKpi("k-termine","einrichten","Apple-Kalender","info");if($("tm-next"))$("tm-next").innerHTML='<div class="state">Noch keine Termine empfangen. Kurzbefehl „Kalender Dashboard“ einrichten und einmal ausführen – siehe Tools → Einstellungen → „Termine aus dem Apple-Kalender“.</div>';if($("tm-geb"))$("tm-geb").innerHTML="";if($("tm-sub"))$("tm-sub").textContent="";try{muellCard(+d0(new Date()));}catch(e){}return;}
   remRender(c.txt);const all=parse(c.txt).filter(e=>!(e.c&&e.c.length&&e.c.every(n=>/polar/i.test(n)))),now=Date.now(),today=+d0(new Date());/* Polar-Kalender ausblenden */tmCals(all);
   const TS=new Map();const T=all.filter(e=>{const k=e.k+"|"+(+e.d)+"|"+e.t;const f=TS.get(k);if(f){e.c.forEach(c=>{if(!f.c.includes(c))f.c.push(c);});return false;}TS.set(k,e);return true;}).filter(e=>e.k==="T"&&(+d0(e.d)>=today||(e.e&&+e.e>now))/* 10.12.: Termine von heute bleiben den ganzen Tag stehen; vergangene werden nur blasser; laufende mehrtägige Termine stehen unter „Heute“ */&&+d0(e.d)<=today+2*864e5).sort((a,b)=>a.d-b.d);
-  const BS=new Set();const B=all.filter(e=>{const k=+d0(e.d)+"|"+gebName(e.t);if(BS.has(k))return false;BS.add(k);return true;}).filter(e=>e.k==="B"&&+d0(e.d)>=today&&+d0(e.d)<=today+8*864e5).sort((a,b)=>a.d-b.d);
+  const gest=+d0(new Date(today-12*36e5));const BS=new Set();const B=all.filter(e=>{const k=+d0(e.d)+"|"+gebName(e.t);if(BS.has(k))return false;BS.add(k);return true;}).filter(e=>e.k==="B"&&+d0(e.d)>=gest/* 16.12.: auch die von gestern, falls mal einer vergessen wurde */&&+d0(e.d)<=today+8*864e5).sort((a,b)=>a.d-b.d);
   const bt=B.find(e=>+d0(e.d)===today);
   {const q=$("qa-termine");if(q){const bts=B.filter(e=>+d0(e.d)===today);q.classList.toggle("bday",bts.length>0);
     const tv=q.querySelector(".qa-tv");if(tv)tv.textContent=bts.length?"🎂 Termine":"Termine";q.title=bts.map(e=>gebName(e.t)).join(", ");}}
@@ -3676,15 +3676,17 @@ function tmRender(){const c=load("cal_data");const url=$("tm-url");if(url)url.te
   const TN=T.filter(e=>e.a||+e.d>=now-30*60e3);if(TN.length){const e=TN[0];setKpi("k-termine",dayLbl(e.d)+(e.a?"":" "+tm(e.d)),mk+(bt?"🎂 "+gebName(bt.t)+" · ":"")+e.t,+d0(e.d)===today?"warn":"info");}
   else setKpi("k-termine",bt?"🎂 heute":"frei",mk+(bt?gebName(bt.t):"keine Termine"),"info");
   muellCard(today);
-  const row=(e,geb)=>'<div class="tm-row'+(geb?" geb":"")+(+d0(e.d)===today?" today":"")+(!geb&&!e.a&&+e.d<now-60*60e3&&!(e.e&&+e.e>now)?" past":"")+'">'+(!geb&&e.c&&e.c.length?'<span class="tm-cal" title="'+esc(e.c.join(" · "))+'" style="background:'+calGrad(e.c)+'"></span>':'')+(geb?'<span class="tm-cake">🎂</span>':'')+'<div class="tm-when">'+(geb?esc(dayLbl(e.d)):(+d0(e.d)<today?'läuft':e.a?'ganztägig':esc(tm(e.d))))+'<small>'+(!geb&&e.e&&+d0(new Date(+e.e-1))>+d0(e.d)?(()=>{const x=new Date(+e.e-1);return 'bis '+x.getDate()+'.'+(x.getMonth()+1)+'.';})():"")+(geb?(()=>{const n=Math.round((d0(e.d)-d0(new Date()))/864e5);return n<=2?esc(WD[e.d.getDay()]+", "+e.d.getDate()+"."+(e.d.getMonth()+1)+"."):"in "+n+" Tagen";})():"")+'</small></div><div class="tm-what">'+esc(geb?gebName(e.t):e.t)+(geb&&gebAge(e.t)?'<small>wird '+gebAge(e.t)+'</small>':e.o?'<small>'+esc(e.o)+'</small>':'')+(!geb&&e.tl?'<a class="tm-teams" href="'+esc(e.tl)+'" target="_blank" rel="noopener">In Teams beitreten</a>':'')+'</div></div>';
+  const row=(e,geb)=>'<div class="tm-row'+(geb?" geb":"")+(+d0(e.d)===today?" today":"")+(!geb&&!e.a&&+e.d<now-60*60e3&&!(e.e&&+e.e>now)?" past":"")+'">'+(!geb&&e.c&&e.c.length?'<span class="tm-cal" title="'+esc(e.c.join(" · "))+'" style="background:'+calGrad(e.c)+'"></span>':'')+(geb?'<span class="tm-cake">🎂</span>':'')+'<div class="tm-when">'+(geb?(+d0(e.d)<today?"gestern":esc(dayLbl(e.d))):(+d0(e.d)<today?'läuft':e.a?'ganztägig':esc(tm(e.d))))+'<small>'+(!geb&&e.e&&+d0(new Date(+e.e-1))>+d0(e.d)?(()=>{const x=new Date(+e.e-1);return 'bis '+x.getDate()+'.'+(x.getMonth()+1)+'.';})():"")+(geb?(()=>{const n=Math.round((d0(e.d)-d0(new Date()))/864e5);return n<=2?esc(WD[e.d.getDay()]+", "+e.d.getDate()+"."+(e.d.getMonth()+1)+"."):"in "+n+" Tagen";})():"")+'</small></div><div class="tm-what">'+esc(geb?gebName(e.t):e.t)+(geb&&gebAge(e.t)?'<small>'+(+d0(e.d)<today?'wurde ':'wird ')+gebAge(e.t)+'</small>':e.o?'<small>'+esc(e.o)+'</small>':'')+(!geb&&e.tl?'<a class="tm-teams" href="'+esc(e.tl)+'" target="_blank" rel="noopener">In Teams beitreten</a>':'')+'</div></div>';
   if($("tm-next")){/* 01.12.: nach Tagen gebündelt – heute und morgen */
     const grp=(n,lbl)=>{const L=T.filter(e=>+d0(e.d)===today+n*864e5||(n===0&&+d0(e.d)<today));const dd=new Date(today+n*864e5+12*36e5);
       const mu=muellRow(today+n*864e5,n);return '<div class="tm-day d'+n+'">'+lbl+' <span>'+WD[dd.getDay()]+', '+dd.getDate()+'.'+(dd.getMonth()+1)+'.</span><b>'+(L.length?L.length+(L.length===1?" Termin":" Termine"):"frei")+'</b></div>'+mu+(L.length?L.map(e=>row(e)).join(""):(mu?'':'<div class="state small">Keine Termine.</div>'));};
     /* 01.12.: ab 20 Uhr zusätzlich übermorgen */const late=true;/* 02.12.: immer 3 Tage */
     $("tm-next").innerHTML=grp(0,"Heute")+grp(1,"Morgen")+(late?grp(2,"Übermorgen"):"");
     const hs=$("tm-next").closest("section")&&$("tm-next").closest("section").querySelector(".src");if(hs)hs.textContent="heute bis übermorgen";}
-  if($("tm-geb"))$("tm-geb").innerHTML=B.length?B.map(e=>row(e,1)).join(""):'<div class="state">Keine Geburtstage in den nächsten 8 Tagen.</div>';
-  if($("tm-sub"))$("tm-sub").textContent="Stand "+new Date(c.at).toLocaleString("de-DE",{weekday:"short",hour:"2-digit",minute:"2-digit"})+" Uhr";tmqUpdate();}
+  if($("tm-geb"))$("tm-geb").innerHTML=B.length?B.map(e=>row(e,1)).join(""):'<div class="state">Keine Geburtstage von gestern bis in 8 Tagen.</div>';
+  if($("tm-sub"))$("tm-sub").textContent="Stand "+new Date(c.at).toLocaleString("de-DE",{weekday:"short",hour:"2-digit",minute:"2-digit"})+" Uhr";
+  /* 16.12.: deutlich warnen, wenn seit über 3 Stunden keine Sendung vom iPhone kam */
+  {const el=$("tm-sub"),alt=now-(c.base||c.at)>3*36e5;if(el){el.style.color=alt?"var(--bad)":"";if(alt)el.textContent+=" – veraltet, bitte Kurzbefehl „Kalender Dashboard“ starten";}}tmqUpdate();}
 /* 14.12.: Schnellwahl Heute/Morgen/Übermorgen/Müll – Fenster mit nur dieser Liste */
 function tmqGroup(n){const box=$("tm-next");if(!box)return null;const hd=box.querySelector(".tm-day.d"+n);if(!hd)return null;const out=[hd.cloneNode(true)];let x=hd.nextElementSibling;
   while(x&&!x.classList.contains("tm-day")){out.push(x.cloneNode(true));x=x.nextElementSibling;}return out;}
@@ -3713,10 +3715,12 @@ async function tmFetch(){const t=load("cal_topic");if(!t||TMBUSY){tmRender();ret
       const c=load("cal_data");
       if(msg&&(!c||!c.base||last.time*1000>=c.base)){
         /* Aus früheren Abrufen nur übernehmen, was der Kurzbefehl nach Beginn nicht mehr liefert:
-           Geburtstage von heute, ganztägige Termine von heute und heutige Termine, die zum Zeitpunkt der neuesten Sendung schon begonnen hatten.
+           Geburtstage von heute und gestern, ganztägige Termine von heute und heutige Termine, die zum Zeitpunkt der neuesten Sendung schon begonnen hatten.
            Spätere Termine von heute kommen immer frisch aus der neuesten Sendung (Änderungen/Löschungen wirken sofort). */
-        const nd=new Date(),td=nd.getFullYear()+"-"+String(nd.getMonth()+1).padStart(2,"0")+"-"+String(nd.getDate()).padStart(2,"0");
-        const keep=l=>{const m=l.match(new RegExp("^\\s*([BT])\\s*\\|\\s*"+td+"(?:T(\\d\\d):(\\d\\d))?"));if(!m)return false;
+        const iso=x=>x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");
+        const nd=new Date(),td=iso(nd),yd=iso(new Date(nd.getFullYear(),nd.getMonth(),nd.getDate()-1));
+        const gebY=new RegExp("^\\s*B\\s*\\|\\s*"+yd);
+        const keep=l=>{if(gebY.test(l))return true;const m=l.match(new RegExp("^\\s*([BT])\\s*\\|\\s*"+td+"(?:T(\\d\\d):(\\d\\d))?"));if(!m)return false;
           if(m[1]==="B"||!m[2]||(m[2]==="00"&&m[3]==="00"))return true;const st=new Date(nd);st.setHours(+m[2],+m[3],0,0);return st.getTime()<=last.time*1000;};
         const norm=l=>l.toLowerCase().replace(/\s*\|\s*#.*$/,"").replace(/\s+/g," ").trim();
         msg=msg.replace(/\r?\n(?![BbTtRrXx]\s*\|)/g," ");const have=new Set(msg.split(/\r?\n/).map(norm));const add=[];
