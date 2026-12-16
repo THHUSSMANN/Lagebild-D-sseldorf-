@@ -3777,3 +3777,8 @@ addEventListener("hashchange",()=>setTimeout(vtopCenter,60));addEventListener("l
 /* 02.12.: beim Anordnen schwebender „Fertig“-Knopf unten – kein Scrollen bis zum Ende nötig */
 {const b=document.createElement("button");b.type="button";b.id="arr-float";b.textContent="✓ Fertig – Anordnung speichern";document.body.appendChild(b);
  b.addEventListener("click",()=>{const a=$("arrange");if(a&&document.body.classList.contains("arranging"))a.click();});}
+
+/* 16.12.: Vereinslogos u. ä. – lädt ein Bild nicht, einmal neu versuchen, sonst unsichtbar statt kaputtem Kästchen */
+document.addEventListener("error",e=>{const im=e.target;if(!im||im.tagName!=="IMG"||/^data:/.test(im.src||""))return;
+  if(!im.dataset.rt){im.dataset.rt="1";const s=im.src;setTimeout(()=>{im.src=s+(s.includes("?")?"&":"?")+"r="+Date.now();},1500);}
+  else im.style.visibility="hidden";},true);
