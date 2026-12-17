@@ -3671,7 +3671,8 @@ function tmRender(){const c=load("cal_data");const url=$("tm-url");if(url)url.te
   const gest=+d0(new Date(today-12*36e5));const BS=new Set();const B=all.filter(e=>{const k=+d0(e.d)+"|"+gebName(e.t);if(BS.has(k))return false;BS.add(k);return true;}).filter(e=>e.k==="B"&&+d0(e.d)>=gest/* 16.12.: auch die von gestern, falls mal einer vergessen wurde */&&+d0(e.d)<=today+8*864e5).sort((a,b)=>a.d-b.d);
   const bt=B.find(e=>+d0(e.d)===today);
   {const q=$("qa-termine");if(q){const bts=B.filter(e=>+d0(e.d)===today);q.classList.toggle("bday",bts.length>0);
-    const tv=q.querySelector(".qa-tv");if(tv)tv.textContent=bts.length?"🎂 Termine":"Termine";q.title=bts.map(e=>gebName(e.t)).join(", ");}}
+    const tv=q.querySelector(".qa-tv");if(tv)tv.textContent="Termine";/* 17.12.: Torte als Plakette oben rechts – Beschriftung bleibt vollständig */
+    let ck=q.querySelector(".qa-cake");if(bts.length&&!ck){ck=document.createElement("span");ck.className="qa-cake";ck.setAttribute("aria-hidden","true");ck.textContent="🎂";q.appendChild(ck);}if(ck)ck.hidden=!bts.length;q.title=bts.map(e=>gebName(e.t)).join(", ");}}
   const mk=muellKpi(today);
   const TN=T.filter(e=>e.a||+e.d>=now-30*60e3);if(TN.length){const e=TN[0];setKpi("k-termine",dayLbl(e.d)+(e.a?"":" "+tm(e.d)),mk+(bt?"🎂 "+gebName(bt.t)+" · ":"")+e.t,+d0(e.d)===today?"warn":"info");}
   else setKpi("k-termine",bt?"🎂 heute":"frei",mk+(bt?gebName(bt.t):"keine Termine"),"info");
