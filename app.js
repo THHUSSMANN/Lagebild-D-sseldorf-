@@ -3774,7 +3774,7 @@ function sysState(){const now=Date.now(),L=[];
   if(SYS.sam&&SYS.sam.err)L.push({k:"sam",lvl:1,s:"Sammler ohne Daten",t:"Sammler (GitHub)",d:"Statusdatei nicht abrufbar – Internetverbindung oder GitHub Pages prüfen."});
   else if(SYS.sam){const a=now-SYS.sam.gen,b=SYS.sam.bad;
     L.push(a>90*6e4?{k:"sam",lvl:2,s:"Sammler "+sysAge(a)+" alt",t:"Sammler (GitHub)",d:"Letzter Lauf vor "+sysAge(a)+" – normal alle 10 Minuten. GitHub Actions prüfen."}
-      :b.length?{k:"sam",lvl:b.length>=4?2:1,s:b.length===1?b[0]+" gestört":b.length+" Quellen gestört",t:"Sammler (GitHub)",d:"Letzter Lauf vor "+sysAge(a)+" · gestört: "+b.map(g=>{const x=SYS.sam.grp[g];return g+(x.n>1?" ("+x.n+" Dateien)":"")+(x.why?" – "+x.why:"");}).join(" · ")+(b.includes("VRR")?". Die Abfahrten kommen trotzdem live über den Vermittler; nur die Rheinbahn-Störungsmeldungen können veraltet sein. Meist ist das nach kurzer Zeit wieder weg.":"")}
+      :b.length?{k:"sam",lvl:b.length>=4?2:b.length>=2||b[0]==="VRR"?1:0,info:b.length===1&&b[0]!=="VRR",s:b.length===1?b[0]+" gestört":b.length+" Quellen gestört",t:"Sammler (GitHub)",d:"Letzter Lauf vor "+sysAge(a)+" · gestört: "+b.map(g=>{const x=SYS.sam.grp[g];return g+(x.n>1?" ("+x.n+" Dateien)":"")+(x.why?" – "+x.why:"");}).join(" · ")+(b.includes("VRR")?". Die Abfahrten kommen trotzdem live über den Vermittler; nur die Rheinbahn-Störungsmeldungen können veraltet sein. Meist ist das nach kurzer Zeit wieder weg.":"")}
       :{k:"sam",lvl:0,t:"Sammler (GitHub)",d:"Letzter Lauf vor "+sysAge(a)+" · alle Quellen ok"});}
   else L.push({k:"sam",lvl:0,t:"Sammler (GitHub)",d:"wird geprüft …"});
   {const v=Object.values(status),bad=v.length-v.filter(x=>x.ok).length;
@@ -3783,7 +3783,7 @@ function sysState(){const now=Date.now(),L=[];
 function sysBtn(){return '<button type="button" class="appv sysv" id="sysv" aria-label="Systemstatus"><i></i><span>'+esc(APPV||"Status")+'</span></button>';}
 function sysPaint(){const b=$("sysv");const L=sysState(),w=L.filter(x=>x.lvl).sort((a,b)=>b.lvl-a.lvl);
   if(b){b.classList.toggle("warn",!!w.length&&w[0].lvl===1);b.classList.toggle("bad",!!w.length&&w[0].lvl===2);
-    const sp=b.querySelector("span");if(sp)sp.textContent=w.length?w[0].s:(APPV||"Status");b.title=w.length?"Systemstatus: "+w.map(x=>x.s).join(" · "):"Systemstatus: alles in Ordnung";}
+    const sp=b.querySelector("span");if(sp)sp.textContent=(APPV||"Status")+(w.length&&w[0].lvl===2?" · "+w[0].s:"");b.title=w.length?"Systemstatus: "+w.map(x=>x.s).join(" · "):"Systemstatus: alles in Ordnung";}
   const d=$("sys-dlg");if(d&&d.open)sysRender();}
 async function sysChanges(){if(SYS.ch)return SYS.ch;try{const r=await fetch("data/changes.json",{cache:"no-store"});if(r.ok)SYS.ch=await r.json();}catch(e){}return SYS.ch;}
 async function sysRender(){const box=$("sys-body");if(!box)return;if(!SYS.sam||Date.now()-(SYS.samAt||0)>5*6e4){SYS.samAt=Date.now();loadSammler();}const L=sysState(),cls=l=>l===2?"bad":l===1?"warn":"";
