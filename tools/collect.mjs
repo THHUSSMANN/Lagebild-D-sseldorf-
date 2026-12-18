@@ -625,6 +625,38 @@ await job("messen.json", messenData);
 await job("stoerungen.json", stoerungenData);
 // ---------- Müllabfuhr (AWISTA Kommunal, Kalenderdatei je Adresse; höchstens alle 12 Std. neu) ----------
 const MUELL = { dus: { label: "Alt-Heerdt 87", id: "f242fdc3-2aa0-4f73-bd1f-5400005bb759" } };
+// ---------- 18.12.: Apotheken-Notdienst (aponet, offizielle Daten der Bundesapothekerkammer) – ohne Werbung direkt im Dashboard ----------
+const APO = [
+  { k: "dus", n: "Düsseldorf-Heerdt", plz: "40549", lat: 51.2339, lon: 6.7210 },
+  { k: "dat", n: "Datteln", plz: "45711", lat: 51.6540, lon: 7.3430 },
+  { k: "alp", n: "Alpen-Menzelen", plz: "46519", lat: 51.6150, lon: 6.5300 },
+  { k: "slz", n: "Salzhausen", plz: "21376", lat: 53.2200, lon: 10.1700 },
+  { k: "do", n: "Dortmund", plz: "44137", lat: 51.5136, lon: 7.4653 },
+];
+async function apothekenData() {
+  const out = {};
+  for (const o of APO) {
+    try {
+      const h = await get("https://www.aponet.de/notdienstsuche/" + o.plz, { type: "text", ms: 25000, headers: { "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)" } });
+      const L = [];
+      for (const m of h.matchAll(/<li class="list-group-item"[\s\S]*?data-latitude="([\d.]+)"[\s\S]*?data-longitude="([\d.]+)"[\s\S]*?<\/li>/g)) {
+        const b = m[0], g = re => { const x = b.match(re); return x ? strip(x[1]) : ""; };
+        const name = g(/<h2 class="name">([\s\S]*?)<\/h2>/); if (!name) continue;
+        const zeit = g(/Notdienst (vom[\s\S]*?)<\/p>/).replace(/\.$/, "");
+        L.push({ name, str: g(/class="strasse">([\s\S]*?)<\/span>/), plz: g(/class="plz">([\s\S]*?)<\/span>/), ort: g(/class="ort">([\s\S]*?)<\/span>/),
+          tel: g(/href="tel:([^"]+)"/), zeit, lat: +m[1], lon: +m[2], km: Math.round(distKm(o.lat, o.lon, +m[1], +m[2]) * 10) / 10 });
+      }
+      L.sort((a, b) => a.km - b.km);
+      out[o.k] = { n: o.n, plz: o.plz, list: L.slice(0, 6) };
+    } catch (e) { out[o.k] = { n: o.n, plz: o.plz, err: String(e.message || e) }; }
+    await new Promise(r => setTimeout(r, 800));
+  }
+  if (!Object.values(out).some(x => x.list && x.list.length)) throw new Error("keine Notdienst-Daten");
+  return out;
+}
+{ let fresh = false; try { const p = await get0(LIVE + "apotheken.json?x=" + Date.now(), { ms: 15000 }); fresh = Date.now() - new Date(p.generated) < 50 * 60e3 && !p.stale;
+    if (fresh) await fs.writeFile(path.join(OUT, "apotheken.json"), JSON.stringify(p)); } catch {}
+  if (fresh) results["apotheken.json"] = "ok (stündlich)"; else await job("apotheken.json", apothekenData); }
 await job("muell.json", async () => {
   try { const prev = await get(LIVE + "muell.json", { ms: 15000 });
     if (prev && !prev.stale && prev.data && prev.data.dus && Date.now() - new Date(prev.generated) < 12 * 3600e3) {

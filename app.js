@@ -3811,7 +3811,17 @@ function ulHint(){const el=$("ulhint");if(!el)return;const u=ulCur();if(!u){el.h
   el.innerHTML='<div class="uh-t">'+h+'</div><button type="button" data-uh="'+esc(k)+'">Erledigt</button>';el.hidden=false;}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-uh]");if(!b)return;const s=load("ulhint_seen")||{};s[b.dataset.uh]=Date.now();store("ulhint_seen",s);ulHint();});
 ulHint();setInterval(ulHint,10*60e3);
-{const ab=$("apo-btn");if(ab)ab.addEventListener("click",()=>{const d=$("apo-dlg");if(d)d.showModal();});}
+/* 18.12.: Notdienst-Apotheken direkt anzeigen (Sammler apotheken.json, stündlich) */
+const APOK={dus:"dus",datteln:"dat",alpen:"alp",salzhausen:"slz",dortmund:"do"};let APOD=null,APOSEL=null;
+const apoZeit=z=>{const m=String(z).match(/bis (\d{2})\.(\d{2})\.(\d{4}) um (\d{2}:\d{2})/);if(!m)return z;const d=new Date(+m[3],+m[2]-1,+m[1]),t=new Date();t.setHours(0,0,0,0);const df=Math.round((d-t)/864e5);return "Notdienst bis "+(df===0?"heute":df===1?"morgen":d.toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit"}))+" "+m[4]+" Uhr";};
+function apoRender(){const seg=$("apo-seg"),box=$("apo-list");if(!seg||!box)return;if(!APOD){box.innerHTML='<p class="muted small">Daten werden geladen …</p>';return;}
+  const keys=Object.keys(APOD);if(!APOSEL||!APOD[APOSEL])APOSEL=APOK[C.key]&&APOD[APOK[C.key]]?APOK[C.key]:keys[0];
+  seg.innerHTML=keys.map(k=>'<button type="button" data-apo="'+k+'" class="'+(k===APOSEL?"on":"")+'">'+esc(APOD[k].n.replace("Düsseldorf-",""))+'</button>').join("");
+  const o=APOD[APOSEL];if(!o.list||!o.list.length){box.innerHTML='<p class="muted small">Gerade keine Daten – <a href="https://www.aponet.de/notdienstsuche/'+o.plz+'" target="_blank" rel="noopener">aponet.de öffnen</a> oder Hotline anrufen.</p>';return;}
+  box.innerHTML=o.list.map((a,i)=>'<div class="apo-it'+(i?"":" first")+'"><div class="ai-h"><b>'+esc(a.name)+'</b><span class="km">'+String(a.km).replace(".",",")+' km</span></div><div class="ai-a">'+esc(a.str+", "+a.plz+" "+a.ort)+'</div><div class="ai-z">'+esc(apoZeit(a.zeit))+'</div><div class="ai-b">'+(a.tel?'<a class="tel" href="tel:'+esc(a.tel.replace(/[^+\d]/g,""))+'">Anrufen</a>':'<span></span>')+'<a href="https://www.google.com/maps/dir/?api=1&destination='+a.lat+','+a.lon+'" target="_blank" rel="noopener">Route</a></div></div>').join("");}
+async function apoLoad(){try{const d=await getData("apotheken.json");APOD=d.data;}catch(e){APOD=APOD||{};}apoRender();}
+{const ab=$("apo-btn");if(ab)ab.addEventListener("click",()=>{const d=$("apo-dlg");if(d){apoRender();d.showModal();apoLoad();}});
+ const sg=$("apo-seg");if(sg)sg.addEventListener("click",e=>{const b=e.target.closest("[data-apo]");if(!b)return;APOSEL=b.dataset.apo;apoRender();});}
 })();
 
 

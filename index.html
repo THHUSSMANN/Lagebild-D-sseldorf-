@@ -1878,6 +1878,21 @@ table th{font-size:12px!important}
 .sconf .sc-b{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .sconf .sc-b button{min-height:50px;border:0;border-radius:16px;font:inherit;font-size:17px;font-weight:600;background:color-mix(in srgb,currentColor 12%,transparent);color:inherit;cursor:pointer}
 .sconf .sc-b .go{background:var(--accent,#0a84ff);color:#fff}
+
+/* 18.12.: Notdienst-Liste direkt im Dashboard */
+.apo-seg{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.apo-seg button{flex:1 1 auto;min-height:40px;padding:8px 14px;border:0;border-radius:999px;font:inherit;font-size:15px;font-weight:600;background:color-mix(in srgb,currentColor 10%,transparent);color:inherit;cursor:pointer}
+.apo-seg button.on{background:var(--accent,#0a84ff);color:#fff}
+.apo-res{display:grid;gap:10px}
+.apo-it{padding:14px 16px;border-radius:18px;background:color-mix(in srgb,currentColor 8%,transparent)}
+.apo-it .ai-h{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.apo-it b{font-size:17px;line-height:1.3}.apo-it .km{flex:0 0 auto;font-size:14px;font-weight:600;opacity:.7;font-variant-numeric:tabular-nums}
+.apo-it .ai-a{font-size:15px;opacity:.8;margin-top:2px}.apo-it .ai-z{font-size:14px;margin-top:4px;color:#30d158;font-weight:600}
+.apo-it .ai-b{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.apo-it .ai-b a{display:block;text-align:center;padding:11px 8px;border-radius:14px;text-decoration:none;font-weight:600;font-size:16px;background:color-mix(in srgb,currentColor 12%,transparent);color:inherit}
+.apo-it .ai-b a.tel{background:#30d158;color:#04140a}
+.apo-it.first{outline:2px solid color-mix(in srgb,#30d158 60%,transparent)}
+.apo-src{margin:12px 0 10px}
 </style>
 </head>
 <body>
@@ -1955,15 +1970,9 @@ table th{font-size:12px!important}
 <dialog id="apo-dlg" class="tooldlg" aria-label="Apotheken-Notdienst">
   <div class="td-head"><h2>Apotheken-Notdienst</h2><button type="button" class="td-x" data-close aria-label="Schließen">✕</button></div>
   <div class="td-body">
-    <p class="muted small apo-lead">Öffnet die offizielle Notdienstsuche (aponet.de, Daten der Bundesapothekerkammer) – nach Postleitzahl.</p>
-    <div class="apo-list">
-      <a class="apo-row" target="_blank" rel="noopener" href="https://www.aponet.de/notdienstsuche/40549"><b>Düsseldorf-Heerdt</b><small>40549 · Alt-Heerdt</small><i>›</i></a>
-      <a class="apo-row" target="_blank" rel="noopener" href="https://www.aponet.de/notdienstsuche/45711"><b>Datteln</b><small>45711</small><i>›</i></a>
-      <a class="apo-row" target="_blank" rel="noopener" href="https://www.aponet.de/notdienstsuche/46519"><b>Alpen-Menzelen</b><small>46519</small><i>›</i></a>
-      <a class="apo-row" target="_blank" rel="noopener" href="https://www.aponet.de/notdienstsuche/21376"><b>Salzhausen</b><small>21376</small><i>›</i></a>
-      <a class="apo-row" target="_blank" rel="noopener" href="https://www.aponet.de/notdienstsuche/44137"><b>Dortmund</b><small>44137 · Innenstadt</small><i>›</i></a>
-    </div>
-    <p class="muted small apo-lead" style="margin-top:12px">Ist die Seite gestört („Service Unavailable“), hilft die bundesweite Notdienst-Hotline – sie nennt die nächste Notdienst-Apotheke zu Ihrem Standort.</p>
+    <div class="segsw apo-seg" id="apo-seg" role="tablist"></div>
+    <div id="apo-list" class="apo-res"><p class="muted small">wird geladen …</p></div>
+    <p class="muted small apo-src" id="apo-src">Offizielle Daten der Bundesapothekerkammer (aponet.de) · Notdienste können sich kurzfristig ändern.</p>
     <div class="apo-list"><a class="apo-row apo-tel" href="tel:080000022833"><b>Apotheken-Notdienst-Hotline</b><small>kostenlos aus dem Festnetz · Handy: 22833 (kostenpflichtig)</small><em>0800&nbsp;00&nbsp;22833</em></a></div>
     <h3 class="apo-h">Notrufe</h3>
     <div class="apo-list">
