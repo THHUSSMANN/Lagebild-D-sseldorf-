@@ -27,13 +27,27 @@ const PLACES = {
 
 const results = {};
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-async function get(url, { type = "json", ms = 25000, headers = {} } = {}) {
+async function get0(url, { type = "json", ms = 25000, headers = {} } = {}) {
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms);
   try {
     const r = await fetch(url, { headers: { ...UA, ...headers }, signal: ctl.signal });
     if (!r.ok) throw new Error("HTTP " + r.status);
     return type === "text" ? await r.text() : JSON.parse(await r.text());
   } finally { clearTimeout(t); }
+}
+// 18.12.: Sperrt der VRR die GitHub-Rechner (HTTP 403/429/5xx), über den eigenen Vermittler (Cloudflare) weiterfragen
+const VRR_PROXY = (process.env.VRR_PROXY || "https://vrr-proxy.thomas-hussmann.workers.dev").replace(/\/+$/, "");
+const VRR_VIA = ["/standard/XML_DM_REQUEST", "/standard/XML_STOPFINDER_REQUEST", "/standard/XML_TRIP_REQUEST2"];
+let VRR_BLOCKED = false; const VRR_STATS = { direkt: 0, vermittler: 0 };
+async function get(url, opt = {}) {
+  const u = /^https:\/\/efa\.vrr\.de(\/standard\/[A-Z_0-9]+)(\?.*)?$/.exec(url);
+  const via = u && VRR_PROXY && VRR_VIA.includes(u[1]) ? VRR_PROXY + u[1] + (u[2] || "") : null;
+  if (via && VRR_BLOCKED) { VRR_STATS.vermittler++; return get0(via, opt); }
+  try { const r = await get0(url, opt); if (u) VRR_STATS.direkt++; return r; }
+  catch (e) {
+    if (!via || !/HTTP (403|429|5\d\d)|abort|fetch failed/i.test(String(e && (e.message || e)))) throw e;
+    VRR_BLOCKED = true; VRR_STATS.vermittler++; return get0(via, opt);
+  }
 }
 async function write(name, data) {
   await fs.writeFile(path.join(OUT, name), JSON.stringify({ generated: new Date().toISOString(), data }));
@@ -789,6 +803,27 @@ async function pushAlarms() {
   return "ok";
 }
 try { results["push"] = await pushAlarms(); } catch (e) { results["push"] = "Fehler: " + e.message; }
+// ---------- 18.12.: Kalender-Alarm – kam vom iPhone seit über 4 Stunden keine Sendung, einmal per Push melden ----------
+// Der Kalender-Kanal steht nur im GitHub-Secret CAL_TOPIC (das Repo ist öffentlich, der Kanal enthält Termine).
+async function calAlarm() {
+  const cal = process.env.CAL_TOPIC, topic = process.env.NTFY_TOPIC; if (!cal || !topic) return "ok (nicht eingerichtet)";
+  const txt = await get("https://ntfy.sh/" + encodeURIComponent(cal) + "/json?poll=1&since=12h", { type: "text", ms: 20000 });
+  let last = 0; for (const l of txt.split("\n")) { try { const m = JSON.parse(l); if (m.event === "message" && !/^X\|merged/.test(m.message || "")) last = Math.max(last, m.time * 1000); } catch {} }
+  let st = {}; try { st = (await get(LIVE + "cal-alarm.json", { ms: 15000 })).data || {}; } catch {}
+  const h = +new Date().toLocaleString("en-GB", { timeZone: "Europe/Berlin", hour: "2-digit", hour12: false });
+  const age = last ? Date.now() - last : Infinity, night = h < 6;
+  if (age > 4 * 3600e3 && !night && !(st.alarmFor && st.alarmFor === last)) {
+    const seit = last ? new Date(last).toLocaleString("de-DE", { timeZone: "Europe/Berlin", weekday: "short", hour: "2-digit", minute: "2-digit" }) + " Uhr" : "über 12 Stunden";
+    await fetch("https://ntfy.sh/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ topic, title: "Lagebild: Kalender kommt nicht mehr an",
+      message: "Letzte Sendung vom iPhone: " + seit + ". Bitte den Kurzbefehl „Kalender Dashboard“ einmal starten und die Automation „Kalender automatisch“ prüfen.", priority: 4, tags: ["calendar"],
+      click: "shortcuts://run-shortcut?name=Kalender%20Dashboard" }) });
+    st = { alarmFor: last, at: new Date().toISOString() };
+  }
+  await write("cal-alarm.json", { ...st, last: last ? new Date(last).toISOString() : null });
+  return age > 4 * 3600e3 ? (night ? "ok (alt, nachts still)" : "ok (Alarm gesendet)") : "ok";
+}
+try { results["cal-alarm"] = await calAlarm(); } catch (e) { results["cal-alarm"] = "Fehler: " + (e.message || e); }
+console.log("::notice::Kalender-Alarm: " + results["cal-alarm"] + " · VRR direkt " + VRR_STATS.direkt + ", über Vermittler " + VRR_STATS.vermittler);
 console.log("::notice::Push-Ergebnis: " + results["push"] + " (Thema " + (process.env.NTFY_TOPIC ? "gesetzt" : "fehlt") + ")");
 await write("status.json", results);
 console.log(JSON.stringify(results, null, 1));

@@ -3748,6 +3748,15 @@ document.addEventListener("click",e=>{
   if(e.target.closest("#tm-topic-save")){const v=($("tm-topic-in").value||"").trim().replace(/^https?:\/\/ntfy\.sh\//,"");if(/^[\w-]{8,64}$/.test(v)){store("cal_topic",v);tmCk(v);store("cal_data",null);$("tm-topic-in").value="";tmFetch();}return;}
 });
 }
+/* 18.12.: neue Version selbst erkennen und still neu laden – nur wenn gerade nichts offen ist (kein Fenster, kein Timer, kein Radio, keine Eingabe) */
+async function verCheck(){try{if(!APPV)return;const t=await(await fetch("sw.js?v="+Date.now(),{cache:"no-store"})).text();const m=t.match(/lagebild-v(\d+)/);if(!m||+m[1]<=+APPV.slice(1))return;
+  try{const r=await navigator.serviceWorker.getRegistration();if(r)r.update();}catch(e){}
+  const busy=()=>document.querySelector("dialog[open]")||!($("kt-live")||{hidden:true}).hidden||(()=>{const a=$("radio-audio");return a&&!a.paused;})()||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||"")||(location.hash&&location.hash!=="#");
+  const go=()=>{if(busy())return false;try{sessionStorage.setItem("verjump",m[1]);}catch(e){}location.reload();return true;};
+  if(sessionStorage.getItem("verjump")===m[1])return;/* nicht in Schleife laden */
+  if(!go()){const iv=setInterval(()=>{if(go())clearInterval(iv);},30e3);}}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(verCheck,1500);});
+setInterval(()=>{if(!document.hidden)verCheck();},15*60e3);setTimeout(verCheck,20e3);window.verCheck=verCheck;
 /* 18.12.: Systemampel (Kalender vom iPhone, Sammler, Quellen) + Änderungsliste */
 const sysAge=ms=>{const m=Math.round(ms/6e4);return m<60?m+" min":m<2880?Math.round(m/60)+" h":Math.round(m/1440)+" Tagen";};
 function sysState(){const now=Date.now(),L=[];

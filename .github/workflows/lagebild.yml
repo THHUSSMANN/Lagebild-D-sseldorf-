@@ -47,6 +47,7 @@ jobs:
           MODUS: ${{ github.event.inputs.modus || 'voll' }}
           PROBE_URLS: ${{ github.event.inputs.urls || '' }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC || 'lagebild-thh-de66cb14565a' }}
+          CAL_TOPIC: ${{ secrets.CAL_TOPIC }}
         run: node tools/collect.mjs _site/data
       - uses: actions/upload-pages-artifact@v3
         if: github.event.inputs.modus != 'probe'
