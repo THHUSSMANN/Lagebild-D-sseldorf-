@@ -1926,6 +1926,10 @@ table th{font-size:12px!important}
 .ext-links a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:66px;padding:8px 6px;border-radius:18px;text-decoration:none;text-align:center;color:var(--fg);background:linear-gradient(180deg,color-mix(in srgb,var(--fg) 11%,transparent),color-mix(in srgb,var(--fg) 6%,transparent));border:1px solid color-mix(in srgb,var(--fg) 14%,transparent);box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 14%,transparent),0 2px 8px rgba(0,0,0,.18)}
 .ext-links b{font-size:15px;font-weight:600;white-space:nowrap;letter-spacing:-.01em}.ext-links small{font-size:13px;opacity:.75;margin-top:3px;white-space:nowrap}
 .ext-links a:active{transform:scale(.965)}
+
+/* 18.12.: Abfahrten/Verbindungen im eigenen Fenster statt weit unten */
+#efa-pop .td-body>.src{display:none}#efa-pop .td-body .efa-sel{margin-top:0}
+#efa-pop .td-body .efa-filter{margin-bottom:10px}
 </style>
 </head>
 <body>
@@ -1995,6 +1999,10 @@ table th{font-size:12px!important}
   <h2 id="sc-t">WDR 2 zu Hause starten?</h2>
   <p>Läuft auf allen Sonos-Lautsprechern in der Wohnung – auch wenn Sie unterwegs sind.</p>
   <div class="sc-b"><button type="button" data-sc="no">Abbrechen</button><button type="button" data-sc="go" class="go">Starten</button></div>
+</dialog>
+<dialog id="efa-pop" class="tooldlg" aria-label="Abfahrten">
+  <div class="td-head"><h2 id="efa-pop-t">Abfahrten</h2><button type="button" class="td-x" data-close aria-label="Schließen">✕</button></div>
+  <div class="td-body" id="efa-pop-b"></div>
 </dialog>
 <dialog id="sys-dlg" class="tooldlg" aria-label="Systemstatus">
   <div class="td-head"><h2>Systemstatus</h2><button type="button" class="td-x" data-close aria-label="Schließen">✕</button></div>

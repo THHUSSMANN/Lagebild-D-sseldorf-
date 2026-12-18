@@ -3789,6 +3789,15 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout
 setInterval(()=>{if(!document.hidden)verCheck();},15*60e3);setTimeout(verCheck,20e3);window.verCheck=verCheck;
 /* 18.12.: App-Kacheln außerhalb des iPhones auf die Webseiten umstellen */
 if(!(/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)))document.querySelectorAll(".ext-links a[data-web]").forEach(a=>{a.href=a.dataset.web;a.target="_blank";a.rel="noopener";const s=a.querySelector("small");if(s)s.textContent="Webseite";});
+/* 18.12.: Tipp auf eine Haltestelle öffnet die Abfahrten in einem eigenen Fenster – kein Scrollen mehr */
+{const pop=$("efa-pop"),body=$("efa-pop-b"),ids=["efa-src","efa-sel",null,"efa"];let marks=null,mo=null;
+ const parts=()=>[$("efa-src"),$("efa-sel"),document.querySelector("#efa-card .efa-filter"),$("efa")].filter(Boolean);
+ function open(){if(!pop||pop.open)return;marks=parts().map(el=>{const m=document.createComment("efa");el.parentNode.insertBefore(m,el);body.appendChild(el);return [m,el];});
+   const t=$("efa-title"),pt=$("efa-pop-t");const sync=()=>{pt.textContent=t.textContent||"Abfahrten";};sync();mo=new MutationObserver(sync);mo.observe(t,{childList:true,characterData:true,subtree:true});
+   pop.showModal();body.scrollTop=0;}
+ function back(){if(mo){mo.disconnect();mo=null;}if(marks){marks.forEach(([m,el])=>{m.parentNode.insertBefore(el,m);m.remove();});marks=null;}}
+ if(pop){pop.addEventListener("close",back);
+  $("efa-stops").addEventListener("click",e=>{const b=e.target.closest("[data-stop]");if(!b)return;const lab=[...b.childNodes].map(x=>x.textContent.trim()).filter(Boolean);setTimeout(()=>{open();$("efa-pop-t").textContent=lab[0]||"Abfahrten";if(mo){mo.disconnect();mo=null;}},0);});}}
 /* 18.12.: Systemampel (Kalender vom iPhone, Sammler, Quellen) + Änderungsliste */
 const sysAge=ms=>{const m=Math.round(ms/6e4);return m<60?m+" min":m<2880?Math.round(m/60)+" h":Math.round(m/1440)+" Tagen";};
 function sysState(){const now=Date.now(),L=[];
