@@ -1766,7 +1766,9 @@ async function loadWindy(){
     window.WINDY_AT=Date.now();setStatus("windy",true);windySt("✓ Windy ist aktiv – "+cams.length+" Webcams rund um "+(C.name||"den Ort")+". Zu sehen unter „Webcams“.","ok");
   }catch(e){setStatus("windy",false,errText(e));windySt("✕ Windy antwortet nicht: "+errText(e)+(/40[13]/.test(String(e))?" – Schlüssel prüfen (Webcams API gewählt? evtl. ein paar Minuten warten).":""),"err");box.innerHTML=stateBox("Öffentliche Webcams nicht verfügbar – "+errText(e)+".");}
 }
-async function loadSammler(){try{const d=await getData("status.json");const bad=Object.entries(d.data||{}).filter(([k,v])=>v!=="ok");SYS.sam={bad:bad.map(([k])=>k.replace(/\.json$/,"")),gen:+new Date(d.generated)};sysPaint();setStatus("sammler",!bad.length||bad.length<5,"Lauf "+dataAge(d)+(bad.length?" · "+bad.length+" Quelle(n) mit Fehler":""));}catch(e){SYS.sam={bad:[],gen:0,err:1};sysPaint();setStatus("sammler",false,"noch keine Daten – GitHub Pages auf „GitHub Actions“ umstellen");}}
+async function loadSammler(){try{const d=await getData("status.json");const bad=Object.entries(d.data||{}).filter(([k,v])=>v!=="ok");{/* 18.12.: nach Anbieter bündeln; „ok (vom …)“ = alter, aber gültiger Stand */const G={},grp=k=>/^(efa|stops|stoerungen)/.test(k)?"VRR":/^nina/.test(k)?"NINA-Warnungen":/^blaulicht/.test(k)?"Presseportal":/^einsaetze/.test(k)?"Einsätze":k.replace(/\.json$/,"");
+   Object.entries(d.data||{}).forEach(([k,v])=>{if(/^ok/i.test(String(v)))return;const g=grp(k);(G[g]=G[g]||{n:0,why:""}).n++;if(!G[g].why)G[g].why=String(v).replace(/^Fehler:\s*/,"");});
+   SYS.sam={bad:Object.keys(G),grp:G,gen:+new Date(d.generated)};sysPaint();}setStatus("sammler",!bad.length||bad.length<5,"Lauf "+dataAge(d)+(bad.length?" · "+bad.length+" Quelle(n) mit Fehler":""));}catch(e){SYS.sam={bad:[],gen:0,err:1};sysPaint();setStatus("sammler",false,"noch keine Daten – GitHub Pages auf „GitHub Actions“ umstellen");}}
 
 
 // ================= Autobahn: Staus & Behinderungen =================
@@ -3755,7 +3757,7 @@ function sysState(){const now=Date.now(),L=[];
   if(SYS.sam&&SYS.sam.err)L.push({k:"sam",lvl:1,s:"Sammler ohne Daten",t:"Sammler (GitHub)",d:"Statusdatei nicht abrufbar – Internetverbindung oder GitHub Pages prüfen."});
   else if(SYS.sam){const a=now-SYS.sam.gen,b=SYS.sam.bad;
     L.push(a>90*6e4?{k:"sam",lvl:2,s:"Sammler "+sysAge(a)+" alt",t:"Sammler (GitHub)",d:"Letzter Lauf vor "+sysAge(a)+" – normal alle 10 Minuten. GitHub Actions prüfen."}
-      :b.length?{k:"sam",lvl:b.length>=6?2:b.length>=3?1:0,info:b.length<3,s:b.length+(b.length===1?" Sammler gestört":" Sammler gestört"),t:"Sammler (GitHub)",d:"Letzter Lauf vor "+sysAge(a)+" · gestört: "+b.join(", ")}
+      :b.length?{k:"sam",lvl:b.length>=4?2:1,s:b.length===1?b[0]+" gestört":b.length+" Quellen gestört",t:"Sammler (GitHub)",d:"Letzter Lauf vor "+sysAge(a)+" · gestört: "+b.map(g=>{const x=SYS.sam.grp[g];return g+(x.n>1?" ("+x.n+" Dateien)":"")+(x.why?" – "+x.why:"");}).join(" · ")+(b.includes("VRR")?". Die Abfahrten kommen trotzdem live über den Vermittler; nur die Rheinbahn-Störungsmeldungen können veraltet sein. Meist ist das nach kurzer Zeit wieder weg.":"")}
       :{k:"sam",lvl:0,t:"Sammler (GitHub)",d:"Letzter Lauf vor "+sysAge(a)+" · alle Quellen ok"});}
   else L.push({k:"sam",lvl:0,t:"Sammler (GitHub)",d:"wird geprüft …"});
   {const v=Object.values(status),bad=v.length-v.filter(x=>x.ok).length;
