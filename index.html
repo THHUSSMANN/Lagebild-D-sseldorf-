@@ -1893,6 +1893,13 @@ table th{font-size:12px!important}
 .apo-it .ai-b a.tel{background:#30d158;color:#04140a}
 .apo-it.first{outline:2px solid color-mix(in srgb,#30d158 60%,transparent)}
 .apo-src{margin:12px 0 10px}
+
+/* 18.12.: Haltestellen-Knöpfe gleichmäßig – iOS-Kacheln statt ovaler Pillen, feste Höhe, kein zufälliges Strecken über die ganze Breite */
+#efa-stops.stop-seg{gap:10px!important}
+#efa-stops.stop-seg>button{border-radius:18px!important;min-height:66px!important;padding:10px 12px!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;font-size:17px!important;font-weight:600!important}
+#efa-stops.stop-seg>button small{font-size:14px!important;margin-top:3px!important}
+#efa-stops.stop-seg>button:last-child:nth-child(odd):not(.wide),#efa-stops>button:last-child:nth-child(odd):not(.wide){grid-column:auto!important}
+#efa-stops.stop-seg>button.wide{grid-column:1/-1!important}
 </style>
 </head>
 <body>
