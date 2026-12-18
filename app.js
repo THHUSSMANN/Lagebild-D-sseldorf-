@@ -941,12 +941,14 @@ function markParallel(){document.querySelectorAll("#v-fussball [data-day][data-t
 (async()=>{try{RADIO=(await getData("radio.json")).data;}catch(e){}})();
 $("radio").addEventListener("click",async e=>{const b=e.target.closest(".rbtn");if(!b)return;const a=$("radio-audio"),k=b.dataset.st;
   const all=document.querySelectorAll("#radio .rbtn");
-  if(b.classList.contains("on")||b.classList.contains("load")){a.pause();a.removeAttribute("src");a.load();all.forEach(x=>x.classList.remove("on","load"));return;}
+  /* 18.12.: Stopp richtet sich nach dem echten Ton – auch wenn die Anzeige nach Sperrbildschirm/Hintergrund nicht mehr „läuft“ zeigt */
+  const playing=!a.paused&&a.currentSrc;
+  if(b.classList.contains("on")||b.classList.contains("load")||(playing&&a.dataset.k===k)){radioStop();return;}
   if(!RADIO){try{RADIO=(await getData("radio.json")).data;}catch(err){}}
   const url=RADIO&&RADIO[k]&&RADIO[k].url;
   if(!url){window.open(RADIO_SITE[k],"_blank","noopener");return;}
   all.forEach(x=>x.classList.remove("on","load"));b.classList.add("load");
-  a.src=url;a.play().then(()=>{b.classList.remove("load");b.classList.add("on");}).catch(()=>{b.classList.remove("load");window.open(RADIO_SITE[k],"_blank","noopener");});
+  a.dataset.k=k;a.src=url;a.play().then(()=>{b.classList.remove("load");b.classList.add("on");}).catch(()=>{b.classList.remove("load");window.open(RADIO_SITE[k],"_blank","noopener");});
 });
 function toolsShow(open){const l=$("tools");l.hidden=!open;$("tools-toggle").setAttribute("aria-expanded",open?"true":"false");document.body.classList.toggle("t-open",open&&!document.body.classList.contains("harrange"));}
 $("tools-toggle").addEventListener("click",()=>toolsShow($("tools").hidden));
@@ -971,6 +973,12 @@ document.addEventListener("click",e=>{const l=$("radio-list");if(l.hidden)return
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("radio-list").hidden)radioShow(false);});
 setInterval(()=>{const on=document.querySelector("#radio .rbtn.on");const t=on?"· "+on.textContent.replace(/\s+/g," ").trim()+" läuft":"";if($("radio-now").textContent!==t)$("radio-now").textContent=t;},1000);
 $("radio-audio").addEventListener("error",()=>document.querySelectorAll("#radio .rbtn").forEach(x=>x.classList.remove("on","load")));
+/* 18.12.: Anzeige immer mit dem echten Ton abgleichen (Steuerung über Sperrbildschirm, Kontrollzentrum, Kopfhörer, Hintergrund) */
+function radioStop(){const a=$("radio-audio");try{a.pause();a.removeAttribute("src");a.load();}catch(e){}delete a.dataset.k;document.querySelectorAll("#radio .rbtn").forEach(x=>x.classList.remove("on","load"));}
+function radioSync(){const a=$("radio-audio"),k=a.dataset.k,on=!a.paused&&!!a.currentSrc;document.querySelectorAll("#radio .rbtn").forEach(x=>{if(!x.classList.contains("load"))x.classList.toggle("on",on&&x.dataset.st===k);});}
+["playing","pause","ended","emptied"].forEach(ev=>$("radio-audio").addEventListener(ev,radioSync));
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)radioSync();});
+try{if("mediaSession" in navigator){navigator.mediaSession.setActionHandler("stop",radioStop);}}catch(e){}
 // Schnellwahl der Lieblingsstädte im Kopf
 function buildFavs(){
   const dusSub=C.isDus?(C.short||""):"Oberkassel / Heerdt";
