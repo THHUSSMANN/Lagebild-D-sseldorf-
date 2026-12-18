@@ -3787,6 +3787,8 @@ async function verCheck(){try{if(!APPV)return;const t=await(await fetch("sw.js?v
   if(!go()){const iv=setInterval(()=>{if(go())clearInterval(iv);},30e3);}}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(verCheck,1500);});
 setInterval(()=>{if(!document.hidden)verCheck();},15*60e3);setTimeout(verCheck,20e3);window.verCheck=verCheck;
+/* 18.12.: App-Kacheln außerhalb des iPhones auf die Webseiten umstellen */
+if(!(/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)))document.querySelectorAll(".ext-links a[data-web]").forEach(a=>{a.href=a.dataset.web;a.target="_blank";a.rel="noopener";const s=a.querySelector("small");if(s)s.textContent="Webseite";});
 /* 18.12.: Systemampel (Kalender vom iPhone, Sammler, Quellen) + Änderungsliste */
 const sysAge=ms=>{const m=Math.round(ms/6e4);return m<60?m+" min":m<2880?Math.round(m/60)+" h":Math.round(m/1440)+" Tagen";};
 function sysState(){const now=Date.now(),L=[];
