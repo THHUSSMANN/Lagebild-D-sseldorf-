@@ -2377,7 +2377,7 @@ function dusStops(cur){const av=((STOPIDX&&STOPIDX.available)||[]).map(a=>a.name
   const K=nm(/knopp/i,"Düsseldorf Nikolaus-Knopp-Platz"),O=nm(/oststr/i,"Düsseldorf Oststraße"),B=nm(/barbarossa/i,"Düsseldorf Barbarossaplatz"),H=nm(/heine/i,"Düsseldorf Heinrich-Heine-Allee"),S=nm(/steinstr/i,"Düsseldorf Steinstr./Königsallee");
   const b=(id,t,sm,wide)=>'<button type="button" data-stop="'+esc(id)+'" class="'+(cur===id?"on":"")+(wide?" wide":"")+'">'+esc(t)+'<small>'+esc(sm)+'</small></button>';
   return '<div class="stop-grp">Ab Knopp-Platz</div>'+b(K,"In die City","U75")+b("@KA","Zur Arena","U75 + U78")
-    +'<div class="stop-grp">Nach Hause <span>→ Knopp-Platz</span></div>'+b(H,"Heine-Allee","U75")+b(O,"Oststraße","U75")+b(S,"Kö/Steinstraße","U75")+b(B,"Barbarossaplatz","U75")+b("@TAKI","Taki · Messe Ost","U78/U79/U80 + U75",1)
+    +'<div class="stop-grp">Nach Hause <span>→ Knopp-Platz</span></div>'+b("@HOME","Ab meinem Standort","nächste Haltestelle · mit U75 heim",1)+b(H,"Heine-Allee","U75")+b(O,"Oststraße","U75")+b(S,"Kö/Steinstraße","U75")+b(B,"Barbarossaplatz","U75")+b("@TAKI","Taki · Messe Ost","U78/U79/U80 + U75",1)
     +'<div class="stop-grp">Arena &amp; Messe</div>'+b("@U78","Heine-Allee","→ Arena")+b("@U78R","Arena","→ Heine-Allee");}
 async function loadEFA(){const EK=ec().key;
   if(!ec().efaDefault){$("efa-title").textContent="Abfahrten";$("efa-stops").innerHTML="";$("efa").innerHTML=stateBox("Für diesen Ort gibt es keine Echtzeit-Abfahrten im VRR.",'<a href="https://www.hvv.de/de/fahrplaene/abruf-fahrplaninfos/abfahrten" target="_blank" rel="noopener">HVV-Abfahrten ↗</a>');setStatus("efa",true,"keine Haltestelle hinterlegt");return;}
@@ -2386,6 +2386,21 @@ async function loadEFA(){const EK=ec().key;
   let stop=STOPS[ec().key]||ec().efaDefault;
   if(ec().isDus&&stop==="@KA"){EFASTOP=stop;efaGo();$("efa-stops").innerHTML=dusStops(stop);
     $("efa-title").textContent="Richtung Arena";$("efa-src").textContent="U75 + U78 · Umstieg Heine-Allee · Echtzeit";kaLive(++EFASEQ);return;}
+  /* 18.12.: nach Hause ab dem aktuellen Standort – nächste Haltestelle per GPS, Verbindungen mit U75 zum Knopp-Platz */
+  if(ec().isDus&&stop==="@HOME"){EFASTOP=stop;efaGo();$("efa-stops").innerHTML=dusStops(stop);const seq=++EFASEQ;
+    $("efa-title").textContent="Nach Hause";$("efa-src").textContent="ab Standort → Knopp-Platz · U75 · Echtzeit";
+    const box=$("efa");box.dataset.v="";box.innerHTML='<div class="state">Standort wird bestimmt …</div>';
+    try{const p=await new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(ok,no,{enableHighAccuracy:true,timeout:12000,maximumAge:60000}));
+      const la=p.coords.latitude.toFixed(5),lo=p.coords.longitude.toFixed(5);
+      const r=await(await fetch(EFAPROXY.replace(/\/$/,"")+"/standard/XML_STOPFINDER_REQUEST?outputFormat=rapidJSON&language=de&type_sf=coord&name_sf="+lo+":"+la+":WGS84%5Bdd.ddddd%5D&coordOutputFormat=WGS84%5Bdd.ddddd%5D&locationServerActive=1")).json();
+      const st=((r.locations||[])[0]||{}).assignedStops||[];if(seq!==EFASEQ)return;
+      const rail=st.filter(x=>(x.productClasses||[]).some(c=>c===2||c===3||c===4)&&x.distance<=1500);const pick=(rail[0]||st[0]);
+      if(!pick){box.innerHTML=stateBox("Keine Haltestelle in der Nähe gefunden.","");return;}
+      if(/knopp/i.test(pick.name)){box.innerHTML=stateBox("Sie sind schon am Nikolaus-Knopp-Platz.","");return;}
+      KA_CFG["@HOME"]={A:encodeURIComponent(pick.id),Z:"de%3A05111%3A18131",to:"Ankunft",last:/^U75$/,note:"ab "+pick.name.replace(/^D-/,"Düsseldorf ")+" ("+pick.distance+" m Fußweg) · mit U75 zum Nikolaus-Knopp-Platz",none:"Von hier gerade keine Verbindung mit der U75 nach Hause gefunden – Heine-Allee oder Oststraße wählen."};
+      $("efa-src").textContent="ab "+pick.name.replace(/^D-/,"")+" · "+pick.distance+" m · U75 · Echtzeit";kaLive(seq,"@HOME");}
+    catch(e){if(seq===EFASEQ)box.innerHTML=stateBox(e&&e.code===1?"Standort nicht freigegeben – bitte in den iPhone-Einstellungen für Safari erlauben.":"Standort gerade nicht bestimmbar.","");}
+    return;}
   if(ec().isDus&&stop==="@TAKI"){EFASTOP=stop;efaGo();const avail=(STOPIDX&&STOPIDX.available)||[];
     $("efa-stops").innerHTML=dusStops(stop);
     $("efa-title").textContent="Nach Hause";$("efa-src").textContent="Taki · Messe Ost → Knopp-Platz · U78/U79/U80 + U75 · Echtzeit";kaLive(++EFASEQ,"@TAKI");return;}
