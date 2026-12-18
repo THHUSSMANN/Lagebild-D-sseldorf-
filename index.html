@@ -1868,6 +1868,16 @@ table th{font-size:12px!important}
 #radio .rbtn.on .r-play::before{content:"";width:18px;height:18px;border-radius:4px;background:#fff}
 #radio .rbtn.load .r-play::before{font-size:22px}
 #radio #r-st .rbtn{min-height:84px}
+
+/* 18.12.: Rückfrage vor Sonos-Start (iOS-Hinweisfenster) */
+.sconf{width:min(320px,86vw);padding:22px 18px 16px;border:0;border-radius:26px;background:color-mix(in srgb,var(--card,#1c1c1e) 92%,transparent);color:inherit;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px)}
+.sconf::backdrop{background:rgba(0,0,0,.45)}
+.sconf .sc-ic{width:52px;height:52px;margin:0 auto 10px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(160deg,#e6243a,#a8001a);color:#fff}.sconf .sc-ic svg{width:28px;height:28px}
+.sconf h2{font-size:19px;line-height:1.3;margin:0 0 6px}
+.sconf p{font-size:15px;line-height:1.4;opacity:.75;margin:0 0 18px}
+.sconf .sc-b{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sconf .sc-b button{min-height:50px;border:0;border-radius:16px;font:inherit;font-size:17px;font-weight:600;background:color-mix(in srgb,currentColor 12%,transparent);color:inherit;cursor:pointer}
+.sconf .sc-b .go{background:var(--accent,#0a84ff);color:#fff}
 </style>
 </head>
 <body>
@@ -1932,6 +1942,12 @@ table th{font-size:12px!important}
     <audio id="radio-audio" preload="none"></audio>
   </div>
 </header>
+<dialog id="sonos-conf" class="sconf" aria-label="Sonos starten">
+  <div class="sc-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="14" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="7.5" r="1.2" fill="currentColor"/></svg></div>
+  <h2 id="sc-t">WDR 2 zu Hause starten?</h2>
+  <p>Läuft auf allen Sonos-Lautsprechern in der Wohnung – auch wenn Sie unterwegs sind.</p>
+  <div class="sc-b"><button type="button" data-sc="no">Abbrechen</button><button type="button" data-sc="go" class="go">Starten</button></div>
+</dialog>
 <dialog id="sys-dlg" class="tooldlg" aria-label="Systemstatus">
   <div class="td-head"><h2>Systemstatus</h2><button type="button" class="td-x" data-close aria-label="Schließen">✕</button></div>
   <div class="td-body"><div id="sys-body"></div></div>

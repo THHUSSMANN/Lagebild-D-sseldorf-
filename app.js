@@ -2926,7 +2926,14 @@ window.addEventListener("resize",()=>spanLast());document.addEventListener("clic
 // Kopf-Knöpfe WeekCal / Erinnerungen: Ziel lokal anpassbar (z. B. Kurzbefehl)
 const QA={cal:["qa-cal","weekcal://"],rem:["qa-rem","x-apple-reminderkit://"],sonos:["qa-sonos","shortcuts://run-shortcut?name=WDR%202%20Sonos"],sonos4:["qa-sonos4","shortcuts://run-shortcut?name=WDR%204%20Sonos"],sonosfav:["qa-sonosfav","shortcuts://run-shortcut?name=Sonos%20Favoriten"],sonosant:["qa-sonosant","shortcuts://run-shortcut?name=Antenne%20Sonos"],sonosstop:["qa-sonosstop","shortcuts://run-shortcut?name=Sonos%20Aus"],licht:["qa-licht","shortcuts://run-shortcut?name=Licht%20Entspannen"],lichtaus:["qa-lichtaus","shortcuts://run-shortcut?name=Licht%20Aus"]};
 function scUrl(u){const m=/^shortcuts:\/\/run-shortcut\?name=([^&]+)/.exec(u||"");if(!m)return u;const back=encodeURIComponent(location.href.split("#")[0]);return "shortcuts://x-callback-url/run-shortcut?name="+m[1]+"&x-success="+back+"&x-cancel="+back+"&x-error="+back;}
-document.addEventListener("click",e=>{const a=e.target.closest("#qa-sonos,#qa-sonos4,#qa-sonosfav,#qa-sonosant,[data-sonos]");if(!a||(typeof HEDIT!=="undefined"&&HEDIT))return;e.preventDefault();const k=a.id?a.id.slice(3):"sonos";if(a.id)sonosSet(a.id);location.href=scUrl(load("qa_"+k)||(QA[k]||QA.sonos)[1]);});
+document.addEventListener("click",e=>{const a=e.target.closest("#qa-sonos,#qa-sonos4,#qa-sonosfav,#qa-sonosant,[data-sonos]");if(!a||(typeof HEDIT!=="undefined"&&HEDIT))return;e.preventDefault();sonosAsk(a);});
+/* 18.12.: Sonos erst nach Rückfrage starten – verhindert versehentliches Einschalten zu Hause */
+function sonosGo(a){const k=a.id?a.id.slice(3):"sonos";if(a.id)sonosSet(a.id);location.href=scUrl(load("qa_"+k)||(QA[k]||QA.sonos)[1]);}
+function sonosAsk(a){const d=$("sonos-conf");if(!d){sonosGo(a);return;}
+  const nm=((a.querySelector(".r-tx b,b")||{}).textContent||a.textContent||"Sonos").replace(/\s+/g," ").trim();
+  $("sc-t").textContent=/favorit/i.test(nm)?"Sonos-Favoriten zu Hause starten?":nm+" zu Hause starten?";
+  d._a=a;d.showModal();}
+{const d=$("sonos-conf");if(d){d.addEventListener("click",e=>{const b=e.target.closest("[data-sc]");if(!b){if(e.target===d)d.close();return;}const a=d._a;d.close();if(b.dataset.sc==="go"&&a)sonosGo(a);});}}
 // Sonos: zuletzt gestarteten Sender als „läuft“ markieren (Sonos meldet keinen Status zurück – gilt 6 Stunden)
 function sonosGet(){const o=load("sonos_now");return o&&o.id&&Date.now()-o.at<6*3600e3?o:null;}
 function sonosSet(id){store("sonos_now",id?{id,at:Date.now()}:null);sonosMark();}
