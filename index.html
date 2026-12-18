@@ -1860,6 +1860,14 @@ table th{font-size:12px!important}
 .apo-row i,.apo-row em{grid-column:2;grid-row:1/span 2;font-style:normal;font-size:17px;font-weight:600}
 .apo-row i{opacity:.5;font-size:22px}.apo-tel em{color:var(--accent,#0a84ff);font-variant-numeric:tabular-nums;white-space:nowrap}
 .apo-row:active{transform:scale(.98)}
+
+/* 18.12.: größere Start-/Stopp-Knöpfe in der Senderliste (Daumengröße) */
+#radio .rbtn .r-play,#radio .rbtn.on .r-play{width:58px;height:58px;flex:0 0 58px;margin-right:-4px}
+#radio .rbtn .r-play svg{width:26px!important;height:26px!important;margin-left:3px}
+#radio .rbtn.on .r-play{background:#ff453a;box-shadow:0 0 0 5px rgba(255,69,58,.25)}
+#radio .rbtn.on .r-play::before{content:"";width:18px;height:18px;border-radius:4px;background:#fff}
+#radio .rbtn.load .r-play::before{font-size:22px}
+#radio #r-st .rbtn{min-height:84px}
 </style>
 </head>
 <body>
