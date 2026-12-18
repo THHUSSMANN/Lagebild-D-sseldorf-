@@ -1906,6 +1906,18 @@ table th{font-size:12px!important}
 #efa-stops .stop-links a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:66px;padding:8px 6px;border-radius:18px;text-decoration:none;color:var(--fg);background:color-mix(in srgb,var(--fg) 8%,transparent);border:1px solid color-mix(in srgb,var(--fg) 12%,transparent);text-align:center}
 #efa-stops .stop-links b{font-size:16px;font-weight:600;white-space:nowrap}#efa-stops .stop-links small{white-space:nowrap}#efa-stops .stop-links small{font-size:13px;opacity:.75;margin-top:3px}
 #efa-stops .stop-links a:active{transform:scale(.965)}
+
+/* 18.12.: Knöpfe einheitlich schick – Reise-Modus, Haltestellen, Routen-Kacheln */
+#rs-mode{gap:10px!important}
+#rs-mode>button{min-height:76px!important;border-radius:20px!important;flex-direction:column!important;gap:6px!important;font-size:15px!important;font-weight:600!important;letter-spacing:-.01em}
+#rs-mode .mi{width:24px!important;height:24px!important;margin:0!important}
+#efa-stops .stop-grp{flex-wrap:wrap;row-gap:2px}
+#efa-stops .stop-grp span{white-space:nowrap}
+#efa-stops.stop-seg>button,#efa-stops .stop-links a{background:linear-gradient(180deg,color-mix(in srgb,var(--fg) 11%,transparent),color-mix(in srgb,var(--fg) 6%,transparent))!important;border:1px solid color-mix(in srgb,var(--fg) 14%,transparent)!important;box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 14%,transparent),0 2px 8px rgba(0,0,0,.18)!important;color:var(--fg)!important}
+#efa-stops.stop-seg>button.on{background:var(--accent)!important;color:var(--on-accent,#0b1a24)!important;border-color:transparent!important}
+#efa-stops .stop-links a{border-radius:18px!important;min-height:66px}
+#efa-stops .stop-links b{font-size:15px!important;letter-spacing:-.01em}
+#efa-stops .stop-links small{font-size:13px!important}
 </style>
 </head>
 <body>
@@ -2183,7 +2195,7 @@ table th{font-size:12px!important}
   <div class="card-head"><h2 id="stau-title">Verkehrslage</h2><span class="src" id="stau-src">TomTom · Autobahn GmbH</span></div>
   <div data-pane="reise" hidden>
   <div id="rs-body">
-  <div class="seg" id="rs-mode"><button type="button" data-rsm="auto" class="on"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11l1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11"/><rect x="3" y="11" width="18" height="6" rx="2"/><path d="M5 17v2M19 17v2"/><circle cx="7.5" cy="14" r="1"/><circle cx="16.5" cy="14" r="1"/></svg>PKW</button><button type="button" data-rsm="bahn"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 10h14M9 21l1.5-4M15 21l-1.5-4"/><circle cx="9" cy="13.5" r="1"/><circle cx="15" cy="13.5" r="1"/></svg>Bahn</button><button type="button" data-rsm="oepnv"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="15" rx="2.5"/><path d="M4 11h16M8 18v2.5M16 18v2.5M9 6.5h6"/><circle cx="8" cy="14.5" r="1"/><circle cx="16" cy="14.5" r="1"/></svg>ÖPNV</button><button type="button" class="rs-uber" data-uber aria-label="Uber öffnen"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14l2-5a2 2 0 0 1 1.9-1.3h8.2A2 2 0 0 1 18 9l2 5"/><rect x="3" y="14" width="18" height="4" rx="1.5"/><path d="M6 18v2M18 18v2"/><path d="M9 4h6"/></svg>Uber</button></div>
+  <div class="seg" id="rs-mode"><button type="button" data-rsm="auto" class="on"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11l1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11"/><rect x="3" y="11" width="18" height="6" rx="2"/><path d="M5 17v2M19 17v2"/><circle cx="7.5" cy="14" r="1"/><circle cx="16.5" cy="14" r="1"/></svg>PKW</button><button type="button" data-rsm="oepnv"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="15" rx="2.5"/><path d="M4 11h16M8 18v2.5M16 18v2.5M9 6.5h6"/><circle cx="8" cy="14.5" r="1"/><circle cx="16" cy="14.5" r="1"/></svg>ÖPNV</button><button type="button" data-rsm="bahn"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 10h14M9 21l1.5-4M15 21l-1.5-4"/><circle cx="9" cy="13.5" r="1"/><circle cx="15" cy="13.5" r="1"/></svg>Bahn</button><button type="button" class="rs-uber" data-uber aria-label="Uber öffnen"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14l2-5a2 2 0 0 1 1.9-1.3h8.2A2 2 0 0 1 18 9l2 5"/><rect x="3" y="14" width="18" height="4" rx="1.5"/><path d="M6 18v2M18 18v2"/><path d="M9 4h6"/></svg>Uber</button></div>
   <div data-rsp="auto">
   <div class="rs-quick" id="rs-quick"></div>
   <div class="seg" id="rs-start" aria-label="Startpunkt"></div>
