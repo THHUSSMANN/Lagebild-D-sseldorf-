@@ -1775,7 +1775,7 @@ async function loadWindy(){
   }catch(e){setStatus("windy",false,errText(e));windySt("✕ Windy antwortet nicht: "+errText(e)+(/40[13]/.test(String(e))?" – Schlüssel prüfen (Webcams API gewählt? evtl. ein paar Minuten warten).":""),"err");box.innerHTML=stateBox("Öffentliche Webcams nicht verfügbar – "+errText(e)+".");}
 }
 async function loadSammler(){try{const d=await getData("status.json");const bad=Object.entries(d.data||{}).filter(([k,v])=>v!=="ok");{/* 18.12.: nach Anbieter bündeln; „ok (vom …)“ = alter, aber gültiger Stand */const G={},grp=k=>/^(efa|stops|stoerungen)/.test(k)?"VRR":/^nina/.test(k)?"NINA-Warnungen":/^blaulicht/.test(k)?"Presseportal":/^einsaetze/.test(k)?"Einsätze":k.replace(/\.json$/,"");
-   Object.entries(d.data||{}).forEach(([k,v])=>{if(/^ok/i.test(String(v)))return;const g=grp(k);(G[g]=G[g]||{n:0,why:""}).n++;if(!G[g].why)G[g].why=String(v).replace(/^Fehler:\s*/,"");});
+   const SN=d.since||{},NOW=Date.now();Object.entries(d.data||{}).forEach(([k,v])=>{if(/^ok/i.test(String(v)))return;if(SN[k]&&NOW-new Date(SN[k])<40*6e4)return;/* kurze Aussetzer (<40 min) nicht melden */const g=grp(k);(G[g]=G[g]||{n:0,why:""}).n++;if(!G[g].why)G[g].why=String(v).replace(/^Fehler:\s*/,"");});
    SYS.sam={bad:Object.keys(G),grp:G,gen:+new Date(d.generated)};sysPaint();}setStatus("sammler",!bad.length||bad.length<5,"Lauf "+dataAge(d)+(bad.length?" · "+bad.length+" Quelle(n) mit Fehler":""));}catch(e){SYS.sam={bad:[],gen:0,err:1};sysPaint();setStatus("sammler",false,"noch keine Daten – GitHub Pages auf „GitHub Actions“ umstellen");}}
 
 

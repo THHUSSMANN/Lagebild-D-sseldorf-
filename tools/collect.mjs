@@ -50,7 +50,16 @@ async function get(url, opt = {}) {
   }
 }
 async function write(name, data) {
-  await fs.writeFile(path.join(OUT, name), JSON.stringify({ generated: new Date().toISOString(), data }));
+  const extra = name === "status.json" ? { since: await statusSince(data) } : {};
+  await fs.writeFile(path.join(OUT, name), JSON.stringify({ generated: new Date().toISOString(), data, ...extra }));
+}
+// 18.12.: seit wann ist ein Sammler gestört? (damit die Ampel kurze Aussetzer ignoriert)
+let PREV_SINCE = null;
+async function statusSince(data) {
+  if (PREV_SINCE === null) { PREV_SINCE = {}; try { PREV_SINCE = (await get0(LIVE + "status.json?x=" + Date.now(), { ms: 15000 })).since || {}; } catch {} }
+  const now = new Date().toISOString(), s = {};
+  for (const [k, v] of Object.entries(data || {})) if (!/^ok/i.test(String(v))) s[k] = PREV_SINCE[k] || now;
+  return s;
 }
 // Bei Fehlern den zuletzt veröffentlichten Stand behalten
 async function job(name, fn) {
