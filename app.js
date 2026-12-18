@@ -68,7 +68,7 @@ const SRC={
   fb:{name:"Fußball (Fortuna, BVB)",prov:"OpenLigaDB (frei, ohne Schlüssel)",url:"https://www.openligadb.de",ep:"api.openligadb.de/getmatchdata/…"},
   tm:{name:"Großveranstaltungen",prov:"Ticketmaster Discovery API (eigener Schlüssel)",url:"https://developer.ticketmaster.com/",ep:"app.ticketmaster.com/discovery/v2/events.json"}
 };
-const status={};
+const status={};const SYS={sam:null,ch:null};
 
 // ================= Hilfen =================
 const $=id=>document.getElementById(id);
@@ -874,7 +874,7 @@ const ulCur=()=>UL.find(u=>u.id===ULSEL)||UL[0];
 const ulDays=d=>{const a=new Date(d+"T00:00:00"),b=new Date();b.setHours(0,0,0,0);return Math.round((a-b)/864e5);};
 const ulDate=d=>d?new Date(d+"T12:00:00").toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit",year:"numeric"}):"";
 function ulKpi(){const u=ulCur();if(!u){setKpi("k-urlaub","–","kein Urlaub","info");return;}const n=ulDays(u.from),m=ulDays(u.to);
-  setKpi("k-urlaub",n>0?"in "+n+" Tagen":m>=0?"im Urlaub":"vorbei",u.place||u.title,"info");}
+  setKpi("k-urlaub",n===1?"morgen":n>0?"in "+n+" Tagen":m>=0?"im Urlaub":"vorbei",u.place||u.title,"info");}
 async function loadUrlaub(){ulKpi();const u=ulCur();if(!$("ul-top"))return;
   $("ul-seg").innerHTML=UL.length>1?UL.map(x=>'<button type="button" data-ul="'+esc(x.id)+'" class="'+(x===u?"on":"")+'">'+esc(x.title)+'</button>').join(""):"";$("ul-seg").hidden=UL.length<2;
   if(!u){$("ul-top").innerHTML='<div class="muted">Noch kein Urlaub angelegt.</div>';return;}
@@ -1766,7 +1766,7 @@ async function loadWindy(){
     window.WINDY_AT=Date.now();setStatus("windy",true);windySt("✓ Windy ist aktiv – "+cams.length+" Webcams rund um "+(C.name||"den Ort")+". Zu sehen unter „Webcams“.","ok");
   }catch(e){setStatus("windy",false,errText(e));windySt("✕ Windy antwortet nicht: "+errText(e)+(/40[13]/.test(String(e))?" – Schlüssel prüfen (Webcams API gewählt? evtl. ein paar Minuten warten).":""),"err");box.innerHTML=stateBox("Öffentliche Webcams nicht verfügbar – "+errText(e)+".");}
 }
-async function loadSammler(){try{const d=await getData("status.json");const bad=Object.entries(d.data||{}).filter(([k,v])=>v!=="ok");setStatus("sammler",!bad.length||bad.length<5,"Lauf "+dataAge(d)+(bad.length?" · "+bad.length+" Quelle(n) mit Fehler":""));}catch(e){setStatus("sammler",false,"noch keine Daten – GitHub Pages auf „GitHub Actions“ umstellen");}}
+async function loadSammler(){try{const d=await getData("status.json");const bad=Object.entries(d.data||{}).filter(([k,v])=>v!=="ok");SYS.sam={bad:bad.map(([k])=>k.replace(/\.json$/,"")),gen:+new Date(d.generated)};sysPaint();setStatus("sammler",!bad.length||bad.length<5,"Lauf "+dataAge(d)+(bad.length?" · "+bad.length+" Quelle(n) mit Fehler":""));}catch(e){SYS.sam={bad:[],gen:0,err:1};sysPaint();setStatus("sammler",false,"noch keine Daten – GitHub Pages auf „GitHub Actions“ umstellen");}}
 
 
 // ================= Autobahn: Staus & Behinderungen =================
@@ -3015,7 +3015,7 @@ async function refreshAll(force){
     tasks.push(loadWindy(),loadTM(),loadFussball(),loadDEG(),loadUrlaub());
   }
   await Promise.allSettled(tasks);
-  {const um=$("upd-mini");if(um)um.innerHTML="<b>"+esc(C.isDus?"Düsseldorf":C.town)+"</b><span> · zuletzt aktualisiert "+new Date().toLocaleTimeString("de-DE",{...TZ,hour:"2-digit",minute:"2-digit"})+" Uhr"+(APPV?' · <span class="appv">'+esc(APPV)+'</span>':"")+"</span>";}
+  {const um=$("upd-mini");if(um)um.innerHTML="<b>"+esc(C.isDus?"Düsseldorf":C.town)+"</b><span> · zuletzt aktualisiert "+new Date().toLocaleTimeString("de-DE",{...TZ,hour:"2-digit",minute:"2-digit"})+" Uhr"+" · "+sysBtn()+"</span>";sysPaint();}
   $("updated").textContent=C.name+" · zuletzt aktualisiert "+new Date().toLocaleString("de-DE",{...TZ,dateStyle:"medium",timeStyle:"short"})+" · Staus alle 3, Rest alle 10 Minuten";
   btn.disabled=false;busy=false;lastRun=Date.now();
   if(pending){pending=false;refreshAll(true);}
@@ -3382,7 +3382,7 @@ setTimeout(fixSharpS,1500);addEventListener("hashchange",()=>setTimeout(fixSharp
 /* 14.12.: zuerst die aktuelle Nummer vom Server (vorher beim ersten Öffnen nach einem Update noch die alte), ohne Netz aus dem Speicher */
 let APPV="";(async()=>{try{const t=await (await fetch("sw.js",{cache:"no-store"})).text();const m=t.match(/lagebild-v(\d+)/);if(m)APPV="v"+m[1];}catch(e){}
   if(!APPV){try{const k=(await caches.keys()).map(x=>(x.match(/^lagebild-v(\d+)$/)||[])[1]).filter(Boolean).map(Number);if(k.length)APPV="v"+Math.max(...k);}catch(e){}}
-  if(APPV){const um=document.querySelector("#upd-mini > span");if(um&&!um.querySelector(".appv"))um.insertAdjacentHTML("beforeend",' · <span class="appv">'+APPV+'</span>');
+  if(APPV){const um=document.querySelector("#upd-mini > span");if(um&&!um.querySelector(".sysv"))um.insertAdjacentHTML("beforeend"," · "+sysBtn());sysPaint();
     const ft=document.querySelector(".ft-min");if(ft)ft.textContent="© Thomas Hußmann · "+APPV;}})();
 const noPic0=s=>String(s||"").replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}️‍⃣]/gu,"").replace(/\s+/g," ").trim();
 var BL_LAST=null;
@@ -3745,6 +3745,46 @@ document.addEventListener("click",e=>{
   if(e.target.closest("#tm-topic-save")){const v=($("tm-topic-in").value||"").trim().replace(/^https?:\/\/ntfy\.sh\//,"");if(/^[\w-]{8,64}$/.test(v)){store("cal_topic",v);tmCk(v);store("cal_data",null);$("tm-topic-in").value="";tmFetch();}return;}
 });
 }
+/* 18.12.: Systemampel (Kalender vom iPhone, Sammler, Quellen) + Änderungsliste */
+const sysAge=ms=>{const m=Math.round(ms/6e4);return m<60?m+" min":m<2880?Math.round(m/60)+" h":Math.round(m/1440)+" Tagen";};
+function sysState(){const now=Date.now(),L=[];
+  const c=load("cal_data"),ca=c?now-(c.base||c.at):Infinity;
+  L.push(ca>3.5*36e5?{k:"cal",lvl:2,s:c?"Kalender "+sysAge(ca)+" alt":"Kalender fehlt",t:"Kalender vom iPhone",d:(c?"Letzte Sendung vor "+sysAge(ca)+".":"Noch keine Sendung angekommen.")+" Kurzbefehl „Kalender Dashboard“ starten und die Automation „Kalender automatisch“ prüfen."}
+    :{k:"cal",lvl:0,t:"Kalender vom iPhone",d:"Letzte Sendung "+new Date(c.base||c.at).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})+" Uhr (vor "+sysAge(ca)+")"});
+  if(SYS.sam&&SYS.sam.err)L.push({k:"sam",lvl:1,s:"Sammler ohne Daten",t:"Sammler (GitHub)",d:"Statusdatei nicht abrufbar – Internetverbindung oder GitHub Pages prüfen."});
+  else if(SYS.sam){const a=now-SYS.sam.gen,b=SYS.sam.bad;
+    L.push(a>90*6e4?{k:"sam",lvl:2,s:"Sammler "+sysAge(a)+" alt",t:"Sammler (GitHub)",d:"Letzter Lauf vor "+sysAge(a)+" – normal alle 10 Minuten. GitHub Actions prüfen."}
+      :b.length?{k:"sam",lvl:b.length>=6?2:b.length>=3?1:0,info:b.length<3,s:b.length+(b.length===1?" Sammler gestört":" Sammler gestört"),t:"Sammler (GitHub)",d:"Letzter Lauf vor "+sysAge(a)+" · gestört: "+b.join(", ")}
+      :{k:"sam",lvl:0,t:"Sammler (GitHub)",d:"Letzter Lauf vor "+sysAge(a)+" · alle Quellen ok"});}
+  else L.push({k:"sam",lvl:0,t:"Sammler (GitHub)",d:"wird geprüft …"});
+  {const v=Object.values(status),bad=v.length-v.filter(x=>x.ok).length;
+    L.push({k:"src",lvl:0,info:bad>3,t:"Live-Quellen im Browser",d:v.length?(v.length-bad)+" von "+v.length+" live"+(bad?" · "+bad+" ohne Daten":""):"werden geladen …"});}
+  return L;}
+function sysBtn(){return '<button type="button" class="appv sysv" id="sysv" aria-label="Systemstatus"><i></i><span>'+esc(APPV||"Status")+'</span></button>';}
+function sysPaint(){const b=$("sysv");const L=sysState(),w=L.filter(x=>x.lvl).sort((a,b)=>b.lvl-a.lvl);
+  if(b){b.classList.toggle("warn",!!w.length&&w[0].lvl===1);b.classList.toggle("bad",!!w.length&&w[0].lvl===2);
+    const sp=b.querySelector("span");if(sp)sp.textContent=w.length?w[0].s:(APPV||"Status");b.title=w.length?"Systemstatus: "+w.map(x=>x.s).join(" · "):"Systemstatus: alles in Ordnung";}
+  const d=$("sys-dlg");if(d&&d.open)sysRender();}
+async function sysChanges(){if(SYS.ch)return SYS.ch;try{const r=await fetch("data/changes.json",{cache:"no-store"});if(r.ok)SYS.ch=await r.json();}catch(e){}return SYS.ch;}
+async function sysRender(){const box=$("sys-body");if(!box)return;if(!SYS.sam||Date.now()-(SYS.samAt||0)>5*6e4){SYS.samAt=Date.now();loadSammler();}const L=sysState(),cls=l=>l===2?"bad":l===1?"warn":"";
+  let h=L.map(x=>'<div class="sys-row '+cls(x.lvl||(x.info?1:0))+'"><i></i><div><b>'+esc(x.t)+'</b><small>'+esc(x.d)+'</small></div></div>').join("");
+  h+='<div class="sys-btns"><a class="btn" href="shortcuts://run-shortcut?name=Kalender%20Dashboard">Kalender senden</a><a class="btn" href="#quellen" data-close>Alle Quellen</a></div>';
+  h+='<h3 class="sys-h">Zuletzt geändert'+(APPV?" · aktuell "+esc(APPV):"")+'</h3><ul class="sys-ch" id="sys-ch"><li>wird geladen …</li></ul>';
+  box.innerHTML=h;box.querySelectorAll("[data-close]").forEach(a=>a.addEventListener("click",()=>$("sys-dlg").close()));
+  const ch=await sysChanges(),ul=$("sys-ch");if(!ul)return;
+  ul.innerHTML=ch&&ch.length?ch.slice(0,10).map(x=>{const m=String(x.s).match(/\((v\d+)\)\s*$/);return '<li>'+esc(String(x.s).replace(/\s*\(v\d+\)\s*$/,""))+'<span>'+new Date(x.d).toLocaleString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+' Uhr'+(m?" · "+m[1]:"")+'</span></li>';}).join(""):'<li>Noch keine Änderungsliste vorhanden.</li>';}
+document.addEventListener("click",e=>{if(e.target.closest("#sysv")){const d=$("sys-dlg");if(d){sysRender();d.showModal();}}});
+setInterval(sysPaint,60e3);setTimeout(()=>{SYS.samAt=Date.now();loadSammler();},4000);setInterval(()=>{SYS.samAt=Date.now();loadSammler();},10*60e3);
+/* 18.12.: Erinnerung vor und nach dem Urlaub (Wecker-Automationen) */
+function ulHint(){const el=$("ulhint");if(!el)return;const u=ulCur();if(!u){el.hidden=true;return;}
+  const n=ulDays(u.from),m=ulDays(u.to),seen=load("ulhint_seen")||{};let k="",h="";
+  if(n>=0&&n<=2){k=u.id+"|vor";h='<b>'+esc(u.title||"Urlaub")+(n===0?" ab heute":n===1?" ab morgen":" ab übermorgen")+'</b>Wecker-Automationen für Sonos und ClockPhone ausschalten · <a href="shortcuts://">Kurzbefehle</a>';}
+  else if(m<=0&&m>=-1){k=u.id+"|nach";h='<b>Zurück aus '+esc(u.place||u.title||"dem Urlaub")+'</b>Wecker-Automationen für Sonos und ClockPhone wieder einschalten · <a href="shortcuts://">Kurzbefehle</a>';}
+  if(!k||seen[k]){el.hidden=true;return;}
+  el.innerHTML='<div class="uh-t">'+h+'</div><button type="button" data-uh="'+esc(k)+'">Erledigt</button>';el.hidden=false;}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-uh]");if(!b)return;const s=load("ulhint_seen")||{};s[b.dataset.uh]=Date.now();store("ulhint_seen",s);ulHint();});
+ulHint();setInterval(ulHint,10*60e3);
+{const ab=$("apo-btn");if(ab)ab.addEventListener("click",()=>{const d=$("apo-dlg");if(d)d.showModal();});}
 })();
 
 
@@ -3789,3 +3829,4 @@ addEventListener("hashchange",()=>setTimeout(vtopCenter,60));addEventListener("l
 document.addEventListener("error",e=>{const im=e.target;if(!im||im.tagName!=="IMG"||/^data:/.test(im.src||""))return;
   if(!im.dataset.rt){im.dataset.rt="1";const s=im.src;setTimeout(()=>{im.src=s+(s.includes("?")?"&":"?")+"r="+Date.now();},1500);}
   else im.style.visibility="hidden";},true);
+

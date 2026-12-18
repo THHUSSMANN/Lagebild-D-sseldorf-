@@ -1828,6 +1828,36 @@ table th{font-size:12px!important}
 #qa-termine{position:relative}
 .qa-cake{position:absolute;top:-7px;right:-5px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:15px;line-height:1;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 .qa-cake[hidden]{display:none}
+
+/* 18.12.: Systemampel, Urlaub-Hinweis, Apotheke */
+.sysv{display:inline-flex;max-width:100%;white-space:nowrap;align-items:center;gap:6px;margin:0;padding:2px 10px 2px 8px;border:0;border-radius:999px;background:color-mix(in srgb,currentColor 12%,transparent);color:inherit;font:inherit;font-variant-numeric:tabular-nums;cursor:pointer;vertical-align:baseline}
+.sysv i{width:9px;height:9px;border-radius:50%;background:var(--ok,#30d158);flex:0 0 auto}
+.sysv.warn i{background:#ff9f0a}.sysv.bad i{background:#ff453a;animation:sysblink 1.6s infinite}
+.sysv.warn,.sysv.bad{font-weight:600}
+@keyframes sysblink{50%{opacity:.35}}
+.sys-row{display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid color-mix(in srgb,currentColor 12%,transparent)}
+.sys-row:last-child{border-bottom:0}
+.sys-row i{width:11px;height:11px;border-radius:50%;margin-top:6px;background:#30d158;flex:0 0 auto}
+.sys-row.warn i{background:#ff9f0a}.sys-row.bad i{background:#ff453a}
+.sys-row b{display:block;font-size:17px}.sys-row small{display:block;font-size:15px;opacity:.75;line-height:1.4;margin-top:2px}
+.sys-h{font-size:15px;font-weight:700;opacity:.7;margin:20px 0 4px;text-transform:none}
+.sys-ch{margin:0;padding:0;list-style:none}.sys-ch li{padding:8px 0;border-bottom:1px solid color-mix(in srgb,currentColor 10%,transparent);font-size:15px;line-height:1.4}
+.sys-ch li span{display:block;font-size:13px;opacity:.6;font-variant-numeric:tabular-nums}
+.sys-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.sys-btns .btn{display:block;text-align:center;text-decoration:none;padding:12px;border-radius:14px;font-size:16px}
+.ulhint{display:flex;align-items:center;gap:12px;margin:10px 0 4px;padding:12px 14px 12px 16px;border-radius:18px;background:color-mix(in srgb,#ff9f0a 22%,var(--card,#1c1c1e));border:1px solid color-mix(in srgb,#ff9f0a 55%,transparent);color:var(--head-fg,inherit)}
+.ulhint[hidden]{display:none}
+.ulhint .uh-t{flex:1;font-size:15px;line-height:1.4}.ulhint .uh-t b{display:block;font-size:16px}
+.ulhint a{color:inherit;text-decoration:underline}
+.ulhint button{flex:0 0 auto;border:0;border-radius:999px;padding:9px 14px;font:inherit;font-size:15px;font-weight:600;background:#ff9f0a;color:#1c1c1e;cursor:pointer}
+.apo-lead{margin:0 0 10px}
+.apo-h{font-size:15px;font-weight:700;opacity:.7;margin:20px 0 6px}
+.apo-list{display:grid;gap:8px}
+.apo-row{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:12px;padding:12px 16px;border-radius:16px;background:color-mix(in srgb,currentColor 8%,transparent);color:inherit;text-decoration:none}
+.apo-row b{font-size:17px}.apo-row small{grid-column:1;font-size:14px;opacity:.7}
+.apo-row i,.apo-row em{grid-column:2;grid-row:1/span 2;font-style:normal;font-size:17px;font-weight:600}
+.apo-row i{opacity:.5;font-size:22px}.apo-tel em{color:var(--accent,#0a84ff);font-variant-numeric:tabular-nums;white-space:nowrap}
+.apo-row:active{transform:scale(.98)}
 </style>
 </head>
 <body>
@@ -1837,6 +1867,7 @@ table th{font-size:12px!important}
       <div class="titlerow"><h1 id="app-title">Lagebild Thomas Hußmann</h1><button id="refresh" type="button" class="refresh" aria-label="Aktualisieren" title="Aktualisieren"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4.5V11h-6.5"/></svg></button><a id="qa-licht" class="refresh licht" href="shortcuts://run-shortcut?name=Licht%20Entspannen" aria-label="Licht" title="Licht" aria-controls="licht-menu" aria-expanded="false"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg></a><div id="licht-menu" class="licht-menu" hidden><button type="button" data-licht="licht">Entspannen</button><button type="button" data-licht="lichtaus" class="aus">Aus</button></div><span class="updmini" id="upd-mini"></span></div>
       <div class="dt"><span class="clock" id="clock" role="button" tabindex="0" title="Timer">--:--:--</span><button type="button" class="kt-chip" id="kt-chip" aria-label="Timer"><svg class="kc" viewBox="0 0 32 32" aria-hidden="true"><circle class="kc-bg" cx="16" cy="16" r="13"/><circle class="kc-fg" id="kc-fg" cx="16" cy="16" r="13" pathLength="100"/><path class="kc-ic" d="M16 10.5v5.8l3.4 2.1M13.2 6.8h5.6"/></svg><span class="kt-cv" id="kt-cv"></span></button><span class="sub" id="sub"></span></div>
       <a class="warnpill wp-info" id="warnpill" href="#warnungen"><span class="wp-dot"></span><span class="wp-t">Warnungen</span><span class="wp-v" id="warnpill-v">…</span><span class="wp-go">›</span></a>
+      <div class="ulhint" id="ulhint" hidden role="status"></div>
       <div class="kt-live" id="kt-live" hidden role="status" aria-live="polite">
       <button type="button" class="kl-main" id="kl-open" aria-label="Timer öffnen"><svg class="kl-ring" viewBox="0 0 60 60" aria-hidden="true"><circle class="kl-bg" cx="30" cy="30" r="26"/><circle class="kl-fg" id="kl-fg" cx="30" cy="30" r="26" pathLength="100"/></svg>
         <span class="kl-txt"><span class="kl-name" id="kl-name">Timer</span><span class="kl-time" id="kl-time">0:00</span><span class="kl-sub" id="kl-sub"></span></span></button>
@@ -1881,6 +1912,7 @@ table th{font-size:12px!important}
       <button type="button" data-tool="bsicher" class="hbtn" id="bs-btn"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h9v16H4z"/><path d="M14 12h7m-3-3 3 3-3 3"/><circle cx="8.5" cy="12" r="1"/></svg><span class="hb2">Kapazität &amp;<br>Rettungswege</span></button>
       <a data-tool="flaechen" class="hbtn" href="#flaechen"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M4 12h16M12 5v14"/><circle cx="8" cy="8.5" r="1"/><circle cx="16" cy="15.5" r="1"/></svg>Event-Flächen</a>
       <button type="button" data-tool="lagemail" class="hbtn qa-mail" id="qa-mail"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="m3.8 7 8.2 6 8.2-6"/></svg><span class="qa-ml">Lage-Mail</span></button>
+      <button type="button" data-tool="apotheke" class="hbtn" id="apo-btn"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg>Apotheke</button>
       <a data-tool="settings" class="hbtn" href="#einstellungen"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></svg>Einstellungen</a>
       <button type="button" data-tool="arrange" class="hbtn" id="arrange-tool"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><path d="M16.75 13.5v6.5M13.5 16.75H20"/></svg>Anordnen</button>
     </div>
@@ -1890,6 +1922,29 @@ table th{font-size:12px!important}
     <audio id="radio-audio" preload="none"></audio>
   </div>
 </header>
+<dialog id="sys-dlg" class="tooldlg" aria-label="Systemstatus">
+  <div class="td-head"><h2>Systemstatus</h2><button type="button" class="td-x" data-close aria-label="Schließen">✕</button></div>
+  <div class="td-body"><div id="sys-body"></div></div>
+</dialog>
+<dialog id="apo-dlg" class="tooldlg" aria-label="Apotheken-Notdienst">
+  <div class="td-head"><h2>Apotheken-Notdienst</h2><button type="button" class="td-x" data-close aria-label="Schließen">✕</button></div>
+  <div class="td-body">
+    <p class="muted small apo-lead">Öffnet die offizielle Notdienstsuche (aponet.de, Daten der Bundesapothekerkammer) – Umkreis 5&nbsp;km.</p>
+    <div class="apo-list">
+      <a class="apo-row" target="_blank" rel="noopener" href="https://www.aponet.de/apotheke/notdienstsuche/40549/%20/5"><b>Düsseldorf-Heerdt</b><small>40549 · Alt-Heerdt</small><i>›</i></a>
+      <a class="apo-row" target="_blank" rel="noopener" href="https://www.aponet.de/apotheke/notdienstsuche/45711/%20/5"><b>Datteln</b><small>45711</small><i>›</i></a>
+      <a class="apo-row" target="_blank" rel="noopener" href="https://www.aponet.de/apotheke/notdienstsuche/46519/%20/5"><b>Alpen-Menzelen</b><small>46519</small><i>›</i></a>
+      <a class="apo-row" target="_blank" rel="noopener" href="https://www.aponet.de/apotheke/notdienstsuche/21376/%20/5"><b>Salzhausen</b><small>21376</small><i>›</i></a>
+      <a class="apo-row" target="_blank" rel="noopener" href="https://www.aponet.de/apotheke/notdienstsuche/44137/%20/5"><b>Dortmund</b><small>44137 · Innenstadt</small><i>›</i></a>
+    </div>
+    <h3 class="apo-h">Notrufe</h3>
+    <div class="apo-list">
+      <a class="apo-row apo-tel" href="tel:112"><b>Notruf</b><small>Rettungsdienst &amp; Feuerwehr</small><em>112</em></a>
+      <a class="apo-row apo-tel" href="tel:116117"><b>Ärztlicher Bereitschaftsdienst</b><small>nachts, am Wochenende, an Feiertagen</small><em>116&nbsp;117</em></a>
+      <a class="apo-row apo-tel" href="tel:022819240"><b>Giftnotruf NRW</b><small>Informationszentrale gegen Vergiftungen, Bonn</small><em>0228&nbsp;19240</em></a>
+    </div>
+  </div>
+</dialog>
 <dialog id="calc-dlg" class="tooldlg" aria-label="Taschenrechner">
   <div class="td-head"><h2>Rechner</h2><button type="button" class="td-x" data-close aria-label="Schließen">✕</button></div>
   <div class="td-body">

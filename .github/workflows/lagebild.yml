@@ -31,6 +31,8 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 20
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -39,6 +41,7 @@ jobs:
           mkdir -p _site
           cp -r index.html app.js sw.js manifest.webmanifest icons README.md .nojekyll uebung _site/
           mkdir -p _site/data && cp static/*.json _site/data/
+          git log -15 --date=iso-strict --format='%cI%x09%s' | node -e 'let t="";process.stdin.on("data",c=>t+=c).on("end",()=>{const a=t.trim().split("\n").filter(Boolean).map(l=>{const i=l.indexOf("\t");return {d:l.slice(0,i),s:l.slice(i+1)}});require("fs").writeFileSync("_site/data/changes.json",JSON.stringify(a))})'
       - name: Daten sammeln
         env:
           MODUS: ${{ github.event.inputs.modus || 'voll' }}
