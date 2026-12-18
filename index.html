@@ -1833,7 +1833,7 @@ table th{font-size:12px!important}
 
 /* 18.12.: Systemampel, Urlaub-Hinweis, Apotheke */
 .sysv{display:inline-flex;max-width:100%;white-space:nowrap;align-items:center;gap:6px;margin:0;padding:2px 10px 2px 8px;border:0;border-radius:999px;background:color-mix(in srgb,currentColor 12%,transparent);color:inherit;font:inherit;font-variant-numeric:tabular-nums;cursor:pointer;vertical-align:baseline}
-.sysv i{width:9px;height:9px;border-radius:50%;background:var(--ok,#30d158);flex:0 0 auto}
+.sysv i{width:10px;height:10px;border-radius:50%;background:#34e36a;box-shadow:0 0 6px rgba(52,227,106,.75);flex:0 0 auto}
 .sysv.warn i{background:#ff9f0a}.sysv.bad i{background:#ff453a;animation:sysblink 1.6s infinite}
 .sysv.warn,.sysv.bad{font-weight:600}
 @keyframes sysblink{50%{opacity:.35}}
@@ -1900,6 +1900,12 @@ table th{font-size:12px!important}
 #efa-stops.stop-seg>button small{font-size:14px!important;margin-top:3px!important}
 #efa-stops.stop-seg>button:last-child:nth-child(odd):not(.wide),#efa-stops>button:last-child:nth-child(odd):not(.wide){grid-column:auto!important}
 #efa-stops.stop-seg>button.wide{grid-column:1/-1!important}
+
+/* 18.12.: Route selbst suchen – drei gleich große Kacheln */
+#efa-stops .stop-links{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;min-width:0}
+#efa-stops .stop-links a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:66px;padding:8px 6px;border-radius:18px;text-decoration:none;color:var(--fg);background:color-mix(in srgb,var(--fg) 8%,transparent);border:1px solid color-mix(in srgb,var(--fg) 12%,transparent);text-align:center}
+#efa-stops .stop-links b{font-size:16px;font-weight:600;white-space:nowrap}#efa-stops .stop-links small{white-space:nowrap}#efa-stops .stop-links small{font-size:13px;opacity:.75;margin-top:3px}
+#efa-stops .stop-links a:active{transform:scale(.965)}
 </style>
 </head>
 <body>
