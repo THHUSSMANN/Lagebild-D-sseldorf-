@@ -3709,7 +3709,8 @@ async function tmFetch(){const t=load("cal_topic");if(!t||TMBUSY){tmRender();ret
     const all=[];tx.split("\n").forEach(l=>{try{const m=JSON.parse(l);if(m.event==="message"){all.push(m);if(!last||m.time>=last.time)last=m;}}catch(e){}});
     /* 07.12.: Basis ist immer die neueste ECHTE Sendung des Kurzbefehls (nicht die „X|merged“-Zusammenführung),
        sonst bleiben verschobene oder gelöschte Termine stehen */
-    const txtOf=async m=>{if(m.attachment&&m.attachment.url){try{return await(await fetch(m.attachment.url)).text();}catch(e){return "";}}return m.message||"";};
+    /* 18.12.: nur echte Kalenderdaten verwenden – Fehlerseiten (z. B. 404/429 von ntfy) oder leere Downloads nie als neueste Sendung nehmen, sonst verschwinden Termine und Geburtstage kurz */
+    const txtOf=async m=>{let x=m.message||"";if(m.attachment&&m.attachment.url){try{const r=await fetch(m.attachment.url,{cache:"no-store"});x=r.ok?await r.text():"";}catch(e){x="";}}return /^\s*[BbTtXx]\s*\|/m.test(x)?x:"";};
     const recent=all.sort((x,y)=>x.time-y.time).slice(-16);const texts=await Promise.all(recent.map(txtOf));
     let bi=-1;for(let i=recent.length-1;i>=0;i--){if(texts[i]&&!/^\s*X\|merged/.test(texts[i])){bi=i;break;}}
     if(bi>=0){last=recent[bi];let msg=texts[bi];
