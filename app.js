@@ -2385,7 +2385,7 @@ async function loadEFA(){const EK=ec().key;
   // gespeicherte Haltestelle nur verwenden, wenn sie für diesen Ort wirklich abgerufen wird (sonst Standard, z. B. Nikolaus-Knopp-Platz)
   let stop=STOPS[ec().key]||ec().efaDefault;
   if(ec().isDus&&stop==="@KA"){EFASTOP=stop;efaGo();$("efa-stops").innerHTML=dusStops(stop);
-    $("efa-title").textContent="Richtung Arena";$("efa-src").textContent="U75 + U78 · Umstieg Heine-Allee · Echtzeit";kaLive(++EFASEQ);return;}
+    $("efa-title").textContent="Richtung Arena & Messe";$("efa-src").textContent="U75 + U78 · Umstieg Heine-Allee · Echtzeit";kaLive(++EFASEQ);return;}
   /* 18.12.: nach Hause ab dem aktuellen Standort – nächste Haltestelle per GPS, Verbindungen mit U75 zum Knopp-Platz */
   if(ec().isDus&&stop==="@HOME"){EFASTOP=stop;efaGo();$("efa-stops").innerHTML=dusStops(stop);const seq=++EFASEQ;
     $("efa-title").textContent="Nach Hause";$("efa-src").textContent="ab Standort → Knopp-Platz · U75 · Echtzeit";
