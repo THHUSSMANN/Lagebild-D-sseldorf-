@@ -1065,7 +1065,7 @@ $("stop-save").addEventListener("click",()=>{const v=$("stop").value.trim();if(!
 $("efa-dir").addEventListener("input",()=>{DIRF[C.key]=$("efa-dir").value;renderEFA();efaGo();});
 // Ziel eingeben → Verbindung mit Bus & Bahn in Google Maps (ab aktueller Haltestelle)
 let EFASTOP="";
-function efaGo(){const a=$("efa-go");if(!a)return;const q=($("efa-dir").value||"").trim();if(q.length<3||!EFASTOP){a.hidden=true;return;}
+function efaGo(){const a=$("efa-go");if(!a)return;{const sp=String(EFASTOP||"").startsWith("@"),f=$("efa-dir");if(f&&sp){f.parentElement.hidden=true;a.hidden=true;return;}if(f&&!sp&&f.parentElement.hidden&&!(BUSF||[]).some(x=>x.key===ec().key))f.parentElement.hidden=false;}const q=($("efa-dir").value||"").trim();if(q.length<3||!EFASTOP){a.hidden=true;return;}
   const o=encodeURIComponent(EFASTOP),d=encodeURIComponent(q),nt=IOS?'':' target="_blank" rel="noopener"';
   const vrr="https://efa.vrr.de/vrr/XSLT_TRIP_REQUEST2?language=de&sessionID=0&requestID=0&itdTripDateTimeDepArr=dep&useRealtime=1&type_origin=any&name_origin="+o+"&type_destination=any&name_destination="+d;
   const gm=IOS?"comgooglemaps://?saddr="+o+"&daddr="+d+"&directionsmode=transit":"https://www.google.com/maps/dir/?api=1&travelmode=transit&origin="+o+"&destination="+d;
@@ -2450,7 +2450,7 @@ async function efaLive(id,EK,stop,seq){
   clearTimeout(EFALIVE_T);EFALIVE_T=setTimeout(()=>{const box=$("efa");if(box&&box.offsetParent&&seq===EFASEQ)efaLive(id,EK,stop,seq);},45000);}
 {const i=$("efaproxy"),b=$("efaproxy-save"),st=$("efaproxy-st");if(i&&b){i.value=EFAPROXY;b.addEventListener("click",async()=>{EFAPROXY=i.value.trim();store("efaproxy",EFAPROXY);b.textContent="Gespeichert ✓";setTimeout(()=>b.textContent="Speichern",1500);
   if(st&&EFAPROXY){st.textContent="Test läuft …";try{await getJSON(EFAPROXY.replace(/\/+$/,"")+"/standard/XML_STOPFINDER_REQUEST?outputFormat=rapidJSON&type_sf=any&name_sf=D%C3%BCsseldorf%20Hbf",8000);st.textContent="✓ Vermittler antwortet";}catch(e){st.textContent="✗ keine Antwort – Adresse prüfen";}}});}}
-function renderEFA(){const d=EFADATA;if(!d)return;
+function renderEFA(){const d=EFADATA;if(!d)return;/* 19.12.: Sonderansichten (Arena, Taki, nach Hause, Standort) zeichnen sich selbst – nie mit allgemeinen Abfahrten überschreiben */if(String(EFASTOP||"").startsWith("@"))return;
   const pairs=(BUSF||[]).filter(x=>x.key===ec().key);
   $("efa-dir").parentElement.hidden=pairs.length>0;$("efa-stops").hidden=false;
   if(pairs.length){const now=Date.now()-60e3;busLive(pairs);
