@@ -2406,7 +2406,7 @@ async function loadEFA(){const EK=ec().key;
     $("efa-title").textContent="Nach Hause";$("efa-src").textContent="Taki · Messe Ost → Knopp-Platz · U78/U79/U80 + U75 · Echtzeit";kaLive(++EFASEQ,"@TAKI");return;}
   if(ec().isDus&&(stop==="@U78"||stop==="@U78R")){const R=stop==="@U78R";EFASTOP=stop;efaGo();const avail=(STOPIDX&&STOPIDX.available)||[];
     $("efa-stops").innerHTML=dusStops(stop);
-    $("efa-title").textContent=R?"Richtung City":"Richtung Arena";$("efa-src").textContent=R?"U78 ab Arena → Heine-Allee · Echtzeit":"U78 ab Heine-Allee → Arena (+ U79/U80) · Echtzeit";u78Live(++EFASEQ);return;}
+    $("efa-title").textContent=R?"Richtung City":"Richtung Arena & Messe";$("efa-src").textContent=R?"U78 ab Arena → Heine-Allee · Echtzeit":"U78 ab Heine-Allee → Arena (+ U79/U80) · Echtzeit";u78Live(++EFASEQ);return;}
   {const mm=stopMatch(stop);if(stop!==ec().efaDefault&&!mm.file&&!(mm.id&&proxyOn())){delete STOPS[ec().key];store("stops",STOPS);stop=ec().efaDefault;}}
   const m=stopMatch(stop);EFASTOP=stop;efaGo();
   let avail=(STOPIDX&&STOPIDX.available)||[];if(avail.length<2&&ec().isDus)avail=["Düsseldorf Nikolaus-Knopp-Platz","Düsseldorf Heinrich-Heine-Allee","Düsseldorf Oststraße","Düsseldorf Barbarossaplatz"].map(n=>({name:n,file:null}));
