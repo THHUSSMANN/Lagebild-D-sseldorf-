@@ -2951,11 +2951,19 @@ function sonosAsk(a){const d=$("sonos-conf");if(!d){sonosGo(a);return;}
 {const d=$("sonos-conf");if(d){d.addEventListener("click",e=>{const b=e.target.closest("[data-sc]");if(!b){if(e.target===d)d.close();return;}const a=d._a;d.close();if(b.dataset.sc==="go"&&a)sonosGo(a);});}}
 // Sonos: zuletzt gestarteten Sender als „läuft“ markieren (Sonos meldet keinen Status zurück – gilt 6 Stunden)
 function sonosGet(){const o=load("sonos_now");return o&&o.id&&Date.now()-o.at<6*3600e3?o:null;}
-function sonosSet(id){store("sonos_now",id?{id,at:Date.now()}:null);sonosMark();}
+function sonosSet(id){store("sonos_now",{id:id||null,at:Date.now()});sonosMark();if(typeof radioTile==="function")radioTile();}
 function sonosMark(){const o=sonosGet();document.querySelectorAll("#radio .rsonos").forEach(b=>b.classList.toggle("on",!!o&&b.id===o.id));
   const st=$("sonos-stop");if(st){st.hidden=false;$("sonos-stop-sub").textContent="Wiedergabe anhalten (Kurzbefehl „Sonos Aus“)";if(o){const b=$(o.id);const nm=b?((b.querySelector(".r-tx b")||{}).textContent||""):"";$("sonos-stop-sub").textContent="läuft: "+nm+" · seit "+new Date(o.at).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})+" Uhr";}}}
 {const st=$("sonos-stop");if(st)st.addEventListener("click",()=>{sonosSet(null);location.href=scUrl(load("qa_sonosstop")||QA.sonosstop[1]);});
  sonosMark();document.addEventListener("visibilitychange",()=>{if(!document.hidden)sonosMark();});}
+/* 19.12.: Sonos-Status auch übernehmen, wenn Wecker/Automation den Kurzbefehl startet – die Kurzbefehle melden sich über einen eigenen ntfy-Kanal */
+const SONOS_CH="lagebild-sonos-3deaf10d947e",SONOS_MAP=[[/wdr ?2/i,"qa-sonos"],[/wdr ?4/i,"qa-sonos4"],[/antenne/i,"qa-sonosant"],[/favorit/i,"qa-sonosfav"]];
+async function sonosRemote(){try{const t=await(await fetch("https://ntfy.sh/"+SONOS_CH+"/json?poll=1&since=8h",{cache:"no-store"})).text();let last=null;
+  t.split("\n").forEach(l=>{try{const m=JSON.parse(l);if(m.event==="message")last=m;}catch(e){}});if(!last)return;
+  const at=last.time*1000,cur=load("sonos_now");if(cur&&cur.at>=at)return;const msg=String(last.message||"");
+  if(/\b(aus|stop)\b/i.test(msg))store("sonos_now",{id:null,at});else{const hit=SONOS_MAP.find(([r])=>r.test(msg));if(!hit)return;store("sonos_now",{id:hit[1],at});}
+  sonosMark();if(typeof radioTile==="function")radioTile();}catch(e){}}
+sonosRemote();setInterval(()=>{if(!document.hidden)sonosRemote();},120e3);document.addEventListener("visibilitychange",()=>{if(!document.hidden)sonosRemote();});
 
 
 // Licht (Hue über Kurzbefehle): Glühbirne öffnet Menü „Entspannen / Aus“
