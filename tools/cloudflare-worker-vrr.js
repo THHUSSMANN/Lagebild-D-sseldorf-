@@ -47,6 +47,11 @@ export default {
     // 11.12.2026: NINA-Warnungen (BBK) live – warnung.bund.de erlaubt keine Browser-Abfragen von anderen Seiten
     const n = u.pathname.match(/^\/nina\/(dashboard\/\d{12}|warnings\/[A-Za-z0-9._-]+)\.json$/);
     if (n) return antwort(u.pathname, "https://warnung.bund.de/api31/" + n[1] + ".json", {}, 30, 600, "application/json; charset=utf-8", c);
+    // 20.12.2026: Flugzeuge rund um den Flughafen Düsseldorf live (fester Ort, 30 km) – adsb.fi, ersatzweise adsb.lol
+    if (u.pathname === "/flug") {
+      const r = await antwort("/flug", "https://opendata.adsb.fi/api/v2/lat/51.2895/lon/6.7668/dist/16", {}, 5, 30, "application/json; charset=utf-8", c);
+      return r.ok ? r : antwort("/flug", "https://api.adsb.lol/v2/point/51.2895/6.7668/16", {}, 5, 30, "application/json; charset=utf-8", c);
+    }
     if (!A.includes(u.pathname)) return new Response("nicht erlaubt", { status: 403, headers: c });
     const stop = u.pathname === "/standard/XML_STOPFINDER_REQUEST";
     return antwort(u.pathname + u.search, "https://efa.vrr.de" + u.pathname + u.search, { headers: { Accept: "application/json" } }, stop ? 86400 : 20, stop ? 86400 : 180, "application/json; charset=utf-8", c);
