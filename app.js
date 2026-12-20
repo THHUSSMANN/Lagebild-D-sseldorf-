@@ -2847,7 +2847,19 @@ function renderReise(){const D=RS.data;setStauTitle();try{renderAutoPrio();}catc
   const a=cur.alts[RS.sel],S=stoer(a),nm=(rsDirs().find(x=>x[0]===RS.dir)||[])[3];
   inc.innerHTML='<h3 class="sr-h">Auf dem Weg nach '+esc(nm?RTN(nm):"")+(RS.sel?' <span class="muted">· Route '+(RS.sel+1)+'</span>':'')+'</h3>'+(S.length?'<div class="sr-l">'+S.map(stRow).join("")+'</div>':a.dl>=2?'<div class="sr-ok w">Dichter Verkehr, insgesamt '+a.dl+' min länger. Kein einzelner größerer Stau.</div>':a.ab?'<div class="sr-ok">Keine Staus, Unfälle oder Sperrungen.</div>':'<div class="state">Meldungen werden geprüft …</div>');
   drawReise();}
-function drawReise(){if(typeof L==="undefined"){$("rs-map").hidden=true;return;}const el=$("rs-map");el.hidden=false;if(!el.offsetWidth)return;
+/* Karte in „Reise“: meine Strecke oder Verkehr rund um den gewählten Ort */
+let RSV="strecke";
+function rsViewSw(){const sw=$("rs-mapsw");if(!sw)return;
+  setBtns(sw,'<button type="button" data-rsv="strecke"'+(RSV==="strecke"?' class="on"':'')+'>Meine Strecke</button><button type="button" data-rsv="stadt"'+(RSV==="stadt"?' class="on"':'')+'>Verkehr vor Ort</button>');
+  {const st=$("rs-stadt");if(st)st.hidden=RSV!=="stadt";}
+  if(RSV==="stadt"&&RS.city&&MAPGO!==RS.city&&TOWNS[RS.city]&&MAP)mapGo(RS.city);}
+function rsView(v,scroll){RSV=v;rsViewSw();if(v==="strecke"){drawReise();return;}
+  {const g=$("gmaps"),T=TOWNS[RS.city];if(g&&T)g.href="https://www.google.com/maps/@"+T.lat+","+T.lon+","+T.z+"z/data=!5m1!1e1";}
+  $("rs-map").hidden=true;try{ensureMap();}catch(e){}
+  setTimeout(()=>{if(!MAP)return;MAP.invalidateSize();if(RS.city&&TOWNS[RS.city]&&!MAPFOCUS)mapGo(RS.city);MAPFOCUS=0;if(scroll)$("rs-mapsw").scrollIntoView({block:"start",behavior:"smooth"});},60);}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-rsv]");if(b)rsView(b.dataset.rsv);});
+{const st=$("rs-stadt");if(st)["stau-map","ttflow","gmaps"].forEach(id=>{let el=$(id);if(!el)return;if(id==="ttflow")el=el.closest("label");st.append(el);if(id==="ttflow"){const lg=document.querySelector("#vl-body .legend");if(lg)st.append(lg);}});}
+function drawReise(){rsViewSw();if(typeof L==="undefined"){$("rs-map").hidden=true;return;}const el=$("rs-map");el.hidden=RSV==="stadt";if(el.hidden)return;if(!el.offsetWidth)return;
   if(!RSMAP){RSMAP=L.map("rs-map",{scrollWheelZoom:false,dragging:!L.Browser.mobile,tap:!L.Browser.mobile});baseTiles(true).forEach(l=>l.addTo(RSMAP));RSMAP.getContainer().classList.toggle("ttmap",!!TTKEY);RSLAY=L.layerGroup().addTo(RSMAP);}
   RSMAP.invalidateSize();RSLAY.clearLayers();const cur=RS.data[RS.dir];
   if(!cur||!cur.alts){const [o,d]=rsEnds(RS.dir);RSMAP.fitBounds([[o.lat,o.lon],[d.lat,d.lon]],{padding:[20,20]});return;}
@@ -3062,7 +3074,7 @@ function tick(){$("clock").textContent=new Date().toLocaleTimeString("de-DE",{..
 $("refresh").addEventListener("click",()=>refreshAll(true));
 // ================= Übersicht, Ansichten, Anordnen =================
 const TILE_DEFAULT=[...document.querySelectorAll("#tiles .tile")].map(t=>t.dataset.view);
-const GROUPS={wetter:[["wetter","Wetter"],["bezirke","Wetter Stadtbezirke"]],verkehr:[["staus/reise","Reise"],["staus/karte","Verkehr"],["tanken","Tanken"],["eladen","E-Laden"]]};
+const GROUPS={wetter:[["wetter","Wetter"],["bezirke","Wetter Stadtbezirke"]],verkehr:[["staus/reise","Reise"],["tanken","Tanken"],["eladen","E-Laden"]]};
 function tileAvailable(v){
   v=String(v).split("/")[0];
   if(["bezirke","events"].includes(v))return C.isDus; // Veranstaltungen gibt es nur für Düsseldorf
@@ -3109,6 +3121,8 @@ let ROUTEKEY=null;
 window.addEventListener("hashchange",route);
 function route(){if(/^#parken/.test(location.hash))history.replaceState(null,"","#staus/reise");try{route0();}finally{const h=location.hash.slice(1);ROUTEKEY=(h.split("/")[0]||"")+"/"+(h.split("/")[1]||"reise");}}
 function route0(){
+  /* 20.12.: Reiter „Verkehr“ aufgelöst – Stadtkarte liegt jetzt in „Reise“ (Schalter über der Karte) */
+  if(/^#(staus\/karte|verkehr|staus\/meld|stadtverkehr|stadtdatteln)$/.test(location.hash)){history.replaceState(null,"","#staus/reise");RS.mode="auto";try{sessionStorage.setItem("lb_rsmode","auto");}catch(e){}setTimeout(()=>{try{rsMode("auto");rsView("stadt",1);}catch(e){}},0);}
   {const h=location.hash.slice(1);if(h==="oepnv"){history.replaceState(null,"","#staus/reise");RS.mode="oepnv";try{sessionStorage.setItem("lb_rsmode","oepnv");}catch(e){}setTimeout(()=>{try{rsMode("oepnv");}catch(e){}},0);}if(h==="verkehr"||h==="staus/meld"){history.replaceState(null,"","#staus/karte");}
   if(h==="stadtverkehr"||h==="stadtdatteln"){const k=h==="stadtverkehr"?"dus":"datteln";MAPFOCUS=1;history.replaceState(null,"","#staus/karte");setTimeout(()=>mapGo(k),250);}}
   let v=location.hash.slice(1);const pane=v.split("/")[1]||"reise";v=v.split("/")[0];
@@ -3322,7 +3336,7 @@ const rwBreite=(p,div,w)=>p>0?Math.max(rwMin(p,div),p/div*(w||1.2)):0;
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)check();});setInterval(()=>{if(!document.hidden)check();},10*60000);setTimeout(check,15000);}
 
 // Verkehr: aufklappbare Bereiche, Zustand merken, Anzahl im Titel
-function openMap(){if(location.hash!=="#staus/karte"){MAPFOCUS=1;location.hash="staus/karte";route();}if(MAP)MAP.invalidateSize();}
+function openMap(){MAPFOCUS=1;if(location.hash!=="#staus/reise"){location.hash="staus/reise";route();}rsView("stadt");if(MAP)MAP.invalidateSize();}
 function foldCount(){const c=$("fcnt-all");if(!c)return;let n=0;["tt","stau-list","traffic"].forEach(id=>{const el=$(id);if(el)n+=el.querySelectorAll(".jam,.li,details.abd").length;});c.textContent=n?String(n):"";}
 // Verkehrslage: Staus der Autobahn GmbH, die TomTom an gleicher Stelle (< 3 km + Staulänge) schon meldet, nur einmal zeigen
 function dedupVL(){const box=$("stau-list");if(!box)return;const T=(typeof TT!=="undefined"&&TT&&TT.list)?TT.list.filter(x=>(x.delay>0||x.cat===6)&&isFinite(x.lat)):[];
@@ -3353,9 +3367,9 @@ function setVL(k){VLK=VLN[k]?k:"stau";store("vl_k",VLK);const body=$("vl-body");
   vlMapFilter();vlCount();try{vlMerge();}catch(e){}}
 // Karte: Meldungen der gewählten Kategorie kräftig, die übrigen blass
 function vlMapFilter(){if(typeof MAP==="undefined"||!MAP)return;const k=VLK;
-  const apply=g=>g&&g.eachLayer(l=>{const kt=l.options&&l.options.kat;if(!kt||!l.setStyle)return;const on=kt!=="bau";
+  const apply=g=>g&&g.eachLayer(l=>{const kt=l.options&&l.options.kat;if(!kt||!l.setStyle)return;const on=kt!=="bau"&&kt!=="sperr";
     if(l.options._op==null){l.options._op=l.options.opacity;l.options._fop=l.options.fillOpacity;}
-    l.setStyle({opacity:on?l.options._op:.12,fillOpacity:on?l.options._fop:.1});if(on&&l.bringToFront)l.bringToFront();});
+    l.setStyle({opacity:on?l.options._op:0,fillOpacity:on?l.options._fop:0});{const el=l.getElement&&l.getElement();if(el)el.style.pointerEvents=on?"":"none";}if(on&&l.bringToFront)l.bringToFront();});
   apply(MAP._ttinc);apply(typeof MAPLAYER!=="undefined"?MAPLAYER:null);}
 document.addEventListener("click",e=>{const b=e.target.closest("#vl-cat [data-vl]");if(!b)return;e.preventDefault();setVL(b.dataset.vl);
   const c=$("vl-cat");if(c&&c.getBoundingClientRect().top<0)c.scrollIntoView({block:"start"});});

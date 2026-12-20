@@ -1971,6 +1971,8 @@ a.sonos-web .ss-ic svg{width:22px;height:22px}
 #rs-map{margin-top:16px}
 /* Reiter „Verkehr“: nur Karte */
 #v-staus #vl-body#vl-body :is(#vl-cat,#vl-all,#vl-facts,#vl-empty,#mapcity-dus,#mapcity-datteln){display:none!important}
+/* 20.12.: Stadtkarte in „Reise“ */
+#rs-mapsw{margin:22px 0 10px!important}#rs-stadt #stau-map{margin:0}#rs-stadt .legend,#rs-stadt label{margin-top:8px}#rs-stadt #gmaps{display:inline-block;margin-top:10px;font:600 15px var(--f-body)}#rs-stadt #gmaps small{font-weight:500}
 </style>
 </head>
 <body>
@@ -2259,7 +2261,9 @@ a.sonos-web .ss-ic svg{width:22px;height:22px}
   <div class="seg" id="rs-start" aria-label="Startpunkt"></div>
   <div class="seg" id="rs-dir"></div>
   <div id="rs-incs"></div>
+  <div class="seg" id="rs-mapsw"></div>
   <div id="rs-map" class="map rsmap" role="img" aria-label="Karte der Fahrt"></div>
+  <div id="rs-stadt" hidden></div>
   <div id="rs-alts"><div class="state">wird berechnet …</div></div>
   <div hidden><h3 id="prio-h">Meine Strecken</h3><div id="prio"></div><div id="stau-detail" hidden></div></div><!-- Daten für Lage-Mail und Startseite -->
   </div>
@@ -2312,7 +2316,7 @@ a.sonos-web .ss-ic svg{width:22px;height:22px}
   </div>
   <div id="stau-map" class="map vl-map" role="img" aria-label="Verkehrskarte"></div>
   <label class="muted small vl-map" style="display:inline-flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="ttflow"> Verkehrsfluss aller Straßen einfärben (grün = frei, gelb/rot = Stau)</label>
-  <div class="legend vl-map"><span class="tt-leg"><i style="background:linear-gradient(90deg,#f3c623,#f08a00,#d62d20,#8b0000)"></i>Stau leicht → schwer (alle Straßen)</span><span><i style="background:#d62d20"></i>Stau</span><span><i style="background:#f0a020"></i>stockend</span><span><i style="background:#7d1f6b"></i>Sperrung</span></div>
+  <div class="legend vl-map"><span class="tt-leg"><i style="background:linear-gradient(90deg,#f3c623,#f08a00,#d62d20,#8b0000)"></i>Stau leicht → schwer (alle Straßen)</span><span><i style="background:#d62d20"></i>Stau</span><span><i style="background:#f0a020"></i>stockend</span></div>
   <div id="mapcity-route" class="mapcity vl-map" hidden></div>
   <div class="vlcat" id="vl-cat" role="tablist" aria-label="Verkehrslage">
     <button type="button" data-vl="stau">Staus<b class="n"></b></button><button type="button" data-vl="unfall">Unfälle &amp; Behinderungen<b class="n"></b></button><button type="button" data-vl="sperr">Sperrungen<b class="n"></b></button><button type="button" data-vl="bau">Baustellen<b class="n"></b></button>
