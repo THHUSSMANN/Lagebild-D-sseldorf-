@@ -458,7 +458,12 @@ svg.c24 text.tv{font:800 17px var(--f-display);fill:var(--fg)}
   font:700 15px/1.15 var(--f-display)!important;color:var(--fg)!important;background:color-mix(in srgb,var(--fg) 8%,transparent)!important;background-image:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,0))!important;
   border:1px solid color-mix(in srgb,var(--fg) 14%,transparent)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 8px rgba(0,0,0,.12)!important;transition:transform .15s}
 #tm-seg>button small{font:500 12px/1.2 var(--f-body)!important;opacity:.75}
-#tm-seg>button.on{background:var(--accent)!important;background-image:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0))!important;color:#0b1a24!important;border-color:transparent!important}
+#tm-seg>button.on{background:var(--accent)!important;background-image:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,0))!important;color:var(--panel)!important;border-color:transparent!important}
+#tm-seg>button.on small{opacity:1}
+/* Lange Fenstertitel (z. B. Pressemitteilungen) auf dem iPhone zweizeilig statt abgeschnitten */
+@media (max-width:430px){#fx .fx-t{white-space:normal!important;line-height:1.15!important;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}}
+/* E-Laden: Breite nach Textlänge, damit „Schnelllader 50+ kW“ auf dem iPhone ganz lesbar ist */
+.seg>button[data-elf]{flex:1 1 auto!important}
 #tm-seg>button:active{transform:scale(.965)}
 .ul-count{display:flex;align-items:baseline;gap:10px;margin:4px 0 10px}.ul-count b{font:800 44px/1 var(--f-display)}
 .ul-trip{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:center;padding:10px 12px;border-radius:16px;background:color-mix(in srgb,var(--fg) 5%,transparent);margin-bottom:8px}
