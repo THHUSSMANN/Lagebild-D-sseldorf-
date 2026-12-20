@@ -1915,7 +1915,7 @@ function applyMapMode(){
   document.querySelectorAll(".tt-leg").forEach(e=>e.hidden=!tt);document.querySelectorAll(".osm-leg").forEach(e=>e.hidden=tt||!C.isDus);
   const fl=$("ttflow");if(fl){fl.parentElement.hidden=!tt;fl.checked=TTFLOW;}
   document.querySelectorAll("#mapsw [data-mm]").forEach(b=>b.classList.toggle("on",b.dataset.mm===(tt?"tomtom":"osm")));
-  $("stau-src").textContent=tt?"Karte & Verkehr: TomTom Echtzeit":"Karte © OpenStreetMap · Meldungen: Autobahn GmbH"+(C.isDus?", Verkehrszentrale Düsseldorf":"");
+  {const sb=$("stau-src");sb.dataset.base=tt?"TomTom Echtzeit":"Karte © OpenStreetMap · Autobahn GmbH"+(C.isDus?", Verkehrszentrale Düsseldorf":"");sb.textContent=sb.dataset.base;setStauTitle();}
 }
 document.addEventListener("change",e=>{if(e.target.id==="ttflow"){TTFLOW=e.target.checked;store("ttflow2",TTFLOW);applyMapMode();}});
 document.addEventListener("click",e=>{const b=e.target.closest("#mapsw [data-mm]");if(!b)return;
@@ -2733,7 +2733,9 @@ function svUpd(k,a){const cl=(a.ab||[]).some(w=>w.cl);const lv=a.dl>=20?2:a.dl>=
 /* 08.12.: auf den Strecken-Knöpfen „Alt-Heerdt“ statt „Düsseldorf“ – gemeint ist die Wohnung, nicht die Stadtmitte */
 const RSDIRS=CITYPAIRS.map(([a,b])=>[a+">"+b,RTN(a)+" → "+RTN(b),a,b]);
 function setStauTitle(){const el=$("stau-title");if(!el)return;const pane=(location.hash.split("/")[1]||"reise");
-  let mg=null;try{mg=MAPGO;}catch(e){}const mk=(mg==="dus"||mg==="datteln")?mg:(C.key==="datteln"?"datteln":"dus");el.textContent=pane==="reise"?"Reise ab "+((typeof RS!=="undefined"&&RS.gps&&RS.pos)?"Standort":((typeof RS!=="undefined"&&RS.city)?RTN(RS.city):C.town)):"Verkehrslage · "+(pane==="karte"?((TOWNS[mg]||{}).name||C.town):C.town);}
+  let mg=null;try{mg=MAPGO;}catch(e){}const mk=(mg==="dus"||mg==="datteln")?mg:(C.key==="datteln"?"datteln":"dus");/* 20.12.: einheitlicher Titel wie die Kachel auf der Startseite – Start bzw. Ort stehen in der Unterzeile */
+  el.textContent="Reise & Verkehr";const sub=$("stau-src");if(sub){const base=sub.dataset.base||sub.textContent;sub.dataset.base=base.replace(/^(ab [^·]+|Verkehrslage [^·]+) · /,"");
+   const ctx=pane==="reise"?"ab "+((typeof RS!=="undefined"&&RS.gps&&RS.pos)?"Standort":((typeof RS!=="undefined"&&RS.city)?RTN(RS.city):C.town)):"Verkehrslage "+(pane==="karte"?((TOWNS[mg]||{}).name||C.town):C.town);sub.textContent=(pane==="reise"?"":ctx+" · ")+sub.dataset.base;}}
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 // Nur ansehen (ohne Navigation): auf dem iPhone direkt die Routenübersicht der Google-Maps-App
 // App: exakte Koordinaten statt Adresstext (Google findet sonst z. B. Alpen-Menzelen/Salzhausen nicht sicher)
