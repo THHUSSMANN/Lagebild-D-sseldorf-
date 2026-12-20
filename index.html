@@ -1934,6 +1934,12 @@ table th{font-size:12px!important}
 /* 20.12.: Titel „Reise & Verkehr“ steht schon oben im Fenster – im Block nur die Unterzeile (ab Alt-Heerdt / ab Standort) */
 body.inview #stau-title{display:none}
 body.inview #stau-src{font-size:17px;font-weight:600;opacity:.85}
+
+/* 20.12.: bei Haltestellen-Knöpfen erscheinen Abfahrten nur im Fenster */
+#efa-card.efa-popmode>#efa-sel,#efa-card.efa-popmode>.efa-filter,#efa-card.efa-popmode>#efa,#efa-card.efa-popmode>.card-head .src{display:none!important}
+#efa-card.efa-popmode #efa-stops .stop-grp:first-child{margin-top:0}
+#efa-card.efa-popmode #efa-title{font-size:0!important}#efa-card.efa-popmode #efa-title::before{content:"Bus & Bahn";font-size:24px}
+#efa-stops.stop-seg>button[data-stop="@U78"],#efa-stops.stop-seg>button[data-stop="@U78R"]{font-size:16px!important}
 </style>
 </head>
 <body>
