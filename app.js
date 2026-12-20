@@ -1968,6 +1968,13 @@ function rwRow(x){const lines=(x.description||[]).map(v=>String(v).trim()).filte
 function incRow(x){return '<div class="jam ttj carinc" role="button" tabindex="0" data-lat="'+x.lat+'" data-lon="'+x.lon+'"><span class="tag'+(/^A\d/.test(x.road)?" ab":"")+'">'+esc(x.road.split(" · ")[0]||"Straße")+'</span><div class="t"><span class="pill '+(x.cat==="Sperrung"||x.delay>=20?"p-bad":"p-warn")+'" style="margin-right:6px"><i></i>'+esc(x.cat)+'</span>'+(x.ort?'<span class=\"ortc\">'+esc(x.ort)+'</span>':"")+esc(x.road.split(" · ")[1]||"")+'</div>'+
     '<div class="delay'+(x.delay>=20?"":x.delay>=10?" mid":" low")+'">'+(x.delay?"+"+x.delay+" min":"")+'<small>'+(x.delay?"Verzögerung":"")+'</small></div>'+
     '<div class="d">'+fmt(x.len,1)+' km'+(x.speed?' · Ø '+x.speed+' km/h':'')+' · <span style="color:var(--accent)">in Karte zeigen ›</span></div></div>';}
+/* Autobahn-Meldung betrifft jetzt die durchgehende Fahrbahn? (keine künftigen Termine, keine Auf-, Ab- und Zufahrten) */
+function abNow(w,now){now=typeof now==="number"?now:Date.now();if(w.future===true||w.future==="true"||/ENTRY_EXIT/.test(w.display_type||""))return false;const D=(w.description||[]).map(String);
+  if(/\b(Auffahrt|Abfahrt|Zufahrtsstraße)\b|\(aus Richtung/i.test([w.subtitle,...D].join(" ")))return false;
+  const i=D.findIndex(x=>/folgenden Zeiträumen/i.test(x));if(i<0)return true;const W=[];
+  for(const x of D.slice(i+1)){if(/Gesamtmaßnahme/.test(x))break;const m=x.match(/(\d\d)\.(\d\d)\.(\d\d)\D{0,6}(\d\d):(\d\d)\D+?(?:(\d\d)\.(\d\d)\.(\d\d)\D{0,6})?(\d\d):(\d\d)/);if(!m)continue;
+    W.push([+new Date(2000+ +m[3],m[2]-1,+m[1],+m[4],+m[5]),+new Date(2000+ +(m[8]||m[3]),(m[7]||m[2])-1,+(m[6]||m[1]),+m[9],+m[10])]);}
+  return !W.length||W.some(([a,b])=>a<=now&&now<=b);}
 /* 20.12.: Was hält mich auf dieser Strecke wirklich auf? Nur spürbare Staus (ab 2 min oder Schritttempo), Unfälle und Sperrungen; Baustellen nur, wenn sie bremsen */
 function stoer(a){if(!a)return [];const out=[];const rd=x=>{const n=String(x||"").split(" · ")[0].split("/")[0].replace(/\s/g,"");return /^[ABL]\d+$/.test(n)?n:"";};
   (a.secs||[]).forEach(x=>{const acc=/(^|,)2(,|$)/.test(x.cause||""),cl=x.cat==="Sperrung",d=x.delay||0;
@@ -2762,7 +2769,7 @@ async function loadReise(force){if(!$("rs-alts"))return;if(!RS.city)rsCity(C.isD
       {const pv=RS.data[k]&&RS.data[k].alts;if(pv&&pv[0]&&pv[0].ab)alts[0].ab=pv[0].ab;}
       RS.data[k]={alts};
       if(GMKEY)gmTime(o,d).then(g=>{const a=alts[0];a.tt={min:a.min,dl:a.dl};a.min=g.min;a.dl=g.dl;a.arr=new Date(Date.now()+g.min*6e4);a.src="Google";if(g.km)a.km=g.km;svUpd&&RS.data[k]&&RS.data[k].alts===alts&&svUpd(k,a);renderReise();}).catch(e=>{RS.gmErr=String(e.message||e);renderReise();});
-      alts.forEach(a=>routeRW(a,["warning","closure"]).then(async l=>{a.ab=l.filter(w=>w.future!==true&&w.future!=="true"&&!/\b(Auffahrt|Abfahrt)\b|\(aus Richtung/i.test([w.subtitle,...(w.description||[])].join(" "))).map(w=>({...w,jam:jamInfo(w),acc:/\bUnfall/i.test([w.title,...(w.description||[])].join(" ")),cl:w._svc==="closure"||w.isBlocked===true||w.isBlocked==="true"})).filter(w=>w.cl||w.jam||w.acc);if(a.i===0&&RS.data[k]&&RS.data[k].alts===alts){svUpd(k,a);renderReise();}else if(RS.dir===k)renderReise();for(const w of a.ab)if(!w.ort){w.ort=await placeOf(w.lat,w.lon);if(RS.dir===k)renderReise();}}));
+      alts.forEach(a=>routeRW(a,["warning","closure"]).then(async l=>{a.ab=l.filter(abNow).map(w=>({...w,jam:jamInfo(w),acc:/\bUnfall/i.test([w.title,...(w.description||[])].join(" ")),cl:w._svc==="closure"||w.isBlocked===true||w.isBlocked==="true"})).filter(w=>w.cl||w.jam||w.acc);if(a.i===0&&RS.data[k]&&RS.data[k].alts===alts){svUpd(k,a);renderReise();}else if(RS.dir===k)renderReise();for(const w of a.ab)if(!w.ort){w.ort=await placeOf(w.lat,w.lon);if(RS.dir===k)renderReise();}}));
       (async()=>{for(const a of alts)for(const x of a.secs)if(isFinite(x.lat)&&!x.ort){x.ort=await placeOf(x.lat,x.lon);if(RS.dir===k)renderReise();}})();
     }catch(e){if(!(RS.data[k]&&RS.data[k].alts))RS.data[k]={err:errText(e)};/* sonst letzten Stand behalten */}
     renderReise();}
