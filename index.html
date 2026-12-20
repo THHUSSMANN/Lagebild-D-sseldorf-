@@ -1950,6 +1950,10 @@ body.inview #stau-src{font-size:17px;font-weight:600;opacity:.85}
 a.sonos-web{text-decoration:none;color:inherit;margin-top:10px}
 a.sonos-web .ss-ic{background:linear-gradient(160deg,#3a3a3c,#1c1c1e)!important;color:#fff}
 a.sonos-web .ss-ic svg{width:22px;height:22px}
+/* 20.12.: Schnittstellen & Status auf dem iPhone untereinander statt seitlich scrollen */
+@media (max-width:700px){#sources table,#sources tbody,#sources tr,#sources td{display:block;width:auto}#sources thead{display:none}#sources tr{padding:12px 0;border-bottom:1px solid var(--line)}#sources tr:last-child{border-bottom:0}#sources td{padding:0;border:0;white-space:normal;overflow-wrap:anywhere}#sources td+td{margin-top:4px}#sources td:last-child{margin-top:8px}#sources .mono{color:var(--muted)}}
+@media (min-width:701px){#sources td{white-space:normal}#sources td.mono{overflow-wrap:anywhere}#sources td:last-child{width:30%;min-width:190px}}
+#sources .pill{white-space:normal;max-width:100%;padding:4px 11px;border-radius:16px;line-height:1.3;text-align:left}
 </style>
 </head>
 <body>

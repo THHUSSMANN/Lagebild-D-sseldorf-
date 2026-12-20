@@ -668,7 +668,8 @@ async function loadRheinWV(uuid,now){const box=$("pegel-wv");if(!box)return;
       pts.map(x=>{const dd=x.value-now;return '<div class="li"><span class="tag">'+new Date(x.timestamp).toLocaleString("de-DE",{weekday:"short",hour:"2-digit",minute:"2-digit"})+'</span><div class="t"><b>'+fmt(x.value/100,2)+' m</b>'+(x.type==="estimate"?' <span class="muted small">Abschätzung</span>':'')+'</div><div class="r muted small">'+(dd>0?"+":"")+fmt(dd)+' cm</div></div>';}).join("")+'</div>'+
       '<div class="muted small">Vorhersagen sind Schätzungen.</div>';
     setStatus("pegelwv",true);
-  }catch(e){box.innerHTML='';setStatus("pegelwv",false,errText(e));}}
+  }catch(e){if(/HTTP 404/.test(String(e&&e.message))){/* Pegel ohne Vorhersage (z. B. Dortmund) */box.innerHTML='<div class="muted small" style="margin-top:8px">Für diesen Pegel gibt es keine Wasserstandsvorhersage.</div>';setStatus("pegelwv",true,"keine Vorhersage hier");return;}
+    box.innerHTML='';setStatus("pegelwv",false,errText(e));}}
 
 /* Schiffe: eingebettete AIS-Karte (VesselFinder), erst beim Öffnen laden */
 let SHIPS_KEY="";
@@ -1774,9 +1775,9 @@ async function loadWindy(){
     window.WINDY_AT=Date.now();setStatus("windy",true);windySt("✓ Windy ist aktiv – "+cams.length+" Webcams rund um "+(C.name||"den Ort")+". Zu sehen unter „Webcams“.","ok");
   }catch(e){setStatus("windy",false,errText(e));windySt("✕ Windy antwortet nicht: "+errText(e)+(/40[13]/.test(String(e))?" – Schlüssel prüfen (Webcams API gewählt? evtl. ein paar Minuten warten).":""),"err");box.innerHTML=stateBox("Öffentliche Webcams nicht verfügbar – "+errText(e)+".");}
 }
-async function loadSammler(){try{const d=await getData("status.json");const bad=Object.entries(d.data||{}).filter(([k,v])=>v!=="ok");{/* 18.12.: nach Anbieter bündeln; „ok (vom …)“ = alter, aber gültiger Stand */const G={},grp=k=>/^(efa|stops|stoerungen)/.test(k)?"VRR":/^nina/.test(k)?"NINA-Warnungen":/^blaulicht/.test(k)?"Presseportal":/^einsaetze/.test(k)?"Einsätze":k.replace(/\.json$/,"");
+async function loadSammler(){try{const d=await getData("status.json");const SN0=d.since||{},err=Object.entries(d.data||{}).filter(([k,v])=>!/^ok/i.test(String(v))),bad=err.filter(([k])=>!(SN0[k]&&Date.now()-new Date(SN0[k])<40*6e4)),kurz=err.length-bad.length;/* 20.12.: „ok (stündlich)“ ist kein Fehler; Aussetzer unter 40 min nur als Hinweis */{/* 18.12.: nach Anbieter bündeln; „ok (vom …)“ = alter, aber gültiger Stand */const G={},grp=k=>/^(efa|stops|stoerungen)/.test(k)?"VRR":/^nina/.test(k)?"NINA-Warnungen":/^blaulicht/.test(k)?"Presseportal":/^einsaetze/.test(k)?"Einsätze":k.replace(/\.json$/,"");
    const SN=d.since||{},NOW=Date.now();Object.entries(d.data||{}).forEach(([k,v])=>{if(/^ok/i.test(String(v)))return;if(SN[k]&&NOW-new Date(SN[k])<40*6e4)return;/* kurze Aussetzer (<40 min) nicht melden */const g=grp(k);(G[g]=G[g]||{n:0,why:""}).n++;if(!G[g].why)G[g].why=String(v).replace(/^Fehler:\s*/,"");});
-   SYS.sam={bad:Object.keys(G),grp:G,gen:+new Date(d.generated)};sysPaint();}setStatus("sammler",!bad.length||bad.length<5,"Lauf "+dataAge(d)+(bad.length?" · "+bad.length+" Quelle(n) mit Fehler":""));}catch(e){SYS.sam={bad:[],gen:0,err:1};sysPaint();setStatus("sammler",false,"noch keine Daten – GitHub Pages auf „GitHub Actions“ umstellen");}}
+   SYS.sam={bad:Object.keys(G),grp:G,gen:+new Date(d.generated)};sysPaint();}setStatus("sammler",!bad.length||bad.length<5,"Lauf "+dataAge(d)+(bad.length?" · "+bad.length+(bad.length===1?" Quelle":" Quellen")+" mit Fehler":"")+(kurz?" · "+kurz+" kurz unterbrochen":""));}catch(e){SYS.sam={bad:[],gen:0,err:1};sysPaint();setStatus("sammler",false,"noch keine Daten – GitHub Pages auf „GitHub Actions“ umstellen");}}
 
 
 // ================= Autobahn: Staus & Behinderungen =================
