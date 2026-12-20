@@ -64,7 +64,6 @@ const SRC={
   radar:{name:"Regenradar",prov:"Deutscher Wetterdienst (GeoServer)",url:"https://maps.dwd.de/",ep:"maps.dwd.de/geoserver/dwd/wms · Niederschlagsradar"},
   pegelwv:{name:"Rhein-Vorhersage",prov:"WSV PEGELONLINE / BfG",url:"https://www.pegelonline.wsv.de/webservice/dokuRestapi",ep:"pegelonline.wsv.de …/WV/measurements.json"},
   ships:{name:"Schiffe (AIS-Karte)",prov:"VesselFinder (eingebettete Karte)",url:"https://www.vesselfinder.com/embed",ep:"vesselfinder.com/aismap.js"},
-  flights:{name:"Flugzeuge über Düsseldorf",prov:"adsb.fi Open Data (über Datensammler)",url:"https://github.com/adsbfi/opendata",ep:"opendata.adsb.fi/api/v2/lat/…/lon/…/dist/…"},
   fb:{name:"Fußball (Fortuna, BVB)",prov:"OpenLigaDB (frei, ohne Schlüssel)",url:"https://www.openligadb.de",ep:"api.openligadb.de/getmatchdata/…"},
   tm:{name:"Großveranstaltungen",prov:"Ticketmaster Discovery API (eigener Schlüssel)",url:"https://developer.ticketmaster.com/",ep:"app.ticketmaster.com/discovery/v2/events.json"}
 };
@@ -693,25 +692,6 @@ document.addEventListener("click",e=>{const b=e.target.closest("#ships-pos [data
     err=>{b.disabled=false;b.innerHTML=g;const s=$("ships-box");if(s)s.insertAdjacentHTML("afterbegin",'<p class="muted small" style="margin:0 0 8px">Standort nicht verfügbar'+(err.code===1?' – bitte in Safari den Standortzugriff für diese Seite erlauben.':'.')+'</p>');},
     {enableHighAccuracy:true,timeout:12000,maximumAge:60000});});
 
-/* Flugzeuge über Düsseldorf – erst direkt, sonst Stand des Datensammlers */
-async function loadFlights(){const box=$("flights");if(!box)return;const lat=51.2895,lon=6.7668;let ac=null,src="live";
-  try{let d;try{d=await getJSON("https://opendata.adsb.fi/api/v2/lat/"+lat+"/lon/"+lon+"/dist/16");}catch(e1){d=await getJSON("https://api.airplanes.live/v2/point/"+lat+"/"+lon+"/16");}ac=(d.ac||d.aircraft||[]).map(a=>({cs:(a.flight||"").trim(),reg:a.r||"",type:a.t||"",alt:a.alt_baro,gs:a.gs,lat:a.lat,lon:a.lon,trk:a.track}));}
-  catch(e){try{const d=await getData("flights.json");ac=(d.data&&d.data.ac)||[];src="Stand "+dataAge(d);}catch(e2){setStatus("flights",false,errText(e2));box.innerHTML=stateBox("Flugdaten nicht verfügbar.",link("https://globe.adsb.fi/?lat=51.29&lon=6.77&zoom=10","Live-Karte"));return;}}
-  ac=ac.filter(a=>isFinite(a.lat)).map(a=>({...a,km:distKm(lat,lon,a.lat,a.lon)})).sort((a,b)=>a.km-b.km);
-  const alt=a=>a.alt==="ground"?"am Boden":isFinite(a.alt)?fmt(a.alt*0.3048/1000,1)+" km":"–";
-  box.innerHTML='<div class="facts">'+fact(String(ac.length),"Flugzeuge im Umkreis 30 km")+fact(String(ac.filter(a=>a.alt==="ground").length),"am Boden (Flughafen)")+'</div>'+
-    (ac.length?'<div class="list">'+ac.slice(0,12).map(a=>'<div class="li"><span class="tag">'+esc(a.cs||a.reg||"?")+'</span><div class="t">'+esc(a.type||"")+(a.reg&&a.cs?' <span class="muted small">'+esc(a.reg)+'</span>':'')+'</div><div class="r muted small">'+alt(a)+(isFinite(a.gs)&&a.alt!=="ground"?" · "+fmt(a.gs*1.852)+" km/h":"")+'</div></div>').join("")+'</div>':'')+
-    '<div class="muted small">'+(src==="live"?"Live":"Datensammler, "+src)+' · adsb.fi Open Data · '+link("https://globe.adsb.fi/?lat=51.29&lon=6.77&zoom=10","Live-Karte")+'</div>';
-  setStatus("flights",true,src==="live"?"":src);flightsMap(ac,lat,lon);}
-
-let FMAP=null,FLAY=null;
-function flightsMap(ac,lat,lon){const el=$("flights-map");if(!el||typeof L==="undefined")return;
-  if(!FMAP){FMAP=L.map(el,{zoomControl:false,attributionControl:true,scrollWheelZoom:false}).setView([lat,lon],10);baseTiles(false).forEach(l=>l.addTo(FMAP));FLAY=L.layerGroup().addTo(FMAP);
-    L.circleMarker([51.2895,6.7668],{radius:5,color:"#fff",weight:2,fillColor:"#e53935",fillOpacity:1}).bindTooltip("Flughafen DUS").addTo(FMAP);}
-  FLAY.clearLayers();ac.forEach(a=>{const r=isFinite(a.trk)?a.trk-45:-45;
-    L.marker([a.lat,a.lon],{icon:L.divIcon({className:"",html:'<div class="plane-ic" style="transform:rotate('+r+'deg)">✈︎</div>',iconSize:[20,20],iconAnchor:[10,10]})})
-     .bindTooltip(esc((a.cs||a.reg||"?")+(a.type?" · "+a.type:"")+(a.alt==="ground"?" · am Boden":isFinite(a.alt)?" · "+fmt(a.alt*0.3048)+" m":"")),{direction:"top"}).addTo(FLAY);});
-  setTimeout(()=>FMAP.invalidateSize(),80);}
 /* Großveranstaltungen über Ticketmaster (eigener kostenloser Schlüssel) */
 let TMKEY=load("tm")||"";
 let TMSCOPE=load("tmscope")||"dus";if(TMSCOPE==="sport")TMSCOPE="dus";
@@ -773,7 +753,7 @@ async function loadTM(){const box=$("tm-list");if(!box)return;const SPORT=false,
 {const i=$("tm"),b=$("tm-save");if(i&&b){i.value=TMKEY;b.addEventListener("click",()=>{TMKEY=i.value.trim();store("tm",TMKEY);loadTM();b.textContent="Gespeichert ✓";setTimeout(()=>b.textContent="Speichern",1500);});}}
 
 /* Karten und Listen erst laden, wenn die Ansicht sichtbar ist */
-function lazyViews(){setTimeout(()=>{try{radarInit();shipsInit();const f=$("flights");if(f&&f.offsetParent&&(!window.FL_AT||Date.now()-window.FL_AT>6e4)){window.FL_AT=Date.now();loadFlights();}}catch(e){}},250);}
+function lazyViews(){setTimeout(()=>{try{radarInit();shipsInit();}catch(e){}},250);}
 window.addEventListener("hashchange",lazyViews);document.addEventListener("click",lazyViews);lazyViews();
 /* Wetter: unter „Wetter jetzt“ nur ein Bereich sichtbar, Auswahl über Reiter (wird gemerkt) */
 function wxTab(k){document.querySelectorAll("#wx-seg [data-wx]").forEach(b=>b.classList.toggle("on",b.dataset.wx===k));document.querySelectorAll("[data-wxp]").forEach(p=>p.hidden=p.dataset.wxp!==k);store("wx_tab",k);if(k==="radar")setTimeout(()=>{try{radarInit();}catch(e){}},50);}

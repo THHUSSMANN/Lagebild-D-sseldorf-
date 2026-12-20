@@ -1309,14 +1309,13 @@ header #headnav a.hn-bad,header #headnav a.hn-crit{border-color:color-mix(in srg
 .fb-meta .badge{display:inline-block;margin-bottom:6px;padding:3px 12px;border-radius:999px;font:700 13px var(--f-body);letter-spacing:.04em;text-transform:uppercase}
 .fb-meta .badge.h{background:color-mix(in srgb,var(--ok) 22%,transparent);color:var(--ok)}.fb-meta .badge.a{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--accent)}
 .tm-li .tm-venue{display:block;font:600 16px/1.25 var(--f-body);color:var(--fg);margin:1px 0 2px}
-/* v320: Regenradar und Flugkarte ruhiger: Grundkarte grau, Radar/Flugzeuge farbig, iOS-Zoom ausgeblendet */
-#radar-map .leaflet-tile-pane>.leaflet-layer:not(.radar-wms),#flights-map .leaflet-tile-pane>.leaflet-layer{filter:grayscale(1) contrast(.85) brightness(1.08)}
-:root[data-theme="dark"] #radar-map .leaflet-tile-pane>.leaflet-layer:not(.radar-wms),:root[data-theme="dark"] #flights-map .leaflet-tile-pane>.leaflet-layer{filter:grayscale(1) invert(.88) hue-rotate(180deg) contrast(.9)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #radar-map .leaflet-tile-pane>.leaflet-layer:not(.radar-wms),:root:not([data-theme="light"]) #flights-map .leaflet-tile-pane>.leaflet-layer{filter:grayscale(1) invert(.88) hue-rotate(180deg) contrast(.9)}}
-#radar-map .leaflet-control-attribution,#flights-map .leaflet-control-attribution{background:rgba(0,0,0,.35)!important;color:rgba(255,255,255,.8)!important;font-size:10px!important;border-radius:8px 0 0 0;padding:1px 6px}
-#radar-map .leaflet-control-attribution a,#flights-map .leaflet-control-attribution a{color:inherit!important}
+/* v320: Regenradar ruhiger: Grundkarte grau, Radar farbig, iOS-Zoom ausgeblendet */
+#radar-map .leaflet-tile-pane>.leaflet-layer:not(.radar-wms){filter:grayscale(1) contrast(.85) brightness(1.08)}
+:root[data-theme="dark"] #radar-map .leaflet-tile-pane>.leaflet-layer:not(.radar-wms){filter:grayscale(1) invert(.88) hue-rotate(180deg) contrast(.9)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #radar-map .leaflet-tile-pane>.leaflet-layer:not(.radar-wms){filter:grayscale(1) invert(.88) hue-rotate(180deg) contrast(.9)}}
+#radar-map .leaflet-control-attribution{background:rgba(0,0,0,.35)!important;color:rgba(255,255,255,.8)!important;font-size:10px!important;border-radius:8px 0 0 0;padding:1px 6px}
+#radar-map .leaflet-control-attribution a{color:inherit!important}
 .radar-leg i{width:12px;height:12px;border-radius:50%}
-.plane-ic{font-size:20px;line-height:20px;text-shadow:0 1px 3px rgba(0,0,0,.6);transform-origin:center}
 .tabseg button{flex:1 1 auto!important;padding:0 8px!important}
 /* v322: Fußball in Vereinsfarben */
 .fb-card{border-top:6px solid var(--club1)!important;background-image:linear-gradient(180deg,color-mix(in srgb,var(--club1) 16%,transparent),transparent 140px)!important}
@@ -2437,12 +2436,9 @@ a.sonos-web .ss-ic svg{width:22px;height:22px}
 <div class="grid">
   <section class="card wide">
     <div class="card-head"><h2 id="cam-title">Webcams</h2><span class="src">Webcam-Seiten · Windy · Autobahn GmbH · antippen öffnet die Live-Ansicht</span></div>
-    <div class="seg tabseg" data-tabs="cam"><button type="button" data-t="live" class="on">Kameras</button><button type="button" data-t="air">Flüge</button><button type="button" data-t="ab">Autobahn</button></div>
+    <div class="seg tabseg" data-tabs="cam"><button type="button" data-t="live" class="on">Kameras</button><button type="button" data-t="ab">Autobahn</button></div>
     <div data-tp="cam:live"><div id="webcam-links"></div></div>
     <div data-tp="cam:live"><div id="webcams-public"></div></div>
-    <div data-tp="cam:air" hidden><div class="sublbl">Flugzeuge über Düsseldorf</div>
-    <div class="map" id="flights-map" style="height:320px;border-radius:14px;overflow:hidden;margin-bottom:12px"></div>
-    <div id="flights" style="margin-bottom:14px"><div class="state">wird geladen …</div></div></div>
     <div data-tp="cam:ab" hidden><div class="sublbl">Autobahn-Webcams</div>
     <div id="webcams"><div class="state">wird geladen …</div></div></div>
   </section>
