@@ -1953,6 +1953,24 @@ a.sonos-web .ss-ic svg{width:22px;height:22px}
 @media (max-width:700px){#sources table,#sources tbody,#sources tr,#sources td{display:block;width:auto}#sources thead{display:none}#sources tr{padding:12px 0;border-bottom:1px solid var(--line)}#sources tr:last-child{border-bottom:0}#sources td{padding:0;border:0;white-space:normal;overflow-wrap:anywhere}#sources td+td{margin-top:4px}#sources td:last-child{margin-top:8px}#sources .mono{color:var(--muted)}}
 @media (min-width:701px){#sources td{white-space:normal}#sources td.mono{overflow-wrap:anywhere}#sources td:last-child{width:30%;min-width:190px}}
 #sources .pill{white-space:normal;max-width:100%;padding:4px 11px;border-radius:16px;line-height:1.3;text-align:left}
+/* 20.12.: Reise & Verkehr – eine Zeile je Strecke, nur echte Störungen */
+#rs-dir.rl{display:block!important;margin:14px 0 0!important;padding:0!important;border-radius:22px!important;overflow:hidden;background:var(--panel-2)!important;border:1px solid var(--line)!important}
+#rs-dir.rl button,#rs-dir.rl button.on{display:grid!important;grid-template-columns:14px 1fr auto;gap:14px;align-items:center;width:100%;min-height:68px;margin:0!important;padding:10px 16px!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:none!important;color:var(--fg)!important;text-align:left!important;animation:none!important}
+#rs-dir.rl button::before{content:none!important}#rs-dir.rl button+button{border-top:1px solid var(--line)!important}
+#rs-dir.rl button.on{background:color-mix(in srgb,var(--accent) 16%,transparent)!important}
+.rl-p{width:14px;height:14px;border-radius:50%;background:var(--muted)}.rl-ok .rl-p{background:#34c759}.rl-warn .rl-p{background:#ff9f0a}.rl-bad .rl-p{background:#ff3b30}
+.rl-t{display:flex;flex-direction:column;gap:2px;min-width:0}.rl-t b{font:600 17px/1.25 var(--f-body)}.rl-t span{font:500 14.5px/1.3 var(--f-body);color:var(--muted)}
+.rl-warn .rl-t span,.rl-bad .rl-t span{color:var(--fg)}.rl-m{font:600 17px var(--f-body);white-space:nowrap}
+.sr-h{font:600 19px/1.3 var(--f-body)!important;margin:24px 2px 10px!important}
+.sr-l{border-radius:22px;overflow:hidden;background:var(--panel-2);border:1px solid var(--line)}
+.sr{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;min-height:66px;padding:10px 16px;cursor:pointer}.sr+.sr{border-top:1px solid var(--line)}
+.sr-r{min-width:52px;text-align:center;font:700 15px/1 var(--f-display);padding:8px 9px;border-radius:10px;background:color-mix(in srgb,var(--fg) 14%,transparent)}.sr-r.ab{background:#1f4e9c;color:#fff}.sr-r.bs{background:#f5c400;color:#111}
+.sr-t{display:flex;flex-direction:column;gap:2px;min-width:0}.sr-t b{font:600 16px/1.3 var(--f-body);overflow-wrap:anywhere}.sr-t span{font:500 14.5px/1.3 var(--f-body);color:var(--muted)}
+.sr-d{font:700 16px var(--f-body);white-space:nowrap;color:color-mix(in srgb,#ff9f0a 75%,var(--fg))}.sr.bad .sr-d{color:var(--bad)}
+.sr-ok{display:flex;align-items:center;gap:12px;font:500 16px/1.35 var(--f-body);padding:15px 16px;border-radius:22px;background:var(--panel-2);border:1px solid var(--line)}.sr-ok::before{content:"";flex:none;width:14px;height:14px;border-radius:50%;background:#34c759}.sr-ok.w::before{background:#ff9f0a}
+#rs-map{margin-top:16px}
+/* Reiter „Verkehr“: nur Karte */
+#v-staus #vl-body#vl-body :is(#vl-cat,#vl-all,#vl-facts,#vl-empty,#mapcity-dus,#mapcity-datteln){display:none!important}
 </style>
 </head>
 <body>
@@ -2240,17 +2258,10 @@ a.sonos-web .ss-ic svg{width:22px;height:22px}
   <div class="rs-quick" id="rs-quick"></div>
   <div class="seg" id="rs-start" aria-label="Startpunkt"></div>
   <div class="seg" id="rs-dir"></div>
-  <div id="rs-alts"><div class="state">wird berechnet …</div></div>
-  <div id="rs-map" class="map rsmap" role="img" aria-label="Karte der Fahrt"></div>
   <div id="rs-incs"></div>
-  <h3 class="sub2 vl-h" id="prio-h">Meine Autobahnstrecken</h3>
-
-  <div class="ttab">
-  <div id="prio"></div>
-  </div>
-  <div id="stau-detail" hidden></div>
-  <div class="tnote muted small" id="tnote">Zeile antippen für Details · Fahrzeit: TomTom · Strecken: Autobahn GmbH, 60 km Umkreis</div>
-  
+  <div id="rs-map" class="map rsmap" role="img" aria-label="Karte der Fahrt"></div>
+  <div id="rs-alts"><div class="state">wird berechnet …</div></div>
+  <div hidden><h3 id="prio-h">Meine Strecken</h3><div id="prio"></div><div id="stau-detail" hidden></div></div><!-- Daten für Lage-Mail und Startseite -->
   </div>
   <div data-rsp="bahn" hidden>
   <div class="seg" id="rs-tdir"></div>
@@ -2301,10 +2312,10 @@ a.sonos-web .ss-ic svg{width:22px;height:22px}
   </div>
   <div id="stau-map" class="map vl-map" role="img" aria-label="Verkehrskarte"></div>
   <label class="muted small vl-map" style="display:inline-flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="ttflow"> Verkehrsfluss aller Straßen einfärben (grün = frei, gelb/rot = Stau)</label>
-  <div class="legend vl-map"><span class="tt-leg"><i style="background:linear-gradient(90deg,#f3c623,#f08a00,#d62d20,#8b0000)"></i>Stau leicht → schwer (alle Straßen)</span><span><i style="background:#d62d20"></i>Stau</span><span><i style="background:#f0a020"></i>stockend</span><span><i style="background:#7d1f6b"></i>Sperrung</span><span><i style="background:#8a9aa5"></i>Baustelle</span></div>
+  <div class="legend vl-map"><span class="tt-leg"><i style="background:linear-gradient(90deg,#f3c623,#f08a00,#d62d20,#8b0000)"></i>Stau leicht → schwer (alle Straßen)</span><span><i style="background:#d62d20"></i>Stau</span><span><i style="background:#f0a020"></i>stockend</span><span><i style="background:#7d1f6b"></i>Sperrung</span></div>
   <div id="mapcity-route" class="mapcity vl-map" hidden></div>
   <div class="vlcat" id="vl-cat" role="tablist" aria-label="Verkehrslage">
-    <button type="button" data-vl="stau">Staus<b class="n"></b></button><button type="button" data-vl="unfall">Unfälle &amp; Behinderungen<b class="n"></b></button><button type="button" data-vl="sperr">Sperrungen<b class="n"></b></button><button type="button" data-vl="bau">Baustellen<b class="n"></b></button><button type="button" data-vl="event" class="vl-dus">Veranstaltungen<b class="n"></b></button><button type="button" data-vl="next" class="vl-dus">Demnächst (7 Tage)<b class="n"></b></button>
+    <button type="button" data-vl="stau">Staus<b class="n"></b></button><button type="button" data-vl="unfall">Unfälle &amp; Behinderungen<b class="n"></b></button><button type="button" data-vl="sperr">Sperrungen<b class="n"></b></button><button type="button" data-vl="bau">Baustellen<b class="n"></b></button>
   </div>
   <div class="vlfacts" id="vl-facts"></div>
     <div class="vl-sec" id="vl-all"><h3 class="sub2 vl-h" id="vl-all-h">Meldungen</h3><div id="vl-merged"><div class="state">wird geladen …</div></div></div>

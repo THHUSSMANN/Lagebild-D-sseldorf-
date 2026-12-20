@@ -1927,10 +1927,11 @@ function renderCarRoutes(){const box=$("car-routes");if(!box)return;CARR=[];cons
 let CARR=[],MAPFOCUS=0;const RWCACHE={};
 function routeParse(rt){const pts=(rt.legs||[]).flatMap(l=>l.points||[]);const ins=(rt.guidance&&rt.guidance.instructions)||[];
   const roadAt=idx=>{let best=null;for(const x of ins){if(x.pointIndex<=idx)best=x;else break;}return best?[(best.roadNumbers||[]).join("/"),best.street].filter(Boolean).join(" · "):"";};
+  const cumK=i=>{let t=0;for(let k=0;k<i&&k+1<pts.length;k++)t+=distKm(pts[k].latitude,pts[k].longitude,pts[k+1].latitude,pts[k+1].longitude);return t;};
   const CATS={JAM:"Stau",ROAD_WORK:"Baustelle",ROAD_CLOSURE:"Sperrung",OTHER:"Behinderung"};
   const secs=(rt.sections||[]).filter(x=>x.sectionType==="TRAFFIC").map(x=>{const p=pts[x.startPointIndex]||{};
     let len=0;for(let k=x.startPointIndex;k<x.endPointIndex&&k+1<pts.length;k++)len+=distKm(pts[k].latitude,pts[k].longitude,pts[k+1].latitude,pts[k+1].longitude);
-    return {cat:CATS[x.simpleCategory]||"Behinderung",delay:Math.round((x.delayInSeconds||0)/60),speed:x.effectiveSpeedInKmh,len,road:roadAt(x.startPointIndex),lat:p.latitude,lon:p.longitude,cause:((x.tec&&x.tec.causes)||[]).map(c=>c.mainCauseCode).join(","),ort:null};});
+    return {cat:CATS[x.simpleCategory]||"Behinderung",delay:Math.round((x.delayInSeconds||0)/60),speed:x.effectiveSpeedInKmh,len,road:roadAt(x.startPointIndex),lat:p.latitude,lon:p.longitude,at:cumK(x.startPointIndex),cause:((x.tec&&x.tec.causes)||[]).map(c=>c.mainCauseCode).join(","),ort:null};});
   return {secs,pts,abs:[...new Set(ins.flatMap(x=>(x.roadNumbers||[]).filter(n=>/^A\s?\d+$/.test(n)).map(n=>n.replace(/\s/g,""))))]};}
 function svcFor(ab,svc){const key=ab+"|"+svc,c=RWCACHE[key];if(c&&(svc==="roadworks"||Date.now()-c.at<3*60e3))return c.p;
   const pr=getJSON("https://verkehr.autobahn.de/o/autobahn/"+encodeURIComponent(ab)+"/services/"+svc,20000)
@@ -1967,6 +1968,23 @@ function rwRow(x){const lines=(x.description||[]).map(v=>String(v).trim()).filte
 function incRow(x){return '<div class="jam ttj carinc" role="button" tabindex="0" data-lat="'+x.lat+'" data-lon="'+x.lon+'"><span class="tag'+(/^A\d/.test(x.road)?" ab":"")+'">'+esc(x.road.split(" · ")[0]||"Straße")+'</span><div class="t"><span class="pill '+(x.cat==="Sperrung"||x.delay>=20?"p-bad":"p-warn")+'" style="margin-right:6px"><i></i>'+esc(x.cat)+'</span>'+(x.ort?'<span class=\"ortc\">'+esc(x.ort)+'</span>':"")+esc(x.road.split(" · ")[1]||"")+'</div>'+
     '<div class="delay'+(x.delay>=20?"":x.delay>=10?" mid":" low")+'">'+(x.delay?"+"+x.delay+" min":"")+'<small>'+(x.delay?"Verzögerung":"")+'</small></div>'+
     '<div class="d">'+fmt(x.len,1)+' km'+(x.speed?' · Ø '+x.speed+' km/h':'')+' · <span style="color:var(--accent)">in Karte zeigen ›</span></div></div>';}
+/* 20.12.: Was hält mich auf dieser Strecke wirklich auf? Nur spürbare Staus (ab 2 min oder Schritttempo), Unfälle und Sperrungen; Baustellen nur, wenn sie bremsen */
+function stoer(a){if(!a)return [];const out=[];const rd=x=>{const n=String(x||"").split(" · ")[0].split("/")[0].replace(/\s/g,"");return /^[ABL]\d+$/.test(n)?n:"";};
+  (a.secs||[]).forEach(x=>{const acc=/(^|,)2(,|$)/.test(x.cause||""),cl=x.cat==="Sperrung",d=x.delay||0;
+    if(!(cl||acc||d>=2||x.cat==="Stau"&&x.speed&&x.speed<=40&&x.len>=.3))return;
+    out.push({road:rd(x.road),street:rd(x.road)?"":String(x.road||"").split(" · ").pop(),k:cl?"Sperrung":acc?"Unfall":x.cat==="Baustelle"?"Stau an Baustelle":x.cat==="Stau"?"Stau":"Zäher Verkehr",cl,acc,d,len:x.len,at:x.at,ort:x.ort,lat:x.lat,lon:x.lon});});
+  const near=w=>out.some(x=>isFinite(x.lat)&&distKm(x.lat,x.lon,w.lat,w.lon)<3+(+x.len||0));
+  (a.ab||[]).forEach(w=>{const J=w.jam,d=J&&J.delay||0;if(!w.cl&&(near(w)||!(w.acc||d>=2||J&&J.kind==="stau"&&J.delay==null)))return;
+    out.push({road:w.ab,k:w.cl?"Sperrung":w.acc?"Unfall":J.kind==="stau"?"Stau":"Zäher Verkehr",cl:!!w.cl,acc:!!w.acc,d,len:J&&J.len||0,at:w.at,ort:w.ort,lat:w.lat,lon:w.lon});});
+  /* gleiche Straße, gleicher Ort, gleiche Art → eine Meldung */
+  const m=[];out.sort((x,y)=>x.at-y.at).forEach(x=>{const y=m.find(z=>z.road===x.road&&z.k===x.k&&z.ort&&z.ort===x.ort);if(y&&!x.cl){y.d+=x.d;y.len+=x.len;}else m.push({...x});});return m;}
+function stoerText(a){const S=stoer(a),cl=S.find(x=>x.cl),ac=S.find(x=>x.acc),on=l=>{const r=[...new Set(l.map(x=>x.road).filter(Boolean))].slice(0,2);return r.length?" auf der "+r.join(" und "):"";};
+  const lv=cl||a.dl>=20?"bad":a.dl>=5||S.length?"warn":"ok";
+  const t=cl?"Sperrung"+on([cl]):ac?"Unfall"+on([ac])+(a.dl>=2?" · "+a.dl+" min länger":""):a.dl>=2?a.dl+" min Stau"+on(S.filter(x=>x.d>=2).sort((x,y)=>y.d-x.d)):S.length?"kurzer Stau"+on(S):"freie Fahrt";
+  return {lv,t};}
+const stLen=k=>k>=.95?fmt(k,1).replace(/,0$/,"")+" km":k>=.1?fmt(Math.round(k*10)*100)+" m":"";
+function stRow(x){const z=[x.street,x.len&&!x.cl?(stLen(x.len)&&stLen(x.len)+" lang"):"",x.at>=1?"nach "+fmt(x.at)+" km":"gleich am Start"].filter(Boolean).join(" · ");
+  return '<div class="sr carinc '+(x.cl||x.acc||x.d>=20?"bad":"warn")+'" role="button" tabindex="0" data-lat="'+x.lat+'" data-lon="'+x.lon+'"><span class="sr-r'+(/^A/.test(x.road)?" ab":/^B/.test(x.road)?" bs":"")+'">'+esc(x.road||"Stadt")+'</span><span class="sr-t"><b class="t">'+esc(x.k+(x.ort?" bei "+x.ort:""))+'</b><span>'+esc(z)+'</span></span><span class="sr-d">'+(x.d?"+"+x.d+" min":"")+'</span></div>';}
 let MAPRT=null;
 function renderMapRoute(){const box=$("mapcity-route");if(!box)return;const r=MAPRT;if(!r){box.innerHTML="";return;}
   const n=(r.secs||[]).length,m=(r.rw||[]).length;
@@ -2020,14 +2038,8 @@ function renderAutoPrio(){const box=$("prio");if(!box||typeof RS==="undefined"||
   {const h=$("prio-h");if(h)h.innerHTML='Meine Strecken ab '+esc(RS.gps&&RS.pos?"Standort":RTN(RS.city))+' <span class="muted small">· Route TomTom, Meldungen Autobahn GmbH</span>';}
   const cards=dirs.map((d,i)=>{const D=RS.data[d[0]];const a=D&&D.alts&&D.alts[0];const to=CITYN[d[3]];
     if(!a)return '<div class="route unk"><span class="tag">PKW</span><span class="rt">→ '+esc(to)+'</span><span class="rv muted">'+(D&&D.err?"nicht verfügbar"+(/HTTP 4(03|29)/.test(D.err)?" · TomTom-Kontingent":""):"wird berechnet …")+'</span></div>';
-    const items=[...(a.ab||[]).map(w=>({...w,_c:w.cl?1:0})),...(a.rw||[]).map(w=>({...w,_rw:1}))].map(w=>({...w,km:distKm(O.lat,O.lon,w.lat,w.lon)}));
-    const cl=items.filter(x=>x._c),jams=items.filter(x=>x.jam&&!x._c).sort((x,y)=>(y.jam.delay||0)-(x.jam.delay||0)),rws=items.filter(x=>x._rw);
-    let cls="ok",val="freie Fahrt";
-    if(cl.length){cls="crit";val="Sperrung";}
-    else if(jams.length){const j=jams[0];const st=jams.some(x=>x.jam.kind==="stau");cls=st&&(j.jam.delay||0)>=20?"bad":(j.jam.delay||0)>=10?"warn":"info";val=(st?"Stau":"stockend")+(j.jam.delay!=null?" · +"+j.jam.delay+" min":"");}
-    else if(a.dl>=10){cls=a.dl>=20?"bad":"warn";val="+"+a.dl+" min Verzögerung";}
-    const via=(a.abs||[]).length?"über "+a.abs.join(", "):"ohne Autobahn";
-    const sub=[via,hm(a.min)+(a.dl>0?" (davon +"+a.dl+" min Stau)":""),cl.length?"⛔ "+(cl[0].subtitle||cl[0].title||""):"",rws.length?"🚧 "+rws.length+(rws.length===1?" Baustelle":" Baustellen"):""].filter(Boolean).join(" · ");
+    const items=[],T=stoerText(a),cls=T.lv==="bad"?"bad":T.lv==="warn"&&a.dl>=10?"warn":T.lv==="warn"?"info":"ok",val=T.t;
+    const via=(a.abs||[]).length?"über "+a.abs.join(", "):"ohne Autobahn";const sub=via+" · "+hm(a.min);
     ROUTE_ITEMS[i]=items;AUTOR[i]={t:CITYN[RS.city]+" → "+to+" ("+via+")"};
     return '<div role="button" tabindex="0" data-route="'+i+'" class="route '+cls+'"><span class="tag ab">'+esc((a.abs||[])[0]||"PKW")+'</span><span class="rt">→ '+esc(to)+'</span><span class="rv">'+esc(val)+'</span><span class="rs">'+esc(sub)+'</span></div>';});
   box.innerHTML='<div class="prio">'+cards.join("")+'</div>';
@@ -2750,8 +2762,7 @@ async function loadReise(force){if(!$("rs-alts"))return;if(!RS.city)rsCity(C.isD
       {const pv=RS.data[k]&&RS.data[k].alts;if(pv&&pv[0]&&pv[0].ab)alts[0].ab=pv[0].ab;}
       RS.data[k]={alts};
       if(GMKEY)gmTime(o,d).then(g=>{const a=alts[0];a.tt={min:a.min,dl:a.dl};a.min=g.min;a.dl=g.dl;a.arr=new Date(Date.now()+g.min*6e4);a.src="Google";if(g.km)a.km=g.km;svUpd&&RS.data[k]&&RS.data[k].alts===alts&&svUpd(k,a);renderReise();}).catch(e=>{RS.gmErr=String(e.message||e);renderReise();});
-      alts.forEach(a=>routeRW(a,["warning","closure"]).then(async l=>{a.ab=l.map(w=>({...w,jam:jamInfo(w),cl:w._svc==="closure"||w.isBlocked===true||w.isBlocked==="true"})).filter(w=>w.cl||w.jam);if(a.i===0&&RS.data[k]&&RS.data[k].alts===alts){svUpd(k,a);renderReise();}else if(RS.dir===k)renderReise();for(const w of a.ab)if(!w.ort){w.ort=await placeOf(w.lat,w.lon);if(RS.dir===k)renderReise();}}));
-      alts.forEach(a=>routeRW(a).then(async l=>{a.rw=l;if(RS.dir===k)renderReise();for(const w of l)if(!w.ort){w.ort=await placeOf(w.lat,w.lon);if(RS.dir===k&&RS.data[k]&&RS.data[k].alts&&RS.data[k].alts[RS.sel]===a)renderReise();}}));
+      alts.forEach(a=>routeRW(a,["warning","closure"]).then(async l=>{a.ab=l.filter(w=>w.future!==true&&w.future!=="true"&&!/\b(Auffahrt|Abfahrt)\b|\(aus Richtung/i.test([w.subtitle,...(w.description||[])].join(" "))).map(w=>({...w,jam:jamInfo(w),acc:/\bUnfall/i.test([w.title,...(w.description||[])].join(" ")),cl:w._svc==="closure"||w.isBlocked===true||w.isBlocked==="true"})).filter(w=>w.cl||w.jam||w.acc);if(a.i===0&&RS.data[k]&&RS.data[k].alts===alts){svUpd(k,a);renderReise();}else if(RS.dir===k)renderReise();for(const w of a.ab)if(!w.ort){w.ort=await placeOf(w.lat,w.lon);if(RS.dir===k)renderReise();}}));
       (async()=>{for(const a of alts)for(const x of a.secs)if(isFinite(x.lat)&&!x.ort){x.ort=await placeOf(x.lat,x.lon);if(RS.dir===k)renderReise();}})();
     }catch(e){if(!(RS.data[k]&&RS.data[k].alts))RS.data[k]={err:errText(e)};/* sonst letzten Stand behalten */}
     renderReise();}
@@ -2811,27 +2822,23 @@ function renderReise(){const D=RS.data;setStauTitle();try{renderAutoPrio();}catc
   // Verzögerung farbig: ab 10 min gelb, ab 20 min rot pulsierend
   const sev=a=>{if(!a)return "";const cl=(a.ab||[]).some(w=>w.cl);return cl||a.dl>=20?"dl-bad":a.dl>=10?"dl-warn":"";};
   let worst="";
-  setBtns($("rs-dir"),rsDirs().map(([k,t,,to])=>{const a=D[k]&&D[k].alts&&D[k].alts[0];const st=RS.sv[k];const sv=st?st.sv:(a&&a.dl>=20?"dl-bad":a&&a.dl>=10?"dl-warn":"");if(sv==="dl-bad"||(sv&&!worst))worst=sv;const cl=st?st.cl:false;
-    return '<button type="button" data-rsdir="'+k+'" class="cc-'+to+(RS.dir===k?" on":"")+(sv?" "+sv:"")+'">'+GMICON+t+'<small>'+(a?hm(a.min)+(a.dl>0?" · +"+a.dl+" min":" · frei"):D[k]&&D[k].err?"nicht verfügbar":"wird berechnet …")+'</small></button>';}).join(""));
+  $("rs-dir").classList.add("rl");
+  setBtns($("rs-dir"),rsDirs().map(([k,,,to])=>{const a=D[k]&&D[k].alts&&D[k].alts[0];const st=RS.sv[k];const sv=st?st.sv:(a&&a.dl>=20?"dl-bad":a&&a.dl>=10?"dl-warn":"");if(sv==="dl-bad"||(sv&&!worst))worst=sv;
+    const T=a?stoerText(a):{lv:"wait",t:D[k]&&D[k].err?"gerade nicht verfügbar":"wird berechnet …"};
+    return '<button type="button" data-rsdir="'+k+'" class="rl-'+T.lv+(RS.dir===k?" on":"")+'"><i class="rl-p" aria-hidden="true"></i><span class="rl-t"><b>'+esc(RTN(to))+'</b><span>'+esc(T.t)+'</span></span><span class="rl-m">'+(a?hm(a.min):"–")+'</span></button>';}).join(""));
   {const P=TILE_PARTS.traffic;const all=rsDirs().every(x=>D[x[0]]&&D[x[0]].alts);const nc=worst==="dl-bad"?"bad":worst==="dl-warn"?"warn":all?"ok":null;if(P._rcls!==nc){P._rcls=nc;composeTile("k-traffic","traffic");}}
   const cur=D[RS.dir];const box=$("rs-alts"),inc=$("rs-incs");
   if(!cur){box.innerHTML='<div class="state">Fahrzeit wird berechnet …</div>';inc.innerHTML="";drawReise();return;}
   if(cur.err){box.innerHTML=stateBox("Fahrzeit derzeit nicht verfügbar – "+cur.err+".");inc.innerHTML="";drawReise();return;}
   if(RS.sel>=cur.alts.length)RS.sel=0;const [o,d]=rsEnds(RS.dir);
-  box.innerHTML='<h3 class="sub2 vl-h rs-h">'+GMICON+esc((rsDirs().find(x=>x[0]===RS.dir)||RSDIRS.find(x=>x[0]===RS.dir)||[,""])[1])+'</h3><div class="muted small" style="margin:2px 2px 6px">'+(cur.alts.length>1?cur.alts.length+" Routen, die schnellste zuerst. Route antippen zeigt sie in der Karte und ihre Störungen darunter.":"Eine Route gefunden.")+'</div>'+
-    cur.alts.map(a=>{const m=(a.rw||[]).length;
+  box.innerHTML='<h3 class="sub2 vl-h rs-h">'+GMICON+esc((rsDirs().find(x=>x[0]===RS.dir)||RSDIRS.find(x=>x[0]===RS.dir)||[,""])[1])+'</h3>'+
+    cur.alts.map(a=>{
       return '<div class="alt'+(a.i===RS.sel?" on":"")+'" data-rsalt="'+a.i+'" role="button" tabindex="0"><span class="an">'+(a.i+1)+'</span><span class="at">'+hm(a.min)+' <span class="cs '+(a.dl>=20?"bad":a.dl>=10?"warn":a.dl>0?"lo":"ok")+'">'+(a.dl>0?"+"+a.dl+" Stau":"frei")+'</span></span><span class="muted small">'+fmt(a.km)+' km</span>'+
-        '<span class="ad">'+(a.i===0?"Schnellste"+(a.src?" · Zeit: Google Maps":"")+" · ":"+"+(a.min-cur.alts[0].min)+" min · ")+(a.abs.length?"über "+esc(a.abs.join(", "))+" · ":"")+'Ankunft '+hhmm(a.arr)+(a.secs.length?" · "+a.secs.length+(a.secs.length===1?" Behinderung":" Behinderungen"):"")+(a.ab&&a.ab.some(w=>w.cl)?" · ⛔ Sperrung":"")+(m?" · 🚧 "+m+(m===1?" Baustelle":" Baustellen"):"")+'</span>'+
+        '<span class="ad">'+(a.i===0?"Schnellste"+(a.src?" · Zeit: Google Maps":"")+" · ":"+"+(a.min-cur.alts[0].min)+" min · ")+(a.abs.length?"über "+esc(a.abs.join(", "))+" · ":"")+'Ankunft '+hhmm(a.arr)+'</span>'+
         (a.i===RS.sel?'<span class="ag"><a href="'+gmView(o,d,null)+'"'+(IOS?'':' target="_blank" rel="noopener"')+'>'+GMICON+'In Google Maps öffnen ↗</a><a class="sec" href="'+uberUrl(d)+'" target="_blank" rel="noopener">Uber bestellen ↗</a></span>':'')+'</div>';}).join("")+
-    '<div class="muted small" style="margin:0 2px 8px">Google Maps öffnet die Route von '+esc(o.label)+' nach '+esc(d.label)+' zur Kontrolle. Die Navigation startest du dort selbst; Alternativen zeigt Google grau zum Antippen.</div>';
-  const a=cur.alts[RS.sel];const n=a.secs.length,m=(a.rw||[]).length;
-  // TomTom und Autobahn GmbH zusammen: gleiche Stelle (< 3 km) nur einmal, Sperrungen immer
-  const near=(w)=>a.secs.some(x=>{if(!isFinite(x.lat)||!isFinite(w.lat))return false;const L=+x.len||0;return distKm(x.lat,x.lon,w.lat,w.lon)<3+(L>50?L/1000:L);});
-  const abx=a.ab?a.ab.filter(w=>w.cl||!near(w)):null;
-  inc.innerHTML='<div class="sublbl" style="margin-top:12px;font-size:15px">Staus &amp; Sperrungen auf Route '+(a.i+1)+' <span class="muted small">(TomTom live und Autobahn GmbH · gleiche Meldungen nur einmal)</span></div>'+
-    (n?a.secs.map(incRow).join(""):"")+(abx?abx.map(abRow).join(""):"")+
-    (!n&&abx&&!abx.length?'<div class="state good">Keine Staus oder Sperrungen auf dieser Route.</div>':"")+(!a.ab?'<div class="state">Meldungen der Autobahn GmbH werden geladen …</div>':"")+
-    '<div class="sublbl" style="margin-top:12px;font-size:15px">Baustellen auf Route '+(a.i+1)+' <span class="muted small">(Autobahn GmbH, in Fahrtrichtung, km ab Start)</span></div>'+(a.rw?(m?a.rw.map(rwRow).join(""):'<div class="state good">Keine Autobahn-Baustellen auf dieser Route gemeldet.</div>'):'<div class="state">wird geladen …</div>');
+    '';
+  const a=cur.alts[RS.sel],S=stoer(a),nm=(rsDirs().find(x=>x[0]===RS.dir)||[])[3];
+  inc.innerHTML='<h3 class="sr-h">Auf dem Weg nach '+esc(nm?RTN(nm):"")+(RS.sel?' <span class="muted">· Route '+(RS.sel+1)+'</span>':'')+'</h3>'+(S.length?'<div class="sr-l">'+S.map(stRow).join("")+'</div>':a.dl>=2?'<div class="sr-ok w">Dichter Verkehr, insgesamt '+a.dl+' min länger. Kein einzelner größerer Stau.</div>':a.ab?'<div class="sr-ok">Keine Staus, Unfälle oder Sperrungen.</div>':'<div class="state">Meldungen werden geprüft …</div>');
   drawReise();}
 function drawReise(){if(typeof L==="undefined"){$("rs-map").hidden=true;return;}const el=$("rs-map");el.hidden=false;if(!el.offsetWidth)return;
   if(!RSMAP){RSMAP=L.map("rs-map",{scrollWheelZoom:false,dragging:!L.Browser.mobile,tap:!L.Browser.mobile});baseTiles(true).forEach(l=>l.addTo(RSMAP));RSMAP.getContainer().classList.toggle("ttmap",!!TTKEY);RSLAY=L.layerGroup().addTo(RSMAP);}
@@ -2840,8 +2847,7 @@ function drawReise(){if(typeof L==="undefined"){$("rs-map").hidden=true;return;}
   const ord=cur.alts.filter(a=>a.i!==RS.sel).concat(cur.alts.filter(a=>a.i===RS.sel));let bounds=null;
   ord.forEach(a=>{const ll=a.pts.map(p=>[p.latitude,p.longitude]);if(ll.length<2)return;const on=a.i===RS.sel;
     if(on){L.polyline(ll,{color:"#fff",weight:10,opacity:.9,interactive:false}).addTo(RSLAY);L.polyline(ll,{color:"#0b6e8a",weight:6}).bindTooltip("Route "+(a.i+1)).addTo(RSLAY);
-      a.secs.forEach(x=>{if(isFinite(x.lat))L.circleMarker([x.lat,x.lon],{radius:8,color:"#fff",weight:2,fillColor:x.cat==="Sperrung"?"#7d1f6b":x.delay>=20?"#d62d20":x.delay>=10?"#f08a00":"#f3c623",fillOpacity:1}).bindPopup("<b>"+esc(x.cat)+"</b>"+(x.delay?"<br>+"+x.delay+" min":"")).addTo(RSLAY);});
-      (a.rw||[]).forEach(w=>L.circleMarker([w.lat,w.lon],{radius:6,color:"#fff",weight:2,fillColor:"#8a9aa5",fillOpacity:1}).bindPopup(popupHtml(w,"Baustelle")).addTo(RSLAY));
+      stoer(a).forEach(x=>{if(isFinite(x.lat))L.circleMarker([x.lat,x.lon],{radius:8,color:"#fff",weight:2,fillColor:x.cl?"#7d1f6b":x.acc||x.d>=20?"#d62d20":"#f08a00",fillOpacity:1}).bindPopup("<b>"+esc(x.k+(x.ort?" bei "+x.ort:""))+"</b>"+(x.d?"<br>+"+x.d+" min":"")).addTo(RSLAY);});
       L.marker(ll[0],{icon:L.divIcon({className:"homeic",html:"🏠",iconSize:[26,26]})}).bindTooltip("Start").addTo(RSLAY);
       L.circleMarker(ll[ll.length-1],{radius:7,color:"#14212b",weight:2,fillColor:"#fff",fillOpacity:1}).bindTooltip("Ziel").addTo(RSLAY);}
     else L.polyline(ll,{color:"#8a9aa5",weight:5,opacity:.8,dashArray:"8 8"}).bindTooltip("Route "+(a.i+1)+" antippen zum Auswählen").on("click",()=>{RS.sel=a.i;renderReise();}).addTo(RSLAY);
@@ -3109,7 +3115,7 @@ function route0(){
   document.querySelectorAll(".subtabs").forEach(el=>{const g=groupOf(el.dataset.for);
     const tabs=(GROUPS[g]||[]).filter(([x])=>tileAvailable(x));el.hidden=tabs.length<2;
     const cur=(v==="staus"||location.hash.includes("/"))?v+"/"+pane:v;el.classList.toggle("grid3",g==="verkehr");
-    el.innerHTML=tabs.map(([x,l])=>'<a href="#'+x+'" class="'+(x===cur?"on":"")+'"'+(x==="staus/karte"?' data-karte':'')+'>'+esc(x==="staus/karte"?karteLbl():l)+(x==="staus/karte"?' <span class="fcnt" id="fcnt-all"></span>':'')+'</a>').join("");});
+    el.innerHTML=tabs.map(([x,l])=>'<a href="#'+x+'" class="'+(x===cur?"on":"")+'"'+(x==="staus/karte"?' data-karte':'')+'>'+esc(x==="staus/karte"?karteLbl():l)+'</a>').join("");});
   if(typeof foldCount==="function")foldCount();
   // „Ich bin in …“ gilt für den ganzen Bereich Reise & Verkehr (Reise, Verkehrslage, Tanken, E-Laden)
   if(["staus","tanken","eladen"].includes(v)){const rc=document.querySelector(".rv-city"),vw=$("v-"+v);if(rc&&vw){const st=vw.querySelector(".subtabs");if(st&&rc.nextElementSibling!==st)st.before(rc);else if(!st&&rc.parentNode!==vw)vw.prepend(rc);}
@@ -3319,8 +3325,8 @@ function dedupVL(){const box=$("stau-list");if(!box)return;const T=(typeof TT!==
 ["tt","stau-list","traffic"].forEach(id=>{const el=$(id);if(!el)return;foldCount(id);new MutationObserver(()=>foldCount(id)).observe(el,{childList:true,subtree:true});});
 
 /* Verkehrslage: Kategorie-Knöpfe statt langer Liste */
-const VLN={stau:"Staus",unfall:"Unfälle oder Behinderungen",sperr:"Sperrungen",bau:"Baustellen",event:"Veranstaltungen",next:"neuen Meldungen in den nächsten 7 Tagen"};
-let VLK=load("vl_k");if(!VLK||VLK==="karte"||VLK==="meld")VLK="stau";
+const VLN={stau:"Staus",unfall:"Unfälle oder Behinderungen",sperr:"Sperrungen",bau:"Baustellen"};
+let VLK="stau";/* 20.12.: ohne Filterknöpfe – Karte zeigt Staus, Unfälle und Sperrungen kräftig, Baustellen blass */
 const vlVis=el=>!el.closest("[hidden]")&&!!el.closest("#vl-merged");
 function vlFacts(){const f=$("vl-facts");if(!f)return;if(typeof TT==="undefined"||!TT){f.innerHTML="";return;}
   const j=TT.jams||[];const len=j.reduce((t,x)=>t+(x.len||0),0),mx=j.length?Math.max(0,...j.map(x=>x.delay||0)):0;
@@ -3340,7 +3346,7 @@ function setVL(k){VLK=VLN[k]?k:"stau";store("vl_k",VLK);const body=$("vl-body");
   vlMapFilter();vlCount();try{vlMerge();}catch(e){}}
 // Karte: Meldungen der gewählten Kategorie kräftig, die übrigen blass
 function vlMapFilter(){if(typeof MAP==="undefined"||!MAP)return;const k=VLK;
-  const apply=g=>g&&g.eachLayer(l=>{const kt=l.options&&l.options.kat;if(!kt||!l.setStyle)return;const on=k==="next"||k==="event"||kt===k;
+  const apply=g=>g&&g.eachLayer(l=>{const kt=l.options&&l.options.kat;if(!kt||!l.setStyle)return;const on=kt!=="bau";
     if(l.options._op==null){l.options._op=l.options.opacity;l.options._fop=l.options.fillOpacity;}
     l.setStyle({opacity:on?l.options._op:.12,fillOpacity:on?l.options._fop:.1});if(on&&l.bringToFront)l.bringToFront();});
   apply(MAP._ttinc);apply(typeof MAPLAYER!=="undefined"?MAPLAYER:null);}
