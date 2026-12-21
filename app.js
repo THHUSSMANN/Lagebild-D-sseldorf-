@@ -2017,7 +2017,7 @@ function baseTiles(flow){const k=encodeURIComponent(TTKEY||"");if(!TTKEY)return 
   const o=[ttBase()];if(flow)o.push(ttFlow());return o;}
 function ensureMap(){
   if(typeof L==="undefined")return null;
-  if(!MAP){MAP=L.map("stau-map",{scrollWheelZoom:false,dragging:!L.Browser.mobile,tap:!L.Browser.mobile}).setView([C.center.lat,C.center.lon],10);MAPLAYER=L.layerGroup().addTo(MAP);}
+  if(!MAP){MAP=L.map("stau-map",{scrollWheelZoom:false,dragging:!L.Browser.mobile,tap:!L.Browser.mobile}).setView([C.center.lat,C.center.lon],10);MAPLAYER=L.layerGroup().addTo(MAP);mapFS(MAP);}
   applyMapMode();
   if(MAP._home){MAP._home.remove();MAP._home=null;}
   {const H=HOMES[C.key];if(H)MAP._home=L.marker([H.lat,H.lon],{icon:L.divIcon({className:"homeic",html:"🏠",iconSize:[26,26]})}).bindTooltip("Meine Adresse").addTo(MAP);}
@@ -2867,7 +2867,7 @@ function rsView(v,scroll){v="strecke";RSV=v;rsViewSw();if(v==="strecke"){drawRei
 document.addEventListener("click",e=>{const b=e.target.closest("[data-rsv]");if(b)rsView(b.dataset.rsv);});
 {const st=$("rs-stadt");if(st)["stau-map","ttflow","gmaps"].forEach(id=>{let el=$(id);if(!el)return;if(id==="ttflow")el=el.closest("label");if(id==="gmaps"){const m=$("rs-map");if(m)m.after(el);return;}st.append(el);if(id==="ttflow"){const lg=document.querySelector("#vl-body .legend");if(lg)st.append(lg);}});}
 function drawReise(){rsViewSw();if(typeof L==="undefined"){$("rs-map").hidden=true;return;}const el=$("rs-map");el.hidden=RSV==="stadt";if(el.hidden)return;if(!el.offsetWidth)return;
-  if(!RSMAP){RSMAP=L.map("rs-map",{scrollWheelZoom:false,dragging:!L.Browser.mobile,tap:!L.Browser.mobile});baseTiles(true).forEach(l=>l.addTo(RSMAP));RSMAP.getContainer().classList.toggle("ttmap",!!TTKEY);RSLAY=L.layerGroup().addTo(RSMAP);}
+  if(!RSMAP){RSMAP=L.map("rs-map",{scrollWheelZoom:false,dragging:!L.Browser.mobile,tap:!L.Browser.mobile});baseTiles(true).forEach(l=>l.addTo(RSMAP));RSMAP.getContainer().classList.toggle("ttmap",!!TTKEY);RSLAY=L.layerGroup().addTo(RSMAP);mapFS(RSMAP);}
   RSMAP.invalidateSize();RSLAY.clearLayers();const cur=RS.data[RS.dir];
   if(!cur||!cur.alts){const [o,d]=rsEnds(RS.dir);RSMAP.fitBounds([[o.lat,o.lon],[d.lat,d.lon]],{padding:[20,20]});return;}
   const ord=cur.alts.filter(a=>a.i!==RS.sel).concat(cur.alts.filter(a=>a.i===RS.sel));let bounds=null;
@@ -3022,7 +3022,7 @@ let EGM="";
 function renderEL(){const box=$("el-list");if(!ELD)return;const l=ELF==="fast"?ELD.filter(x=>x.kw>=50):ELD;
   const nav=x=>IOS?"comgooglemaps://?daddr="+x.lat+","+x.lon+"&directionsmode=driving":"https://www.google.com/maps/dir/?api=1&travelmode=driving&dir_action=navigate&destination="+x.lat+","+x.lon;
   const info=x=>esc([x.so.join(", "),x.cap?x.cap+" Ladepunkte":"",x.fee==="no"?"kostenlos":"",x.oh==="24/7"?"rund um die Uhr":x.oh||""].filter(Boolean).join(" · "));
-  if(typeof L!=="undefined"){$("el-map").hidden=false;if(!ELMAP){ELMAP=L.map("el-map",{scrollWheelZoom:false,dragging:!L.Browser.mobile,tap:!L.Browser.mobile});baseTiles(false).forEach(l=>l.addTo(ELMAP));ELMAP.getContainer().classList.toggle("ttmap",!!TTKEY);ELLAY=L.layerGroup().addTo(ELMAP);}
+  if(typeof L!=="undefined"){$("el-map").hidden=false;if(!ELMAP){ELMAP=L.map("el-map",{scrollWheelZoom:false,dragging:!L.Browser.mobile,tap:!L.Browser.mobile});baseTiles(false).forEach(l=>l.addTo(ELMAP));ELMAP.getContainer().classList.toggle("ttmap",!!TTKEY);ELLAY=L.layerGroup().addTo(ELMAP);mapFS(ELMAP);}
     ELMAP.invalidateSize();ELLAY.clearLayers();
     L.circleMarker([ELP.lat,ELP.lon],{radius:6,color:"#14212b",weight:2,fillColor:"#fff",fillOpacity:1}).bindTooltip(ELP.name).addTo(ELLAY);
     l.slice(0,300).forEach(x=>L.circleMarker([x.lat,x.lon],{radius:7,color:"#fff",weight:2,fillColor:x.kw>=50?"#0b6e8a":"#2e9d5b",fillOpacity:1}).bindPopup('<b>'+esc(x.name)+'</b><br>'+(x.kw?fmt(x.kw,0)+' kW · ':'')+info(x)+(x.addr?'<br>'+esc(x.addr):'')+'<br><a href="'+nav(x)+'" target="_blank" rel="noopener">Route in Google Maps ↗</a>').addTo(ELLAY));
@@ -3828,6 +3828,14 @@ if(!(/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacInt
  function back(){if(mo){mo.disconnect();mo=null;}if(marks){marks.forEach(([m,el])=>{m.parentNode.insertBefore(el,m);m.remove();});marks=null;}}
  if(pop){pop.addEventListener("close",back);
   $("efa-stops").addEventListener("click",e=>{const b=e.target.closest("[data-stop]");if(!b)return;const lab=[...b.childNodes].map(x=>x.textContent.trim()).filter(Boolean);setTimeout(()=>{open();$("efa-pop-t").textContent=lab[0]||"Abfahrten";if(mo){mo.disconnect();mo=null;}},0);});}}
+/* 21.12.: Karten im Vollbild – dort mit einem Finger verschieben und zoomen; in der Seite bleibt Scrollen frei */
+function mapFS(m){try{const c=m.getContainer();if(c.querySelector(".mapfs-btn"))return;const b=document.createElement("button");b.type="button";b.className="mapfs-btn";b.setAttribute("aria-label","Karte im Vollbild");b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';c.appendChild(b);
+  if(window.L&&L.DomEvent){L.DomEvent.disableClickPropagation(b);}let mark=null;
+  const set=on=>{if(on){mark=document.createComment("map");c.parentNode.insertBefore(mark,c);document.body.appendChild(c);c.classList.add("mapfs");document.body.classList.add("mapfs-open");b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';b.setAttribute("aria-label","Vollbild schließen");m.dragging.enable();m.touchZoom.enable();}
+   else{c.classList.remove("mapfs");document.body.classList.remove("mapfs-open");if(mark){mark.parentNode.insertBefore(c,mark);mark.remove();mark=null;}b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';b.setAttribute("aria-label","Karte im Vollbild");if(L.Browser.mobile)m.dragging.disable();}
+   setTimeout(()=>m.invalidateSize(),80);};
+  b.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();set(!c.classList.contains("mapfs"));});
+  window.addEventListener("hashchange",()=>{if(c.classList.contains("mapfs"))set(false);});}catch(e){}}
 /* 18.12.: Systemampel (Kalender vom iPhone, Sammler, Quellen) + Änderungsliste */
 const sysAge=ms=>{const m=Math.round(ms/6e4);return m<60?m+" min":m<2880?Math.round(m/60)+" h":Math.round(m/1440)+" Tagen";};
 function sysState(){const now=Date.now(),L=[];
