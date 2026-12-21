@@ -1925,11 +1925,26 @@ function renderCarRoutes(){const box=$("car-routes");if(!box)return;CARR=[];cons
       const P=routeParse(rt);CARR[i]={t,...P};renderCarIncs();carRW(i);
     }catch(e){el.innerHTML='<span class="cs">–</span>';{const ii=$("cari-"+i);if(ii)ii.textContent="Fahrzeit derzeit nicht verfügbar";}CARR[i]={t,err:1};renderCarIncs();}
     await new Promise(z=>setTimeout(z,400));}
-    for(const r of CARR)for(const x of (r.secs||[]))if(isFinite(x.lat)&&!x.ort){x.ort=await placeOf(x.lat,x.lon);renderCarIncs();}})();}
+    for(const r of CARR)for(const x of (r.secs||[]))if(isFinite(x.lat)&&(!x.ort||!x.rdOk)){await secRoad(x);if(!x.ort)x.ort=await placeOf(x.lat,x.lon);renderCarIncs();}})();}
 let CARR=[],MAPFOCUS=0;const RWCACHE={};
+/* 21.12.: Straßennummer einer Störung am Ort selbst prüfen – erst die TomTom-Meldung an dieser Stelle, sonst die Straße unter dem Punkt */
+const rdPick=l=>{const a=(l||[]).map(n=>String(n).replace(/\s/g,"")).filter(Boolean);return a.find(n=>/^A\d+$/.test(n))||a.find(n=>/^[BLS]\d+$/.test(n))||"";};
+const ROADC={};
+async function secRoad(x){if(!TTKEY||!isFinite(x.lat)||x.rdOk)return;const k=(+x.lat).toFixed(3)+","+(+x.lon).toFixed(3);
+  if(ROADC[k]===undefined){let rn="";
+    try{const d=.012,bb=[x.lon-d,x.lat-d,x.lon+d,x.lat+d].map(v=>v.toFixed(4)).join(",");
+      const r=await getJSON("https://api.tomtom.com/traffic/services/5/incidentDetails?key="+encodeURIComponent(TTKEY)+"&bbox="+bb+"&language=de-DE&timeValidityFilter=present&fields="+encodeURIComponent("{incidents{geometry{type,coordinates},properties{roadNumbers}}}"),12000);
+      let best=1e9;(r.incidents||[]).forEach(i=>{const c=(i.geometry&&i.geometry.coordinates)||[];const P=Array.isArray(c[0])?c:[c];const n=rdPick((i.properties||{}).roadNumbers);if(!n)return;
+        P.forEach(p=>{const dd=distKm(x.lat,x.lon,p[1],p[0]);if(dd<best&&dd<1.2){best=dd;rn=n;}});});}catch(e){}
+    if(!rn&&Date.now()>TTGEO_OFF){try{const r=await getJSON("https://api.tomtom.com/search/2/reverseGeocode/"+x.lat+","+x.lon+".json?returnRoadUse=true&language=de-DE&key="+encodeURIComponent(TTKEY),12000);
+      const a=((r.addresses||[])[0]||{}).address||{};rn=rdPick(a.routeNumbers);}catch(e){}}
+    ROADC[k]=rn;}
+  const rn=ROADC[k],st=String(x.road||"").split(" · ");const street=/^[ABLSE]\d+/.test(st[0].replace(/\s/g,""))?st[1]||"":st[0];
+  x.road=rn?(street&&!/^[ABLSE]\s?\d/.test(street)?rn+" · "+street:rn):(street||"");x.rdOk=1;}
 function routeParse(rt){const pts=(rt.legs||[]).flatMap(l=>l.points||[]);const ins=(rt.guidance&&rt.guidance.instructions)||[];
-  const roadAt=idx=>{let best=null;for(const x of ins){if(x.pointIndex<=idx)best=x;else break;}return best?[(best.roadNumbers||[]).join("/"),best.street].filter(Boolean).join(" · "):"";};
   const cumK=i=>{let t=0;for(let k=0;k<i&&k+1<pts.length;k++)t+=distKm(pts[k].latitude,pts[k].longitude,pts[k+1].latitude,pts[k+1].longitude);return t;};
+  /* 21.12.: Straßennummer aus der letzten Fahranweisung nur, wenn diese höchstens 5 km zurückliegt – sonst (z. B. Grenzübergang A1→A8 ohne Abbiegen) offen lassen, bis secRoad() sie am Ort selbst nachschlägt */
+  const roadAt=idx=>{let best=null;for(const x of ins){if(x.pointIndex<=idx)best=x;else break;}if(!best||cumK(idx)-cumK(best.pointIndex)>5)return "";return [rdPick(best.roadNumbers),best.street].filter(Boolean).join(" · ");};
   const CATS={JAM:"Stau",ROAD_WORK:"Baustelle",ROAD_CLOSURE:"Sperrung",OTHER:"Behinderung"};
   const secs=(rt.sections||[]).filter(x=>x.sectionType==="TRAFFIC").map(x=>{const p=pts[x.startPointIndex]||{};
     let len=0;for(let k=x.startPointIndex;k<x.endPointIndex&&k+1<pts.length;k++)len+=distKm(pts[k].latitude,pts[k].longitude,pts[k+1].latitude,pts[k+1].longitude);
@@ -1954,7 +1969,7 @@ async function routeRW(r,svcs){const P=r.pts;svcs=svcs||["roadworks"];
     if(best>0.15)return;
     const g=geomLines(w)[0];if(g&&g.length>1){const a=g[0],b=g[g.length-1];const k2=Math.min(P.length-1,bk+8),k1=Math.max(0,bk-8);
       const rx=P[k2].longitude-P[k1].longitude,ry=P[k2].latitude-P[k1].latitude,wx=b[1]-a[1],wy=b[0]-a[0];
-      const n=Math.hypot(rx,ry)*Math.hypot(wx,wy);if(n>0&&(rx*wx+ry*wy)/n<-0.3)return;} // Gegenrichtung
+      const n=Math.hypot(rx,ry)*Math.hypot(wx,wy);if(n>0&&(rx*wx+ry*wy)/n<0.5)return;} // Gegenrichtung oder kreuzende Autobahn (21.12.: Kreuzungen nicht mehr der eigenen Strecke zuordnen)
     const key=w.identifier||w.title+"|"+w.subtitle;if(seen.has(key))return;seen.add(key);
     out.push({...w,at:cum[bk]});});
   return out.sort((a,b)=>a.at-b.at);}
@@ -2772,7 +2787,7 @@ async function loadReise(force){if(!$("rs-alts"))return;if(!RS.city)rsCity(C.isD
       RS.data[k]={alts};
       if(GMKEY)gmTime(o,d).then(g=>{const a=alts[0];a.tt={min:a.min,dl:a.dl};a.min=g.min;a.dl=g.dl;a.arr=new Date(Date.now()+g.min*6e4);a.src="Google";if(g.km)a.km=g.km;svUpd&&RS.data[k]&&RS.data[k].alts===alts&&svUpd(k,a);renderReise();}).catch(e=>{RS.gmErr=String(e.message||e);renderReise();});
       alts.forEach(a=>routeRW(a,["warning","closure"]).then(async l=>{a.ab=l.filter(abNow).map(w=>({...w,jam:jamInfo(w),acc:/\bUnfall/i.test([w.title,...(w.description||[])].join(" ")),cl:w._svc==="closure"||w.isBlocked===true||w.isBlocked==="true"})).filter(w=>w.cl||w.jam||w.acc);if(a.i===0&&RS.data[k]&&RS.data[k].alts===alts){svUpd(k,a);renderReise();}else if(RS.dir===k)renderReise();for(const w of a.ab)if(!w.ort){w.ort=await placeOf(w.lat,w.lon);if(RS.dir===k)renderReise();}}));
-      (async()=>{for(const a of alts)for(const x of a.secs)if(isFinite(x.lat)&&!x.ort){x.ort=await placeOf(x.lat,x.lon);if(RS.dir===k)renderReise();}})();
+      (async()=>{for(const a of alts)for(const x of a.secs)if(isFinite(x.lat)&&(!x.ort||!x.rdOk)){await secRoad(x);if(!x.ort)x.ort=await placeOf(x.lat,x.lon);if(RS.dir===k)renderReise();}})();
     }catch(e){if(!(RS.data[k]&&RS.data[k].alts))RS.data[k]={err:errText(e)};/* sonst letzten Stand behalten */}
     renderReise();}
   if(RS.city&&RS.city!==city){RS.at=0;loadReise(false);}}
@@ -2908,7 +2923,7 @@ async function mapGo(k){MAPGO=k;document.querySelectorAll("#mapgo [data-mapgo]")
     if(MAPGO!==k)return;
     {const RT={t,...routeParse(rt)};MAPRT=RT;renderMapRoute();
       routeRW(RT).then(l=>{if(MAPRT!==RT)return;RT.rw=l;renderMapRoute();});
-      (async()=>{for(const x of RT.secs)if(isFinite(x.lat)&&!x.ort){x.ort=await placeOf(x.lat,x.lon);if(MAPRT!==RT)return;renderMapRoute();}})();}
+      (async()=>{for(const x of RT.secs)if(isFinite(x.lat)&&(!x.ort||!x.rdOk)){await secRoad(x);if(!x.ort)x.ort=await placeOf(x.lat,x.lon);if(MAPRT!==RT)return;renderMapRoute();}})();}
     const ll=pts.map(p=>[p.latitude,p.longitude]);if(MAP){const g=L.layerGroup().addTo(MAP);MAP._route=g;
     L.polyline(ll,{color:"#fff",weight:10,opacity:.9,interactive:false}).addTo(g);
     L.polyline(ll,{color:"#0b6e8a",weight:6,opacity:.95}).bindTooltip(t).addTo(g);
