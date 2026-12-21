@@ -43,7 +43,7 @@ const SRC={
   uba:{name:"Luftmessstationen",prov:"Umweltbundesamt",url:"https://luftdaten.umweltbundesamt.de/api/air-data/v3/doc",ep:"luftdaten.umweltbundesamt.de (über Datensammler)"},
   pollen:{name:"Pollenflug",prov:"Deutscher Wetterdienst",url:"https://opendata.dwd.de/climate_environment/health/alerts/",ep:"opendata.dwd.de (über Datensammler)"},
   landespegel:{name:"Landespegel Düssel, Anger, Itter",prov:"LANUK NRW Hochwasserportal",url:"https://hochwasserportal.nrw.de/",ep:"hochwasserportal.nrw.de (über Datensammler)"},
-  tomtom:{name:"Verkehrslage alle Straßen",prov:"TomTom Traffic (eigener kostenloser Schlüssel)",url:"https://developer.tomtom.com/",ep:"api.tomtom.com"},
+  tomtom:{name:"Fahrzeit & Staus auf meinen Strecken",prov:"TomTom Routing & Traffic (eigener kostenloser Schlüssel)",url:"https://developer.tomtom.com/",ep:"api.tomtom.com/routing"},
   pegel:{name:"Wasserstand",prov:"WSV – PEGELONLINE",url:"https://pegelonline.wsv.de/webservice/dokuRestapi",ep:"pegelonline.wsv.de/webservices/rest-api/v2"},
   ab:{name:"Autobahn: Staus, Sperrungen, Baustellen, Webcams, E-Laden",prov:"Autobahn GmbH des Bundes",url:"https://autobahn.api.bund.dev/",ep:"verkehr.autobahn.de/o/autobahn"},
   fuel:{name:"Spritpreise",prov:"Tankerkönig (MTS-K)",url:"https://creativecommons.tankerkoenig.de/",ep:"creativecommons.tankerkoenig.de/json/list.php"},
@@ -294,10 +294,9 @@ function renderAlarm(){
 }
 // Aktiven Themen-Knopf erneut antippen = Bereich schließen (zurück zur Übersicht)
 document.addEventListener("click",e=>{const a=e.target.closest("#headnav a.on[data-v]");if(!a||(typeof HEDIT!=="undefined"&&HEDIT))return;e.preventDefault();e.stopImmediatePropagation();history.pushState(null,"","#");route();window.scrollTo({top:0,behavior:"smooth"});},true);
-// Veranstaltung antippen → in der Verkehrslage-Karte zeigen
-document.addEventListener("click",e=>{const it=e.target.closest("#v-events [data-lat]");if(!it||e.target.closest("a,summary,details"))return;e.preventDefault();
-  const la=it.dataset.lat,lo=it.dataset.lon,ev=!!it.closest("#ev-list");if(!C.isDus)choose("dus-4");history.pushState(null,"","#staus/karte");route();
-  setTimeout(()=>{setVL(ev?"event":"next");const t=document.querySelector('#'+(ev?"vt-events":"vt-next")+' [data-lat="'+la+'"][data-lon="'+lo+'"]');if(t)t.click();},700);});
+// Veranstaltung antippen → Stelle in Google Maps
+document.addEventListener("click",e=>{const it=e.target.closest("#v-events [data-lat]");if(!it||e.target.closest("a,summary,details"))return;e.preventDefault();/* 21.12.: Verkehrskarte gibt es nicht mehr – Stelle in Google Maps zeigen */
+  window.open("https://www.google.com/maps/search/?api=1&query="+it.dataset.lat+","+it.dataset.lon,"_blank","noopener");});
 // Warnleiste antippen = Warnung gesehen (Blinken stoppt bis zur nächsten neuen Warnung)
 document.addEventListener("click",e=>{if(!e.target.closest("#warnpill"))return;if(ALARM_SIG){store("alarm_seen",ALARM_SIG);renderAlarm();}});
 $("alarmbar").addEventListener("click",e=>{if(e.target.closest("[data-ack]")){store("alarm_seen",ALARM_SIG);renderAlarm();return;}const c=e.target.closest(".ab-c");if(!c)return;if(c.dataset.sel!==sel)choose(c.dataset.sel);location.hash="warnungen";});
@@ -1279,7 +1278,7 @@ async function loadPollen(){
 // ================= Düsseldorfer Bezirke =================
 function renderDistricts(){
   if(!C.isDus||!WX)return;
-  let r='<table><thead><tr><th>Bezirk</th><th>Wetter</th><th class="num">Temp.</th><th class="num">gefühlt</th><th class="num">Wind / Böen</th><th class="num">Regenrisiko heute</th><th class="num">EAQI</th></tr></thead><tbody>';
+  let r='<table><thead><tr><th>Bezirk</th><th>Wetter</th><th class="num">Temp.</th><th class="num">gefühlt</th><th class="num">Wind / Böen</th><th class="num">Regen heute</th><th class="num">EAQI</th></tr></thead><tbody>';
   const row=(val,label,i)=>{const w=WX[i];if(!w)return"";const c=w.current,[tx,ik]=wmo(c.weather_code);const aq=AQ&&AQ[i]?AQ[i].current.european_aqi:null,q=eaqi(aq);
     return '<tr class="click'+(val===sel?" sel":"")+'" data-v="'+val+'" tabindex="0"><td>'+label+'</td><td>'+icon(ik)+' <span class="muted" style="font-size:13px">'+esc(tx)+'</span></td><td class="num"><b>'+fmt(c.temperature_2m,1)+'°</b></td><td class="num">'+fmt(c.apparent_temperature,1)+'°</td><td class="num">'+fmt(c.wind_speed_10m)+' / '+fmt(c.wind_gusts_10m)+'</td><td class="num">'+fmt(w.daily.precipitation_probability_max[0])+' %</td><td class="num">'+(aq==null?"–":'<span class="pill p-'+q.c+'"><i></i>'+fmt(aq)+'</span>')+'</td></tr>';};
   BEZIRKE.forEach((b,i)=>{r+=row("dus-"+b.id,'<b>'+b.id+'</b> '+esc(b.name),i);
@@ -1534,6 +1533,8 @@ function composeTile(id,group,main,cls){
   const parts=TILE_PARTS[group];const el=$(id);if(!el)return;
   if(main)parts._main=main;if(cls)parts._cls=cls;
   const ORD=["bahn","bus","ab","vt"];const notes=Object.entries(parts).filter(([k])=>!k.startsWith("_")).sort((a,b)=>(ORD.indexOf(a[0])+99)%199-(ORD.indexOf(b[0])+99)%199).map(([,v])=>v).filter(Boolean);
+  /* 21.12.: Kachel „Reise & Verkehr“ zeigt nur noch die eigenen Strecken (nicht mehr alle Staus der Stadt) */
+  if(group==="traffic"&&parts._rt){setKpi(id,parts._rt.main,parts._rt.note,parts._rt.cls);return;}
   const RK=["ok","info","warn","bad","crit"];let cl2=parts._cls||"info";if(parts._rcls&&(group==="traffic"||RK.indexOf(parts._rcls)>RK.indexOf(cl2)))cl2=parts._rcls;
   setKpi(id,parts._main||"–",notes.join(" · "),cl2);
 }
@@ -1881,7 +1882,7 @@ let TTFLOW=load("ttflow2")!==false; // Verkehrsfluss (grün/gelb/rot auf allen S
 // TomTom-Kacheln scharf: 512-px-Bild auf 256 px Fläche (Retina), Beschriftung in normaler Größe und im Dunkelmodus mit dunklem TomTom-Stil statt Farbumkehr
 const isDark=()=>{const t=document.documentElement.getAttribute("data-theme");return t?t==="dark":matchMedia("(prefers-color-scheme: dark)").matches;};
 function ttBase(){const k=encodeURIComponent(TTKEY||"");return L.tileLayer("https://api.tomtom.com/maps/orbis/map-display/tile/{z}/{x}/{y}.png?apiVersion=1&tileSize=512&style="+(isDark()?"street-dark":"street-light")+"&key="+k,{tileSize:256,maxZoom:20,attribution:"Karte & Verkehr © TomTom"});}
-function ttFlow(){const k=encodeURIComponent(TTKEY||"");return L.tileLayer("https://api.tomtom.com/traffic/map/4/tile/flow/relative-delay/{z}/{x}/{y}.png?tileSize=512&thickness=6&key="+k,{tileSize:256,opacity:.8,minZoom:11,maxZoom:18,zIndex:5});}
+function ttFlow(o){o=o||{};const k=encodeURIComponent(TTKEY||"");return L.tileLayer("https://api.tomtom.com/traffic/map/4/tile/flow/relative-delay/{z}/{x}/{y}.png?tileSize=512&thickness="+(o.th||6)+"&key="+k,{tileSize:256,opacity:o.op||.8,minZoom:o.min||11,maxZoom:18,zIndex:5});}
 function applyMapMode(){
   if(!MAP)return;const tt=MAPMODE==="tomtom"&&!!TTKEY;const k=encodeURIComponent(TTKEY||"");
   if(!MAP._osm)MAP._osm=L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,subdomains:"abc",attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'});
@@ -2013,7 +2014,7 @@ function fitMap(){if(!MAP)return;const el=$("stau-map");if(!el.offsetWidth)retur
 function mapRefresh(){if(!MAP)return;MAP.invalidateSize({pan:false});MAP.setView(MAP.getCenter(),MAP.getZoom(),{reset:true});}
 // Einheitliche Grundkarte: TomTom (mit Verkehrsfluss, wenn gewünscht); ohne Schlüssel einfache Grundkarte
 function baseTiles(flow){const k=encodeURIComponent(TTKEY||"");if(!TTKEY)return [L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"})];
-  const o=[ttBase()];if(flow)o.push(ttFlow());return o;}
+  const o=[ttBase()];if(flow)o.push(ttFlow({min:6,th:12,op:1}));/* 21.12.: Streckenkarte – Staus schon in der Übersicht kräftig sichtbar */return o;}
 function ensureMap(){
   if(typeof L==="undefined")return null;
   if(!MAP){MAP=L.map("stau-map",{scrollWheelZoom:false,dragging:!L.Browser.mobile,tap:!L.Browser.mobile}).setView([C.center.lat,C.center.lon],10);MAPLAYER=L.layerGroup().addTo(MAP);}
@@ -2834,6 +2835,11 @@ function renderReise(){const D=RS.data;setStauTitle();try{renderAutoPrio();}catc
   setBtns($("rs-dir"),rsDirs().map(([k,,,to])=>{const a=D[k]&&D[k].alts&&D[k].alts[0];const st=RS.sv[k];const sv=st?st.sv:(a&&a.dl>=20?"dl-bad":a&&a.dl>=10?"dl-warn":"");if(sv==="dl-bad"||(sv&&!worst))worst=sv;
     const T=a?stoerText(a):{lv:"wait",t:D[k]&&D[k].err?"gerade nicht verfügbar":"wird berechnet …"};
     return '<button type="button" data-rsdir="'+k+'" class="rl-'+T.lv+(RS.dir===k?" on":"")+'"><i class="rl-p" aria-hidden="true"></i><span class="rl-t"><b>'+esc(RTN(to))+'</b><span>'+esc(T.t)+'</span></span><span class="rl-m">'+(a?hm(a.min):"–")+'</span></button>';}).join(""));
+  {const P=TILE_PARTS.traffic,L=rsDirs().map(([k,,,to])=>{const a=D[k]&&D[k].alts&&D[k].alts[0];return a?{to,a,T:stoerText(a)}:null;}).filter(Boolean);
+    {const er=rsDirs().map(([k])=>D[k]&&D[k].err).filter(Boolean),stK=L.length?"ok":er.length?"err:"+er[0]:"";if(stK&&P._st!==stK){P._st=stK;setStatus("tomtom",!!L.length,L.length?"":er[0]);}}
+    if(L.length){const bad=L.filter(x=>x.T.lv!=="ok").sort((x,y)=>(y.T.lv==="bad")-(x.T.lv==="bad")||y.a.dl-x.a.dl),b=bad[0];
+      const kw=b?(/^Sperrung/.test(b.T.t)?"Sperrung":/^Unfall/.test(b.T.t)?"Unfall":"Stau"):"frei";
+      P._rt={main:b?(bad.length>1?bad.length+" Strecken gestört":kw+" → "+RTN(b.to)):"freie Fahrt",note:b?(bad.length>1?kw+" nach "+RTN(b.to)+(b.a.dl>=2?" · +"+b.a.dl+" min":""):(b.a.dl>=2?"+"+b.a.dl+" min · ":"")+hm(b.a.min)):"nach "+RTN(L[0].to)+" "+hm(L[0].a.min),cls:b?(b.T.lv==="bad"?"bad":"warn"):"ok"};composeTile("k-traffic","traffic");}}
   {const P=TILE_PARTS.traffic;const all=rsDirs().every(x=>D[x[0]]&&D[x[0]].alts);const nc=worst==="dl-bad"?"bad":worst==="dl-warn"?"warn":all?"ok":null;if(P._rcls!==nc){P._rcls=nc;composeTile("k-traffic","traffic");}}
   const cur=D[RS.dir];const box=$("rs-alts"),inc=$("rs-incs");
   if(!cur){box.innerHTML='<div class="state">Fahrzeit wird berechnet …</div>';inc.innerHTML="";drawReise();return;}
@@ -2841,7 +2847,7 @@ function renderReise(){const D=RS.data;setStauTitle();try{renderAutoPrio();}catc
   if(RS.sel>=cur.alts.length)RS.sel=0;const [o,d]=rsEnds(RS.dir);
   box.innerHTML='<h3 class="sub2 vl-h rs-h">'+GMICON+esc((rsDirs().find(x=>x[0]===RS.dir)||RSDIRS.find(x=>x[0]===RS.dir)||[,""])[1])+'</h3>'+
     cur.alts.map(a=>{
-      return '<div class="alt'+(a.i===RS.sel?" on":"")+'" data-rsalt="'+a.i+'" role="button" tabindex="0"><span class="an">'+(a.i+1)+'</span><span class="at">'+hm(a.min)+' <span class="cs '+(a.dl>=20?"bad":a.dl>=10?"warn":a.dl>0?"lo":"ok")+'">'+(a.dl>0?"+"+a.dl+" Stau":"frei")+'</span></span><span class="muted small">'+fmt(a.km)+' km</span>'+
+      return '<div class="alt'+(a.i===RS.sel?" on":"")+'" data-rsalt="'+a.i+'" role="button" tabindex="0"><span class="an">'+(a.i+1)+'</span><span class="at">'+hm(a.min)+' <span class="cs '+(a.dl>=20?"bad":a.dl>=10?"warn":a.dl>=2?"lo":"ok")+'">'+(a.dl>=2?"+"+a.dl+" min Stau":"frei")+'</span></span><span class="muted small">'+fmt(a.km)+' km</span>'+
         '<span class="ad">'+(a.i===0?"Schnellste"+(a.src?" · Zeit: Google Maps":"")+" · ":"+"+(a.min-cur.alts[0].min)+" min · ")+(a.abs.length?"über "+esc(a.abs.join(", "))+" · ":"")+'Ankunft '+hhmm(a.arr)+'</span>'+
         (a.i===RS.sel?'<span class="ag"><a href="'+gmView(o,d,null)+'"'+(IOS?'':' target="_blank" rel="noopener"')+'>'+GMICON+'In Google Maps öffnen ↗</a><a class="sec" href="'+uberUrl(d)+'" target="_blank" rel="noopener">Uber bestellen ↗</a></span>':'')+'</div>';}).join("")+
     '';
@@ -2850,16 +2856,16 @@ function renderReise(){const D=RS.data;setStauTitle();try{renderAutoPrio();}catc
   drawReise();}
 /* Karte in „Reise“: meine Strecke oder Verkehr rund um den gewählten Ort */
 let RSV="strecke";
-function rsViewSw(){const sw=$("rs-mapsw");if(!sw)return;
+function rsViewSw(){RSV="strecke";{const st=$("rs-stadt");if(st)st.hidden=true;}const g=$("gmaps"),T=TOWNS[RS.city];if(g&&T)g.href="https://www.google.com/maps/@"+T.lat+","+T.lon+","+T.z+"z/data=!5m1!1e1";return;
   setBtns(sw,'<button type="button" data-rsv="strecke"'+(RSV==="strecke"?' class="on"':'')+'>Meine Strecke</button><button type="button" data-rsv="stadt"'+(RSV==="stadt"?' class="on"':'')+'>Verkehr vor Ort</button>');
   {const st=$("rs-stadt");if(st)st.hidden=RSV!=="stadt";}
   if(RSV==="stadt"&&RS.city&&MAPGO!==RS.city&&TOWNS[RS.city]&&MAP)mapGo(RS.city);}
-function rsView(v,scroll){RSV=v;rsViewSw();if(v==="strecke"){drawReise();return;}
+function rsView(v,scroll){v="strecke";RSV=v;rsViewSw();if(v==="strecke"){drawReise();return;}
   {const g=$("gmaps"),T=TOWNS[RS.city];if(g&&T)g.href="https://www.google.com/maps/@"+T.lat+","+T.lon+","+T.z+"z/data=!5m1!1e1";}
   $("rs-map").hidden=true;try{ensureMap();}catch(e){}
   setTimeout(()=>{if(!MAP)return;MAP.invalidateSize();if(RS.city&&TOWNS[RS.city]&&!MAPFOCUS)mapGo(RS.city);MAPFOCUS=0;if(scroll)$("rs-mapsw").scrollIntoView({block:"start",behavior:"smooth"});},60);}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-rsv]");if(b)rsView(b.dataset.rsv);});
-{const st=$("rs-stadt");if(st)["stau-map","ttflow","gmaps"].forEach(id=>{let el=$(id);if(!el)return;if(id==="ttflow")el=el.closest("label");st.append(el);if(id==="ttflow"){const lg=document.querySelector("#vl-body .legend");if(lg)st.append(lg);}});}
+{const st=$("rs-stadt");if(st)["stau-map","ttflow","gmaps"].forEach(id=>{let el=$(id);if(!el)return;if(id==="ttflow")el=el.closest("label");if(id==="gmaps"){const m=$("rs-map");if(m)m.after(el);return;}st.append(el);if(id==="ttflow"){const lg=document.querySelector("#vl-body .legend");if(lg)st.append(lg);}});}
 function drawReise(){rsViewSw();if(typeof L==="undefined"){$("rs-map").hidden=true;return;}const el=$("rs-map");el.hidden=RSV==="stadt";if(el.hidden)return;if(!el.offsetWidth)return;
   if(!RSMAP){RSMAP=L.map("rs-map",{scrollWheelZoom:false,dragging:!L.Browser.mobile,tap:!L.Browser.mobile});baseTiles(true).forEach(l=>l.addTo(RSMAP));RSMAP.getContainer().classList.toggle("ttmap",!!TTKEY);RSLAY=L.layerGroup().addTo(RSMAP);}
   RSMAP.invalidateSize();RSLAY.clearLayers();const cur=RS.data[RS.dir];
@@ -3055,8 +3061,8 @@ document.addEventListener("submit",async e=>{if(e.target.id!=="el-form")return;e
 
 async function refreshAll(force){
   if(busy){pending=true;return;}busy=true;const btn=$("refresh");btn.disabled=true;
-  const tasks=[loadAlerts(),scanFavAlarms(),loadWeather(),loadObs(),loadAir(),loadRhein(),loadLandespegel(),loadAutobahn(),loadTomTom(),loadBlaulicht(),loadEinsaetze(),loadTrips(),loadEFA(),loadBike(),loadFuel(),loadBoerse(),loadNews(),loadSammler()];
-  tasks.push(loadVT(),loadDatteln());if(location.hash==="#staus/reise")tasks.push(loadReise(true));else{RS.at=0;if(TTKEY)setTimeout(()=>{try{loadReise(false);}catch(e){}},4000);}if(ELKEY)tasks.push(loadEL());
+  const tasks=[loadAlerts(),scanFavAlarms(),loadWeather(),loadObs(),loadAir(),loadRhein(),loadLandespegel(),loadAutobahn(),loadBlaulicht(),loadEinsaetze(),loadTrips(),loadEFA(),loadBike(),loadFuel(),loadBoerse(),loadNews(),loadSammler()];
+  tasks.push(loadVT());/* 21.12.: TomTom-Meldungen aller Straßen und Stadtverkehr Datteln nicht mehr laden – nirgends mehr angezeigt, spart TomTom-Kontingent */if(location.hash==="#staus/reise")tasks.push(loadReise(true));else{RS.at=0;if(TTKEY)setTimeout(()=>{try{loadReise(false);}catch(e){}},4000);}if(ELKEY)tasks.push(loadEL());
   renderWebcamLinks();
   if(force||Date.now()-lastSlow>3600e3||slowKey!==C.key){
     lastSlow=Date.now();slowKey=C.key;
@@ -3337,7 +3343,7 @@ const rwBreite=(p,div,w)=>p>0?Math.max(rwMin(p,div),p/div*(w||1.2)):0;
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)check();});setInterval(()=>{if(!document.hidden)check();},10*60000);setTimeout(check,15000);}
 
 // Verkehr: aufklappbare Bereiche, Zustand merken, Anzahl im Titel
-function openMap(){MAPFOCUS=1;if(location.hash!=="#staus/reise"){location.hash="staus/reise";route();}rsView("stadt");if(MAP)MAP.invalidateSize();}
+function openMap(){if(location.hash!=="#staus/reise"){location.hash="staus/reise";route();}}
 function foldCount(){const c=$("fcnt-all");if(!c)return;let n=0;["tt","stau-list","traffic"].forEach(id=>{const el=$(id);if(el)n+=el.querySelectorAll(".jam,.li,details.abd").length;});c.textContent=n?String(n):"";}
 // Verkehrslage: Staus der Autobahn GmbH, die TomTom an gleicher Stelle (< 3 km + Staulänge) schon meldet, nur einmal zeigen
 function dedupVL(){const box=$("stau-list");if(!box)return;const T=(typeof TT!=="undefined"&&TT&&TT.list)?TT.list.filter(x=>(x.delay>0||x.cat===6)&&isFinite(x.lat)):[];

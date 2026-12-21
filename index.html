@@ -1972,7 +1972,9 @@ a.sonos-web .ss-ic svg{width:22px;height:22px}
 /* Reiter „Verkehr“: nur Karte */
 #v-staus #vl-body#vl-body :is(#vl-cat,#vl-all,#vl-facts,#vl-empty,#mapcity-dus,#mapcity-datteln){display:none!important}
 /* 20.12.: Stadtkarte in „Reise“ */
-#rs-mapsw{margin:22px 0 10px!important}#rs-stadt #stau-map{margin:0}#rs-stadt .legend,#rs-stadt label{margin-top:8px}#rs-stadt #gmaps{display:inline-block;margin-top:10px;font:600 15px var(--f-body)}#rs-stadt #gmaps small{font-weight:500}
+#rs-map{margin-top:22px}#rs-body #gmaps{display:inline-flex;gap:6px;align-items:baseline;margin:10px 2px 0;font:600 15px var(--f-body);color:var(--accent)}#rs-body #gmaps small{font:500 15px var(--f-body)}#rs-stadt #stau-map{margin:0}#rs-stadt .legend,#rs-stadt label{margin-top:8px}#rs-stadt #gmaps{display:inline-block;margin-top:10px;font:600 15px var(--f-body)}#rs-stadt #gmaps small{font-weight:500}
+/* 21.12.: Stadtbezirke auf dem iPhone ohne seitliches Scrollen – Wichtiges (Wetter, Temperatur, Regen) bleibt */
+@media (max-width:600px){#districts table{min-width:0;width:100%}#districts :is(th,td):is(:nth-child(4),:nth-child(5),:nth-child(7)){display:none}#districts td:nth-child(2) .muted{display:none}#districts :is(th,td){padding:10px 6px;white-space:normal}#districts td:first-child{font-size:15px}#districts td.num b{font-size:16px}}
 </style>
 </head>
 <body>
@@ -2261,7 +2263,6 @@ a.sonos-web .ss-ic svg{width:22px;height:22px}
   <div class="seg" id="rs-start" aria-label="Startpunkt"></div>
   <div class="seg" id="rs-dir"></div>
   <div id="rs-incs"></div>
-  <div class="seg" id="rs-mapsw"></div>
   <div id="rs-map" class="map rsmap" role="img" aria-label="Karte der Fahrt"></div>
   <div id="rs-stadt" hidden></div>
   <div id="rs-alts"><div class="state">wird berechnet …</div></div>
@@ -2352,7 +2353,7 @@ a.sonos-web .ss-ic svg{width:22px;height:22px}
 <div class="view" id="v-events" data-view="events" hidden>
 <section class="card wide">
   <div class="card-head"><h2>Veranstaltungen Düsseldorf</h2><span class="src">Verkehrszentrale der Landeshauptstadt · verkehrsrelevante Veranstaltungen</span></div>
-  <div class="muted small">Eintrag antippen zeigt die Stelle in der Verkehrslage-Karte.</div>
+  <div class="muted small">Eintrag antippen zeigt die Stelle in Google Maps.</div>
   <div id="ev-list"><div class="state">wird geladen …</div></div>
   <div id="ev-next" hidden></div>
 </section>
