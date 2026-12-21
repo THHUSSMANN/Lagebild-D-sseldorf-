@@ -1933,7 +1933,7 @@ function routeParse(rt){const pts=(rt.legs||[]).flatMap(l=>l.points||[]);const i
   const CATS={JAM:"Stau",ROAD_WORK:"Baustelle",ROAD_CLOSURE:"Sperrung",OTHER:"Behinderung"};
   const secs=(rt.sections||[]).filter(x=>x.sectionType==="TRAFFIC").map(x=>{const p=pts[x.startPointIndex]||{};
     let len=0;for(let k=x.startPointIndex;k<x.endPointIndex&&k+1<pts.length;k++)len+=distKm(pts[k].latitude,pts[k].longitude,pts[k+1].latitude,pts[k+1].longitude);
-    return {cat:CATS[x.simpleCategory]||"Behinderung",delay:Math.round((x.delayInSeconds||0)/60),speed:x.effectiveSpeedInKmh,len,road:roadAt(x.startPointIndex),lat:p.latitude,lon:p.longitude,at:cumK(x.startPointIndex),cause:((x.tec&&x.tec.causes)||[]).map(c=>c.mainCauseCode).join(","),ort:null};});
+    return {cat:CATS[x.simpleCategory]||"Behinderung",delay:Math.round((x.delayInSeconds||0)/60),speed:x.effectiveSpeedInKmh,len,road:roadAt(x.startPointIndex),lat:p.latitude,lon:p.longitude,at:cumK(x.startPointIndex),i0:x.startPointIndex,i1:x.endPointIndex,cause:((x.tec&&x.tec.causes)||[]).map(c=>c.mainCauseCode).join(","),ort:null};});
   return {secs,pts,abs:[...new Set(ins.flatMap(x=>(x.roadNumbers||[]).filter(n=>/^A\s?\d+$/.test(n)).map(n=>n.replace(/\s/g,""))))]};}
 function svcFor(ab,svc){const key=ab+"|"+svc,c=RWCACHE[key];if(c&&(svc==="roadworks"||Date.now()-c.at<3*60e3))return c.p;
   const pr=getJSON("https://verkehr.autobahn.de/o/autobahn/"+encodeURIComponent(ab)+"/services/"+svc,20000)
@@ -2014,7 +2014,7 @@ function fitMap(){if(!MAP)return;const el=$("stau-map");if(!el.offsetWidth)retur
 function mapRefresh(){if(!MAP)return;MAP.invalidateSize({pan:false});MAP.setView(MAP.getCenter(),MAP.getZoom(),{reset:true});}
 // Einheitliche Grundkarte: TomTom (mit Verkehrsfluss, wenn gewünscht); ohne Schlüssel einfache Grundkarte
 function baseTiles(flow){const k=encodeURIComponent(TTKEY||"");if(!TTKEY)return [L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"})];
-  const o=[ttBase()];if(flow)o.push(ttFlow({min:6,th:12,op:1}));/* 21.12.: Streckenkarte – Staus schon in der Übersicht kräftig sichtbar */return o;}
+  const o=[ttBase()];if(flow)o.push(ttFlow());return o;}
 function ensureMap(){
   if(typeof L==="undefined")return null;
   if(!MAP){MAP=L.map("stau-map",{scrollWheelZoom:false,dragging:!L.Browser.mobile,tap:!L.Browser.mobile}).setView([C.center.lat,C.center.lon],10);MAPLAYER=L.layerGroup().addTo(MAP);}
@@ -2873,6 +2873,8 @@ function drawReise(){rsViewSw();if(typeof L==="undefined"){$("rs-map").hidden=tr
   const ord=cur.alts.filter(a=>a.i!==RS.sel).concat(cur.alts.filter(a=>a.i===RS.sel));let bounds=null;
   ord.forEach(a=>{const ll=a.pts.map(p=>[p.latitude,p.longitude]);if(ll.length<2)return;const on=a.i===RS.sel;
     if(on){L.polyline(ll,{color:"#fff",weight:10,opacity:.9,interactive:false}).addTo(RSLAY);L.polyline(ll,{color:"#0b6e8a",weight:6}).bindTooltip("Route "+(a.i+1)).addTo(RSLAY);
+      /* 21.12.: gestaute Abschnitte der eigenen Strecke kräftig einfärben (statt bunter Verkehrsfarben überall) */
+      (a.secs||[]).forEach(x=>{if(!(x.i1>x.i0)||!(x.delay>=2||x.cat==="Sperrung"))return;const seg=ll.slice(x.i0,x.i1+1);if(seg.length<2)return;L.polyline(seg,{color:x.cat==="Sperrung"?"#7d1f6b":x.delay>=10?"#ff3b30":"#ff9f0a",weight:8,opacity:1,interactive:false}).addTo(RSLAY);});
       stoer(a).forEach(x=>{if(isFinite(x.lat))L.circleMarker([x.lat,x.lon],{radius:8,color:"#fff",weight:2,fillColor:x.cl?"#7d1f6b":x.acc||x.d>=20?"#d62d20":"#f08a00",fillOpacity:1}).bindPopup("<b>"+esc(x.k+(x.ort?" bei "+x.ort:""))+"</b>"+(x.d?"<br>+"+x.d+" min":"")).addTo(RSLAY);});
       L.marker(ll[0],{icon:L.divIcon({className:"homeic",html:"🏠",iconSize:[26,26]})}).bindTooltip("Start").addTo(RSLAY);
       L.circleMarker(ll[ll.length-1],{radius:7,color:"#14212b",weight:2,fillColor:"#fff",fillOpacity:1}).bindTooltip("Ziel").addTo(RSLAY);}
