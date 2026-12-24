@@ -711,9 +711,13 @@ await job("muell.json", async () => {
     dates.sort((x, y) => x.d.localeCompare(y.d)); out[k] = { label: a.label, src: "AWISTA Kommunal", dates: dates.slice(0, 80) }; }
   return out; });
 await job("landespegel.json", async () => {
-  const L = JSON.parse(new TextDecoder("utf-8").decode((await quelle("https://hochwasserportal.nrw.de/lanuv/data/internet/layers/10/index.json", "pegel.json", { ms: 40000 })).buf).replace(/^\uFEFF/, ""));
-  const arr = Array.isArray(L) ? L : (L.features || L.data || Object.values(L));
+  const roh = new TextDecoder("utf-8").decode((await quelle("https://hochwasserportal.nrw.de/lanuv/data/internet/layers/10/index.json", "pegel.json", { ms: 40000 })).buf).replace(/^\uFEFF/, "").trim();
+  // 24.12.: vom iPhone kann die Liste auch als ein Messstellen-Objekt pro Zeile kommen (Kurzbefehle wandelt die Liste in Text um)
+  let L; try { L = JSON.parse(roh); } catch { L = roh.split(/\r?\n/).map(z => { try { return JSON.parse(z.trim().replace(/,$/, "")); } catch { return null; } }).filter(Boolean); }
+  const arr = Array.isArray(L) ? L : L && L.station_no ? [L] : (L.features || L.data || Object.values(L));
+  if (arr.length < 50) throw new Error("Pegelliste unvollständig (" + arr.length + " Messstellen)" + (QUELLE_HINWEIS["pegel.json"] ? " – " + QUELLE_HINWEIS["pegel.json"] : ""));
   const pick = arr.filter(x => /^(Düssel|Anger|Angerbach|Schwarzbach|Itter)$/i.test(String(x.WTO_OBJECT || "")));
+  if (!pick.length) throw new Error("keine Düsseldorfer Pegel in der Liste");
   if (pick[0]) console.log("::notice::Landespegel Felder: " + Object.keys(pick[0]).join(","));
   const out = pick.map(x => ({ name: x.station_name, no: x.station_no, site: x.site_no, water: x.WTO_OBJECT, lat: +x.station_latitude, lon: +x.station_longitude,
     value: x.ts_value != null ? +x.ts_value : null, time: x.timestamp || x.ts_timestamp || null, unit: x.ts_unitsymbol || "cm", type: x.WEB_STATYPE,
