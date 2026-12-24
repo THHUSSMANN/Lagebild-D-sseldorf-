@@ -710,20 +710,41 @@ await job("muell.json", async () => {
     if (!dates.length) throw new Error("keine Termine in der Kalenderdatei");
     dates.sort((x, y) => x.d.localeCompare(y.d)); out[k] = { label: a.label, src: "AWISTA Kommunal", dates: dates.slice(0, 80) }; }
   return out; });
-await job("landespegel.json", async () => {
-  const roh = new TextDecoder("utf-8").decode((await quelle("https://hochwasserportal.nrw.de/lanuv/data/internet/layers/10/index.json", "pegel.json", { ms: 40000 })).buf).replace(/^\uFEFF/, "").trim();
-  // 24.12.: vom iPhone kann die Liste auch als ein Messstellen-Objekt pro Zeile kommen (Kurzbefehle wandelt die Liste in Text um)
+// 24.12.: Reihenfolge – frische iPhone-Sendung (LANUK, Dezimalwerte) → BRW-Pegelportal (dieselben LANUK-Pegel, ganze cm,
+// von GitHub erreichbar) → LANUK direkt/Vermittler → ältere iPhone-Sendung. Warnstufen/Kennwerte bleiben vom letzten LANUK-Stand.
+const PEGEL_RE = /^(Düssel|Anger|Angerbach|Schwarzbach|Itter)$/i;
+function pegelLanuk(buf) {
+  const roh = new TextDecoder("utf-8").decode(buf).replace(/^\uFEFF/, "").trim();
+  // vom iPhone kann die Liste auch als ein Messstellen-Objekt pro Zeile kommen (Kurzbefehle wandelt die Liste in Text um)
   let L; try { L = JSON.parse(roh); } catch { L = roh.split(/\r?\n/).map(z => { try { return JSON.parse(z.trim().replace(/,$/, "")); } catch { return null; } }).filter(Boolean); }
   const arr = Array.isArray(L) ? L : L && L.station_no ? [L] : (L.features || L.data || Object.values(L));
   if (arr.length < 50) throw new Error("Pegelliste unvollständig (" + arr.length + " Messstellen)" + (QUELLE_HINWEIS["pegel.json"] ? " – " + QUELLE_HINWEIS["pegel.json"] : ""));
-  const pick = arr.filter(x => /^(Düssel|Anger|Angerbach|Schwarzbach|Itter)$/i.test(String(x.WTO_OBJECT || "")));
+  const pick = arr.filter(x => PEGEL_RE.test(String(x.WTO_OBJECT || "")));
   if (!pick.length) throw new Error("keine Düsseldorfer Pegel in der Liste");
-  if (pick[0]) console.log("::notice::Landespegel Felder: " + Object.keys(pick[0]).join(","));
-  const out = pick.map(x => ({ name: x.station_name, no: x.station_no, site: x.site_no, water: x.WTO_OBJECT, lat: +x.station_latitude, lon: +x.station_longitude,
+  return pick.map(x => ({ name: x.station_name, no: x.station_no, site: x.site_no, water: x.WTO_OBJECT, lat: +x.station_latitude, lon: +x.station_longitude,
     value: x.ts_value != null ? +x.ts_value : null, time: x.timestamp || x.ts_timestamp || null, unit: x.ts_unitsymbol || "cm", type: x.WEB_STATYPE,
-    mnw: +x.LANUV_MNW || null, mw: +x.LANUV_MW || null, mhw: +x.LANUV_MHW || null, i1: +x.LANUV_Info_1 || null, i2: +x.LANUV_Info_2 || null, i3: +x.LANUV_Info_3 || null, raw: x }));
-  console.log("::notice::Landespegel: " + out.map(o => o.water + " " + o.name + " = " + o.value + " (" + o.time + ") MW " + o.mw).join(" | "));
-  out.forEach(o => delete o.raw);
+    mnw: +x.LANUV_MNW || null, mw: +x.LANUV_MW || null, mhw: +x.LANUV_MHW || null, i1: +x.LANUV_Info_1 || null, i2: +x.LANUV_Info_2 || null, i3: +x.LANUV_Info_3 || null }));
+}
+async function pegelBrw() {
+  const L = await get0("https://pegelonline.brw-haan.de/data/internet/layers/10/index.json", { ms: 30000 });
+  let prev = []; try { prev = (await get0(LIVE + "landespegel.json?x=" + Date.now(), { ms: 15000 })).data || []; } catch {}
+  const brw = new Map(L.map(x => [String(x.station_name || ""), x]));
+  // bekannte Pegel aus dem letzten LANUK-Stand fortschreiben; ohne Vorstand die vier Stammpegel
+  const basis = prev.length ? prev : ["Düssel|Eigen", "Düssel|Erkrath", "Anger|Ratingen", "Itter|Hilden_1"].map(k => { const [water, name] = k.split("|"); return { water, name }; });
+  const out = basis.map(p => { const x = brw.get(p.water + "/" + p.name); if (!x) return null;
+    return { name: p.name, no: p.no || x.station_no, site: p.site || x.site_no, water: p.water, lat: p.lat || +x.station_latitude, lon: p.lon || +x.station_longitude,
+      value: x.ts_value != null ? +x.ts_value : null, time: x.timestamp || null, unit: x.ts_unitsymbol || "cm", type: p.type || "Pegel",
+      mnw: p.mnw || +x.MNW || null, mw: p.mw || +x.MW || null, mhw: p.mhw || +x.MHW || null, i1: p.i1 || null, i2: p.i2 || null, i3: p.i3 || null }; }).filter(Boolean);
+  if (!out.length) throw new Error("BRW: keine passenden Pegel");
+  return out;
+}
+await job("landespegel.json", async () => {
+  let out;
+  const ip = await vomIphone("pegel.json");
+  if (ip && Date.now() - ip.time < 75 * 6e4) { try { out = pegelLanuk(ip.buf); QUELLE_HINWEIS["pegel.json"] = "vom iPhone, " + uhr(ip.time); } catch (e) { console.log("::notice::Landespegel iPhone: " + e.message); } }
+  if (!out) { try { out = await pegelBrw(); QUELLE_HINWEIS["pegel.json"] = "über BRW-Pegelportal"; } catch (e) { console.log("::notice::Landespegel BRW: " + e.message); } }
+  if (!out) out = pegelLanuk((await quelle("https://hochwasserportal.nrw.de/lanuv/data/internet/layers/10/index.json", "pegel.json", { ms: 40000 })).buf);
+  console.log("::notice::Landespegel (" + (QUELLE_HINWEIS["pegel.json"] || "LANUK direkt") + "): " + out.map(o => o.water + " " + o.name + " = " + o.value + " (" + o.time + ") MW " + o.mw).join(" | "));
   return out;
 });
 // ---------- Direkte Busfahrten (z. B. Datteln Lohstr. → Busbahnhof) ----------
