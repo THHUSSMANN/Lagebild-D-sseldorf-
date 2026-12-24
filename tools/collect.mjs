@@ -27,26 +27,43 @@ const PLACES = {
 
 const results = {};
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// 24.12.: „fetch failed“ allein sagt nichts – den eigentlichen Grund (DNS, Zeitüberschreitung, Verbindung abgelehnt …) anhängen
+const grund = e => { const c = e && e.cause; const g = c && (c.code || c.message); return g && !String(e.message).includes(g) ? " (" + g + ")" : ""; };
 async function get0(url, { type = "json", ms = 25000, headers = {} } = {}) {
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms);
   try {
     const r = await fetch(url, { headers: { ...UA, ...headers }, signal: ctl.signal });
     if (!r.ok) throw new Error("HTTP " + r.status);
+    if (type === "raw") return { buf: new Uint8Array(await r.arrayBuffer()), ct: r.headers.get("content-type") || "" };
     return type === "text" ? await r.text() : JSON.parse(await r.text());
-  } finally { clearTimeout(t); }
+  } catch (e) { if (e && e.name === "AbortError") throw new Error("Zeitüberschreitung nach " + Math.round(ms / 1000) + " s"); if (e && e.message) e.message += grund(e); throw e; }
+  finally { clearTimeout(t); }
 }
 // 18.12.: Sperrt der VRR die GitHub-Rechner (HTTP 403/429/5xx), über den eigenen Vermittler (Cloudflare) weiterfragen
 const VRR_PROXY = (process.env.VRR_PROXY || "https://vrr-proxy.thomas-hussmann.workers.dev").replace(/\/+$/, "");
 const VRR_VIA = ["/standard/XML_DM_REQUEST", "/standard/XML_STOPFINDER_REQUEST", "/standard/XML_TRIP_REQUEST2"];
 let VRR_BLOCKED = false; const VRR_STATS = { direkt: 0, vermittler: 0 };
+// 24.12.: Hochwasserportal NRW und Kreis RE sind von den GitHub-Rechnern aus nicht erreichbar → ebenfalls über den Vermittler
+const VIA_FEST = {
+  "https://hochwasserportal.nrw.de/lanuv/data/internet/layers/10/index.json": "/pegel/index.json",
+  "https://www.kreis-re.de/inhalte/buergerservice/leben_und_wohnen/feuerwehr-_und_rettungsleitstelle/_einsaetze_der_feuerwehren/index.asp": "/kreis-re/einsaetze"
+};
+const VIA_GESPERRT = new Set(); const VIA_STATS = {};
 async function get(url, opt = {}) {
   const u = /^https:\/\/efa\.vrr\.de(\/standard\/[A-Z_0-9]+)(\?.*)?$/.exec(url);
-  const via = u && VRR_PROXY && VRR_VIA.includes(u[1]) ? VRR_PROXY + u[1] + (u[2] || "") : null;
-  if (via && VRR_BLOCKED) { VRR_STATS.vermittler++; return get0(via, opt); }
-  try { const r = await get0(url, opt); if (u) VRR_STATS.direkt++; return r; }
+  const fest = VRR_PROXY && VIA_FEST[url];
+  const via = fest ? VRR_PROXY + fest : u && VRR_PROXY && VRR_VIA.includes(u[1]) ? VRR_PROXY + u[1] + (u[2] || "") : null;
+  const blockiert = () => u ? VRR_BLOCKED : VIA_GESPERRT.has(url);
+  const ueberVermittler = async e0 => {
+    if (u) { VRR_BLOCKED = true; VRR_STATS.vermittler++; } else { VIA_GESPERRT.add(url); VIA_STATS[fest] = "Vermittler"; }
+    try { return await get0(via, opt); }
+    catch (e) { if (e0) e.message = "direkt: " + e0.message + " · Vermittler: " + e.message; throw e; }
+  };
+  if (via && blockiert()) return ueberVermittler(null);
+  try { const r = await get0(url, opt); if (u) VRR_STATS.direkt++; else if (fest) VIA_STATS[fest] = "direkt"; return r; }
   catch (e) {
-    if (!via || !/HTTP (403|429|5\d\d)|abort|fetch failed/i.test(String(e && (e.message || e)))) throw e;
-    VRR_BLOCKED = true; VRR_STATS.vermittler++; return get0(via, opt);
+    if (!via || !/HTTP (403|429|5\d\d)|abort|Zeitüberschreitung|fetch failed/i.test(String(e && (e.message || e)))) throw e;
+    return ueberVermittler(e);
   }
 }
 async function write(name, data) {
@@ -65,7 +82,7 @@ async function statusSince(data) {
 async function job(name, fn) {
   try { const d = await fn(); await write(name, d); results[name] = "ok"; }
   catch (e) {
-    results[name] = "Fehler: " + (e.message || e);
+    results[name] = "Fehler: " + (e.message || e) + (e && e.message && !/\(/.test(e.message) ? grund(e) : "");
     try { const prev = await get(LIVE + name, { ms: 15000 }); prev.stale = true; await fs.writeFile(path.join(OUT, name), JSON.stringify(prev)); }
     catch { /* nichts vorhanden */ }
   }
@@ -207,11 +224,10 @@ function places(j) {
 
 // ---------- Feuerwehreinsätze Kreis Recklinghausen ----------
 async function kreisRe() {
-  const r = await fetch("https://www.kreis-re.de/inhalte/buergerservice/leben_und_wohnen/feuerwehr-_und_rettungsleitstelle/_einsaetze_der_feuerwehren/index.asp", { headers: UA });
-  if (!r.ok) throw new Error("HTTP " + r.status);
-  const buf = new Uint8Array(await r.arrayBuffer());
+  // 24.12.: mit Zeitlimit und Ausweichweg über den Vermittler (vorher wartete der Abruf ohne Limit)
+  const { buf, ct } = await get("https://www.kreis-re.de/inhalte/buergerservice/leben_und_wohnen/feuerwehr-_und_rettungsleitstelle/_einsaetze_der_feuerwehren/index.asp", { type: "raw", ms: 30000 });
   let html = new TextDecoder("utf-8").decode(buf);
-  if (/charset=(iso-8859-1|windows-1252)/i.test(r.headers.get("content-type") || "") || /<meta[^>]+charset=["']?(iso-8859-1|windows-1252)/i.test(html) || html.includes("\uFFFD")) html = new TextDecoder("windows-1252").decode(buf);
+  if (/charset=(iso-8859-1|windows-1252)/i.test(ct) || /<meta[^>]+charset=["']?(iso-8859-1|windows-1252)/i.test(html) || html.includes("\uFFFD")) html = new TextDecoder("windows-1252").decode(buf);
   const cell = c => strip(c).replace(/\s+/g, " ").trim();
   const rows = [...html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)].map(m => [...m[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].map(c => cell(c[1]))).filter(c => c.length >= 4 && /\d{2}:\d{2}:\d{2}/.test(c[0]))
     .map(c => { const [t, d] = c[0].split(/\s+/); return { time: t, date: d || "", ort: c[1], strasse: c[2], stichwort: c[3], laufend: /^ja/i.test(c[4] || "") }; });
@@ -858,7 +874,7 @@ async function calAlarm() {
   return age > 4 * 3600e3 ? (night ? "ok (alt, nachts still)" : "ok (Alarm gesendet)") : "ok";
 }
 try { results["cal-alarm"] = await calAlarm(); } catch (e) { results["cal-alarm"] = "Fehler: " + (e.message || e); }
-console.log("::notice::Kalender-Alarm: " + results["cal-alarm"] + " · VRR direkt " + VRR_STATS.direkt + ", über Vermittler " + VRR_STATS.vermittler);
+console.log("::notice::Kalender-Alarm: " + results["cal-alarm"] + " · VRR direkt " + VRR_STATS.direkt + ", über Vermittler " + VRR_STATS.vermittler + (Object.keys(VIA_STATS).length ? " · " + Object.entries(VIA_STATS).map(([k, v]) => k + ": " + v).join(", ") : ""));
 console.log("::notice::Push-Ergebnis: " + results["push"] + " (Thema " + (process.env.NTFY_TOPIC ? "gesetzt" : "fehlt") + ")");
 await write("status.json", results);
 console.log(JSON.stringify(results, null, 1));
