@@ -66,6 +66,34 @@ async function get(url, opt = {}) {
     return ueberVermittler(e);
   }
 }
+// 24.12.: Hochwasserportal und Kreis RE sperren alle Rechenzentren (GitHub, Cloudflare). Das iPhone holt die Seiten
+// im Kurzbefehl „Kalender Dashboard“ ab und legt sie als Datei in einen eigenen ntfy-Kanal (Name = geheimer Kalender-Kanal + „-quellen“).
+const RELAY = process.env.CAL_TOPIC ? process.env.CAL_TOPIC + "-quellen" : null;
+let RELAY_MSGS = null;
+async function vomIphone(datei) {
+  if (!RELAY) return null;
+  if (RELAY_MSGS === null) {
+    RELAY_MSGS = [];
+    try { const t = await get0("https://ntfy.sh/" + encodeURIComponent(RELAY) + "/json?poll=1&since=3h", { type: "text", ms: 20000 });
+      for (const l of t.split("\n")) { try { const m = JSON.parse(l); if (m.event === "message" && m.attachment && m.attachment.url) RELAY_MSGS.push(m); } catch {} } } catch {}
+  }
+  const ms = RELAY_MSGS.filter(m => String(m.attachment.name || "").toLowerCase() === datei).sort((a, b) => b.time - a.time);
+  for (const m of ms) { try { const r = await get0(m.attachment.url, { type: "raw", ms: 30000 }); if (r.buf.length > 200) return { ...r, time: m.time * 1000 }; } catch {} }
+  return null;
+}
+const uhr = t => new Date(t).toLocaleTimeString("de-DE", { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit" });
+const QUELLE_HINWEIS = {};
+// Erst frische iPhone-Sendung (≤ 75 min), sonst direkt/über Vermittler, zuletzt ältere iPhone-Sendung (≤ 3 h)
+async function quelle(url, datei, opt) {
+  const ip = await vomIphone(datei);
+  if (ip && Date.now() - ip.time < 75 * 6e4) { QUELLE_HINWEIS[datei] = "vom iPhone, " + uhr(ip.time); return ip; }
+  try { return await get(url, { ...opt, type: "raw" }); }
+  catch (e) {
+    if (ip) { QUELLE_HINWEIS[datei] = "vom iPhone, " + uhr(ip.time) + " – älter"; return ip; }
+    if (RELAY) e.message += " · iPhone: keine Sendung in den letzten 3 h";
+    throw e;
+  }
+}
 async function write(name, data) {
   const extra = name === "status.json" ? { since: await statusSince(data) } : {};
   await fs.writeFile(path.join(OUT, name), JSON.stringify({ generated: new Date().toISOString(), data, ...extra }));
@@ -80,7 +108,7 @@ async function statusSince(data) {
 }
 // Bei Fehlern den zuletzt veröffentlichten Stand behalten
 async function job(name, fn) {
-  try { const d = await fn(); await write(name, d); results[name] = "ok"; }
+  try { const d = await fn(); await write(name, d); const q = { "einsaetze-kreis-re.json": "kreisre.html", "landespegel.json": "pegel.json" }[name]; results[name] = q && QUELLE_HINWEIS[q] ? "ok (" + QUELLE_HINWEIS[q] + ")" : "ok"; }
   catch (e) {
     results[name] = "Fehler: " + (e.message || e) + (e && e.message && !/\(/.test(e.message) ? grund(e) : "");
     try { const prev = await get(LIVE + name, { ms: 15000 }); prev.stale = true; await fs.writeFile(path.join(OUT, name), JSON.stringify(prev)); }
@@ -225,7 +253,7 @@ function places(j) {
 // ---------- Feuerwehreinsätze Kreis Recklinghausen ----------
 async function kreisRe() {
   // 24.12.: mit Zeitlimit und Ausweichweg über den Vermittler (vorher wartete der Abruf ohne Limit)
-  const { buf, ct } = await get("https://www.kreis-re.de/inhalte/buergerservice/leben_und_wohnen/feuerwehr-_und_rettungsleitstelle/_einsaetze_der_feuerwehren/index.asp", { type: "raw", ms: 30000 });
+  const { buf, ct } = await quelle("https://www.kreis-re.de/inhalte/buergerservice/leben_und_wohnen/feuerwehr-_und_rettungsleitstelle/_einsaetze_der_feuerwehren/index.asp", "kreisre.html", { ms: 30000 });
   let html = new TextDecoder("utf-8").decode(buf);
   if (/charset=(iso-8859-1|windows-1252)/i.test(ct) || /<meta[^>]+charset=["']?(iso-8859-1|windows-1252)/i.test(html) || html.includes("\uFFFD")) html = new TextDecoder("windows-1252").decode(buf);
   const cell = c => strip(c).replace(/\s+/g, " ").trim();
@@ -683,7 +711,7 @@ await job("muell.json", async () => {
     dates.sort((x, y) => x.d.localeCompare(y.d)); out[k] = { label: a.label, src: "AWISTA Kommunal", dates: dates.slice(0, 80) }; }
   return out; });
 await job("landespegel.json", async () => {
-  const L = await get("https://hochwasserportal.nrw.de/lanuv/data/internet/layers/10/index.json", { ms: 40000 });
+  const L = JSON.parse(new TextDecoder("utf-8").decode((await quelle("https://hochwasserportal.nrw.de/lanuv/data/internet/layers/10/index.json", "pegel.json", { ms: 40000 })).buf).replace(/^\uFEFF/, ""));
   const arr = Array.isArray(L) ? L : (L.features || L.data || Object.values(L));
   const pick = arr.filter(x => /^(Düssel|Anger|Angerbach|Schwarzbach|Itter)$/i.test(String(x.WTO_OBJECT || "")));
   if (pick[0]) console.log("::notice::Landespegel Felder: " + Object.keys(pick[0]).join(","));
