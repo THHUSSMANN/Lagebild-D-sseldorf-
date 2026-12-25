@@ -1142,7 +1142,7 @@ async function loadWeather(){
   try{let d;try{d=await getJSON(url);}catch(e1){if(!/\b429\b|Failed to fetch|Load failed|abort/i.test(String(e1&&e1.message)))throw e1;await new Promise(r=>setTimeout(r,4000));d=await getJSON(url);}
     WX=Array.isArray(d)?d:[d];setStatus("wx",true);try{localStorage.setItem(K,JSON.stringify({at:Date.now(),d:WX}));}catch(e){}}
   catch(e){let c=null;try{c=JSON.parse(localStorage.getItem(K)||"null");}catch(x){}
-    if(c&&c.d&&Date.now()-c.at<3*3600e3){WX=c.d;setStatus("wx",true,"Stand "+new Date(c.at).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})+" (zwischengespeichert)");}
+    if(c&&c.d&&Date.now()-c.at<12*3600e3){WX=c.d;setStatus("wx",true,"Stand "+new Date(c.at).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})+" (zwischengespeichert)");}
     else setStatus("wx",false,errText(e));}
   renderWeather();
 }
@@ -1420,7 +1420,7 @@ async function loadLandespegel(){
 }
 let TILE_LP="";
 function spark(h){
-  const W=640,H=110,p=8,pl=40;const v=h.map(x=>x.value),t=h.map(x=>new Date(x.timestamp).getTime());
+  const W=innerWidth<600?380:640,H=innerWidth<600?120:110,p=8,pl=40;const v=h.map(x=>x.value),t=h.map(x=>new Date(x.timestamp).getTime());
   let mn=Math.min(...v),mx=Math.max(...v);if(mx-mn<10){mx+=5;mn-=5;}
   const x=i=>pl+(t[i]-t[0])/(t[t.length-1]-t[0]||1)*(W-pl-p),y=val=>p+(H-2*p-14)*(1-(val-mn)/(mx-mn));
   let d="",a="M"+x(0)+" "+(H-14);v.forEach((val,i)=>{if(i%2&&i!==v.length-1)return;d+=(d?"L":"M")+x(i).toFixed(1)+" "+y(val).toFixed(1);a+="L"+x(i).toFixed(1)+" "+y(val).toFixed(1);});
@@ -2640,7 +2640,7 @@ function renderGold(g,fx){const box=$("gold");if(!box)return;
   const ago=days=>{const t=last.t-days*86400;let best=p[0];for(const x of p)if(x.t<=t)best=x;return best;};
   const ch=d=>{const a=ago(d);return (last.eur-a.eur)/a.eur*100;};
   const fmtP=v=>(v>=0?"+":"")+v.toLocaleString("de-DE",{minimumFractionDigits:1,maximumFractionDigits:1})+" %";
-  const W=640,H=150,pl=50,pr=8,pt=8,pb=18;const vs=p.map(x=>x.eur);const mn=Math.min(...vs),mx=Math.max(...vs);
+  const W=innerWidth<600?380:640,H=innerWidth<600?170:150,pl=50,pr=8,pt=8,pb=18;const vs=p.map(x=>x.eur);const mn=Math.min(...vs),mx=Math.max(...vs);
   const X=i=>pl+i/(p.length-1)*(W-pl-pr),Y=v=>pt+(H-pt-pb)*(1-(v-mn)/(mx-mn||1));
   const d=p.map((x,i)=>(i?"L":"M")+X(i).toFixed(1)+" "+Y(x.eur).toFixed(1)).join("");
   const up=ch(365)>=0;
@@ -2659,17 +2659,18 @@ async function loadBoerse(){
       const xy=pts.map((v,i)=>(i/(pts.length-1)*W).toFixed(1)+","+(mx===mn?H/2:(H-2-(v-mn)/(mx-mn)*(H-4))).toFixed(1)).join(" ");
       return '<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true"><polyline points="'+xy+'" fill="none" stroke="'+(up?"var(--ok)":"var(--bad)")+'" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>';};
     const dax=q.find(x=>x.sym==="^GDAXI");
-    {const ch=dax&&dax.prev?(dax.price-dax.prev)/dax.prev*100:null;if(dax)setKpi("k-fin",Math.round(dax.price).toLocaleString("de-DE")+'<small> DAX</small>',ch==null?"Börse & Gold":(ch>=0?"▲ +":"▼ ")+ch.toFixed(2).replace(".",",")+" % · Börse & Gold",ch==null?"info":ch>=0?"ok":"warn");}
+    {const ch=dax&&dax.prev?(dax.price-dax.prev)/dax.prev*100:null;const old=dax&&dax.time&&new Date(dax.time*1000).toDateString()!==new Date().toDateString();if(dax)setKpi("k-fin",Math.round(dax.price).toLocaleString("de-DE")+'<small> DAX</small>',ch==null?"Börse & Gold":(ch>=0?"▲ +":"▼ ")+ch.toFixed(2).replace(".",",")+" %"+(old?" · Schluss "+new Date(dax.time*1000).toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"}):" · heute"),ch==null?"info":ch>=0?"ok":"warn");}
     const berlin=new Date(new Date().toLocaleString("en-US",{timeZone:"Europe/Berlin"}));const wd=berlin.getDay(),mm=berlin.getHours()*60+berlin.getMinutes();
-    const xetra=wd>0&&wd<6&&mm>=540&&mm<1050;
+    const XHOL=(()=>{const y=new Date().getFullYear(),a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=(h+l-7*m+114)%31+1,E=new Date(y,mo-1,da),f2=n=>{const x=new Date(E);x.setDate(x.getDate()+n);return (x.getMonth()+1)+"-"+x.getDate();};return ["1-1",f2(-2),f2(1),"5-1","12-24","12-25","12-26","12-31"];})(),XN=new Date(),xhol=XHOL.includes((XN.getMonth()+1)+"-"+XN.getDate());
+    const xetra=!xhol&&wd>0&&wd<6&&mm>=540&&mm<1050;
     renderGold(d.data.gold,q.find(x=>x.sym==="EURUSD=X"));
-    $("boerse").innerHTML='<div class="row" style="margin-bottom:8px"><div class="muted small">Xetra '+(xetra?'<b style="color:var(--ok)">geöffnet</b> (9:00–17:30)':'<b>geschlossen</b> – Werte vom letzten Handel')+' · Kurse mit ca. 15 Min. Verzögerung</div></div>'+
+    $("boerse").innerHTML='<div class="row" style="margin-bottom:8px"><div class="muted small">Xetra '+(xetra?'<b style="color:var(--ok)">geöffnet</b> (9:00–17:30)':'<b>geschlossen</b>'+(xhol?' (Feiertag)':'')+' – Werte vom letzten Handel')+' · Kurse mit ca. 15 Min. Verzögerung</div></div>'+
       '<div class="mk">'+q.map(x=>{const ch=x.prev?(x.price-x.prev)/x.prev*100:null;const up=ch==null||ch>=0;
         const dig=x.price>=1000?0:x.price>=10?2:4;
         return '<a class="mk-i '+(ch==null?"":up?"up":"dn")+'" style="text-decoration:none;color:inherit" target="_blank" rel="noopener" href="https://finance.yahoo.com/quote/'+encodeURIComponent(x.sym)+'"><div class="mk-n">'+esc(x.name)+'</div>'+
           '<div class="row" style="align-items:baseline"><span class="mk-v">'+x.price.toLocaleString("de-DE",{minimumFractionDigits:dig,maximumFractionDigits:dig})+'</span>'+
           (ch!=null?'<span class="mk-c">'+(up?"▲ +":"▼ ")+ch.toLocaleString("de-DE",{minimumFractionDigits:2,maximumFractionDigits:2})+' %</span>':'')+'</div>'+
-          '<div class="muted small">'+(x.m1!=null?'1 Monat: '+(x.m1>=0?"+":"")+x.m1.toLocaleString("de-DE",{maximumFractionDigits:1})+' %':'')+(x.time?' · Stand '+hhmm(x.time*1000):'')+'</div>'+spark(x.pts,up)+'</a>';}).join("")+'</div>'+
+          '<div class="muted small">'+(x.m1!=null?'1 Monat: '+(x.m1>=0?"+":"")+x.m1.toLocaleString("de-DE",{maximumFractionDigits:1})+' %':'')+(x.time?' · Stand '+(new Date(x.time*1000).toDateString()===new Date().toDateString()?'':new Date(x.time*1000).toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"})+', ')+hhmm(x.time*1000):'')+'</div>'+spark(x.pts,up)+'</a>';}).join("")+'</div>'+
       '<div class="muted small" style="margin-top:6px">Tagesveränderung gegenüber dem letzten Schlusskurs. Antippen öffnet Details. Keine Anlageberatung. Abgerufen '+dataAge(d)+'</div>';
     setStatus("boerse",true);
   }catch(e){setStatus("boerse",false,errText(e));$("boerse").innerHTML=stateBox("Börsendaten nicht verfügbar – "+errText(e)+".",link("https://www.boerse-frankfurt.de/","Börse Frankfurt"));}
