@@ -1993,6 +1993,9 @@ body.mapfs-open{overflow:hidden}
 /* 21.12.: Musik-Fenster auf breiten Bildschirmen – alle Teile in einer mittigen Spalte */
 #radio .rlist:not([hidden])>*{margin-left:auto!important;margin-right:auto!important;width:100%!important;max-width:620px!important;box-sizing:border-box}
 #radio .rlist:not([hidden])>.r-sec{padding-left:4px;padding-right:4px}
+
+/* 25.12.: Apotheken & Finanzen als Kacheln – nicht mehr unter Tools */
+#fin-btn,#apo-btn{display:none!important}
 </style>
 </head>
 <body>
@@ -2217,6 +2220,8 @@ body.mapfs-open{overflow:hidden}
     <div role="button" tabindex="0" class="kpi tile" data-view="alltag" id="k-strom"><div class="lbl">Events Kultur</div><div class="val">–</div><div class="note">Kultur · Kalender · Ferien</div></div>
     <div role="button" tabindex="0" class="kpi tile" data-view="fussball" id="k-fb"><div class="lbl">Events Sport</div><div class="val">–</div><div class="note">Fortuna · DEG · BVB</div></div>
     <div role="button" tabindex="0" class="kpi tile s-info" data-view="oepnv" id="k-oepnv"><div class="lbl">ÖPNV</div><div class="val">Abfahrten</div><div class="note">Knopp-Platz · Arena · Taki</div></div>
+    <div role="button" tabindex="0" class="kpi tile" data-view="apotheke" id="k-apo"><div class="lbl">Apotheken</div><div class="val">–</div><div class="note">Notdienst</div></div>
+    <div role="button" tabindex="0" class="kpi tile" data-view="finanzen" id="k-fin"><div class="lbl">Finanzen</div><div class="val">–</div><div class="note">Börse &amp; Gold</div></div>
     <div role="button" tabindex="0" class="kpi tile" data-view="urlaub" id="k-urlaub"><div class="lbl">Urlaub</div><div class="val">–</div><div class="note">Wagrain</div></div>
     <div role="button" tabindex="0" class="kpi tile" data-view="quellen" id="k-src"><div class="lbl">Schnittstellen</div><div class="val">–</div><div class="note">Status der Quellen</div></div>
     <div role="button" tabindex="0" class="kpi tile" data-view="einstellungen" id="k-set"><div class="lbl">Einstellungen</div><div class="val" style="font-size:22px">Orte &amp; mehr</div><div class="note">Haltestelle, Strecken, Schlüssel</div></div>

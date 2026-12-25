@@ -293,6 +293,7 @@ function renderAlarm(){
   document.querySelectorAll("#favs .fav").forEach(f=>f.classList.toggle("alarm-on",!!(FAV_ALARM[f.dataset.fav]&&FAV_ALARM[f.dataset.fav].n)));
 }
 // Aktiven Themen-Knopf erneut antippen = Bereich schließen (zurück zur Übersicht)
+document.addEventListener("click",e=>{const p=e.target.closest('#headnav a[data-v="apotheke"]');if(p&&!(typeof HEDIT!=="undefined"&&HEDIT)){e.preventDefault();e.stopImmediatePropagation();const b=$("apo-btn");if(b)b.click();}},true);
 document.addEventListener("click",e=>{const a=e.target.closest("#headnav a.on[data-v]");if(!a||(typeof HEDIT!=="undefined"&&HEDIT))return;e.preventDefault();e.stopImmediatePropagation();history.pushState(null,"","#");route();window.scrollTo({top:0,behavior:"smooth"});},true);
 // Veranstaltung antippen → Stelle in Google Maps
 document.addEventListener("click",e=>{const it=e.target.closest("#v-events [data-lat]");if(!it||e.target.closest("a,summary,details"))return;e.preventDefault();/* 21.12.: Verkehrskarte gibt es nicht mehr – Stelle in Google Maps zeigen */
@@ -2658,6 +2659,7 @@ async function loadBoerse(){
       const xy=pts.map((v,i)=>(i/(pts.length-1)*W).toFixed(1)+","+(mx===mn?H/2:(H-2-(v-mn)/(mx-mn)*(H-4))).toFixed(1)).join(" ");
       return '<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true"><polyline points="'+xy+'" fill="none" stroke="'+(up?"var(--ok)":"var(--bad)")+'" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>';};
     const dax=q.find(x=>x.sym==="^GDAXI");
+    {const ch=dax&&dax.prev?(dax.price-dax.prev)/dax.prev*100:null;if(dax)setKpi("k-fin",Math.round(dax.price).toLocaleString("de-DE")+'<small> DAX</small>',ch==null?"Börse & Gold":(ch>=0?"▲ +":"▼ ")+ch.toFixed(2).replace(".",",")+" % · Börse & Gold",ch==null?"info":ch>=0?"ok":"warn");}
     const berlin=new Date(new Date().toLocaleString("en-US",{timeZone:"Europe/Berlin"}));const wd=berlin.getDay(),mm=berlin.getHours()*60+berlin.getMinutes();
     const xetra=wd>0&&wd<6&&mm>=540&&mm<1050;
     renderGold(d.data.gold,q.find(x=>x.sym==="EURUSD=X"));
@@ -3103,7 +3105,7 @@ function tileAvailable(v){
   v=String(v).split("/")[0];
   if(["bezirke","events"].includes(v))return C.isDus; // Veranstaltungen gibt es nur für Düsseldorf
   if(v==="einsaetze")return C.key==="datteln";
-  if(v==="bahn")return false;if(v==="oepnv")return true; // jetzt unter Verkehr → Reise → Bus & Bahn
+  if(v==="bahn")return false;if(v==="oepnv"||v==="apotheke")return true; // jetzt unter Verkehr → Reise → Bus & Bahn
   return !!$("v-"+v);
 }
 const groupOf=v=>Object.keys(GROUPS).find(g=>GROUPS[g].some(([x])=>x===v||x.split("/")[0]===v));
@@ -3139,7 +3141,7 @@ function buildViewbar(){
   else{const wt=$("k-warn"),wp=$("warnpill");if(wt&&wp){const st=(["ok","warn","bad","crit","info"].find(c=>wt.classList.contains("s-"+c)))||"info";wp.className="warnpill wp-"+st+(cur==="warnungen"?" on":"");
     $("warnpill-v").textContent=[((wt.querySelector(".val")||{}).textContent||"").replace(/\s+/g," ").trim(),((wt.querySelector(".note")||{}).textContent||"").trim()].filter(x=>x&&x!=="–").join(" · ").slice(0,60)||"…";}}
   {const hn=$("headnav");if(hn&&!(typeof HEDIT!=="undefined"&&HEDIT))hn.innerHTML=[...document.querySelectorAll("#tiles .tile")].filter(t=>!t.hidden&&!["warnungen","quellen","einstellungen"].includes(t.dataset.view)).map(t=>{const v=t.dataset.view;const on=v===cur||(g&&groupOf(v)===g);const st=(["ok","warn","bad","crit","info"].find(c=>t.classList.contains("s-"+c)))||"info";return '<a data-v="'+v+'" class="hbtn hn-'+st+(on?" on":"")+'" href="#'+(v==="staus"?"staus/reise":v)+'"><span class="hn-l">'+esc(t.querySelector(".lbl").textContent)+'</span><span class="hn-v">'+esc(((t.querySelector(".val")||{}).textContent||"").replace(/\s+/g," ").trim().replace(/^[–?-]$/,"…").slice(0,26))+'</span></a>';}).join("");}
-  $("viewbar-links").innerHTML=[...document.querySelectorAll("#tiles .tile")].filter(t=>!t.hidden).map(t=>{const on=t.dataset.view===cur||(g&&groupOf(t.dataset.view)===g);return '<a href="#'+t.dataset.view+'" class="'+(on?"on":"")+'">'+esc(t.querySelector(".lbl").textContent)+'</a>';}).join("");
+  $("viewbar-links").innerHTML=[...document.querySelectorAll("#tiles .tile")].filter(t=>!t.hidden&&t.dataset.view!=="apotheke").map(t=>{const on=t.dataset.view===cur||(g&&groupOf(t.dataset.view)===g);return '<a href="#'+t.dataset.view+'" class="'+(on?"on":"")+'">'+esc(t.querySelector(".lbl").textContent)+'</a>';}).join("");
 }
 let ROUTEKEY=null;
 window.addEventListener("hashchange",route);
@@ -3200,7 +3202,7 @@ document.querySelectorAll("#tiles .tile").forEach(t=>{
   ctl.querySelectorAll("button").forEach(b=>b.addEventListener("click",e=>{e.stopPropagation();
     const list=[...$("tiles").children].filter(x=>!x.hidden);const i=list.indexOf(t),j=i+Number(b.dataset.mv);
     if(j<0||j>=list.length)return;if(Number(b.dataset.mv)<0)list[j].before(t);else list[j].after(t);saveTileOrder();}));
-  const go=()=>{if(EDITING)return;history.pushState(null,"","#"+(t.dataset.view==="staus"?"staus/reise":t.dataset.view));route();};
+  const go=()=>{if(EDITING)return;if(t.dataset.view==="apotheke"){const b=$("apo-btn");if(b)b.click();return;}history.pushState(null,"","#"+(t.dataset.view==="staus"?"staus/reise":t.dataset.view));route();};
   t.addEventListener("click",go);t.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go();}});
 });
 $("arrange").addEventListener("click",()=>{
@@ -3892,13 +3894,19 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-uh]");if(!
 ulHint();setInterval(ulHint,10*60e3);
 /* 18.12.: Notdienst-Apotheken direkt anzeigen (Sammler apotheken.json, stündlich) */
 const APOK={dus:"dus",datteln:"dat",alpen:"alp",salzhausen:"slz",dortmund:"do"};let APOD=null,APOSEL=null;
+const apoEnd=z=>{const m=String(z).match(/bis (\d{2})\.(\d{2})\.(\d{4}) um (\d{2}):(\d{2})/);return m?new Date(+m[3],+m[2]-1,+m[1],+m[4],+m[5]).getTime():null;};
+const apoList=o=>{const seen=new Set();return (o&&o.list||[]).filter(a=>{const e=apoEnd(a.zeit);if(e&&e<=Date.now())return false;const k=String(a.tel||a.name).replace(/\D/g,"").replace(/^49/,"0")||a.name;if(seen.has(k))return false;seen.add(k);return true;});};
+function apoTile(){if(!APOD)return;const k=APOK[C.key]&&APOD[APOK[C.key]]?APOK[C.key]:"dus",o=APOD[k],L=apoList(o);
+  if(L.length)setKpi("k-apo",esc(L[0].name.replace(/,.*$/,"")),"Notdienst · "+String(L[0].km).replace(".",",")+" km · "+esc(L[0].ort),"info");else setKpi("k-apo","Notdienst","Hotline 0800 00 22833","info");}
 const apoZeit=z=>{const m=String(z).match(/bis (\d{2})\.(\d{2})\.(\d{4}) um (\d{2}:\d{2})/);if(!m)return z;const d=new Date(+m[3],+m[2]-1,+m[1]),t=new Date();t.setHours(0,0,0,0);const df=Math.round((d-t)/864e5);return "Notdienst bis "+(df===0?"heute":df===1?"morgen":d.toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit"}))+" "+m[4]+" Uhr";};
 function apoRender(){const seg=$("apo-seg"),box=$("apo-list");if(!seg||!box)return;if(!APOD){box.innerHTML='<p class="muted small">Daten werden geladen …</p>';return;}
   const keys=Object.keys(APOD);if(!APOSEL||!APOD[APOSEL])APOSEL=APOK[C.key]&&APOD[APOK[C.key]]?APOK[C.key]:keys[0];
+  if(!keys.length){seg.innerHTML="";box.innerHTML='<p class="muted small">Gerade keine Daten – <a href="https://www.aponet.de/notdienstsuche" target="_blank" rel="noopener">aponet.de öffnen</a> oder Hotline anrufen.</p>';return;}
   seg.innerHTML=keys.map(k=>'<button type="button" data-apo="'+k+'" class="'+(k===APOSEL?"on":"")+'">'+esc(APOD[k].n.replace("Düsseldorf-",""))+'</button>').join("");
-  const o=APOD[APOSEL];if(!o.list||!o.list.length){box.innerHTML='<p class="muted small">Gerade keine Daten – <a href="https://www.aponet.de/notdienstsuche/'+o.plz+'" target="_blank" rel="noopener">aponet.de öffnen</a> oder Hotline anrufen.</p>';return;}
-  box.innerHTML=o.list.map((a,i)=>'<div class="apo-it'+(i?"":" first")+'"><div class="ai-h"><b>'+esc(a.name)+'</b><span class="km">'+String(a.km).replace(".",",")+' km</span></div><div class="ai-a">'+esc(a.str+", "+a.plz+" "+a.ort)+'</div><div class="ai-z">'+esc(apoZeit(a.zeit))+'</div><div class="ai-b">'+(a.tel?'<a class="tel" href="tel:'+esc(a.tel.replace(/[^+\d]/g,""))+'">Anrufen</a>':'<span></span>')+'<a href="https://www.google.com/maps/dir/?api=1&destination='+a.lat+','+a.lon+'" target="_blank" rel="noopener">Route</a></div></div>').join("");}
-async function apoLoad(){try{const d=await getData("apotheken.json");APOD=d.data;}catch(e){APOD=APOD||{};}apoRender();}
+  const o=APOD[APOSEL]||{plz:""},LL=apoList(o);if(!LL.length){box.innerHTML='<p class="muted small">Gerade keine Daten – <a href="https://www.aponet.de/notdienstsuche/'+o.plz+'" target="_blank" rel="noopener">aponet.de öffnen</a> oder Hotline anrufen.</p>';return;}
+  box.innerHTML=(o.alt?'<p class="muted small">Letzter Stand von '+new Date(o.alt).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})+' Uhr – aponet antwortet gerade nicht.</p>':'')+LL.map((a,i)=>'<div class="apo-it'+(i?"":" first")+'"><div class="ai-h"><b>'+esc(a.name)+'</b><span class="km">'+String(a.km).replace(".",",")+' km</span></div><div class="ai-a">'+esc(a.str+", "+a.plz+" "+a.ort)+'</div><div class="ai-z">'+esc(apoZeit(a.zeit))+'</div><div class="ai-b">'+(a.tel?'<a class="tel" href="tel:'+esc(a.tel.replace(/[^+\d]/g,""))+'">Anrufen</a>':'<span></span>')+'<a href="https://www.google.com/maps/dir/?api=1&destination='+a.lat+','+a.lon+'" target="_blank" rel="noopener">Route</a></div></div>').join("");}
+async function apoLoad(){try{const d=await getData("apotheken.json");APOD=d.data;}catch(e){APOD=APOD||{};}apoRender();apoTile();}
+setTimeout(apoLoad,1500);setInterval(apoLoad,30*60e3);
 {const ab=$("apo-btn");if(ab)ab.addEventListener("click",()=>{const d=$("apo-dlg");if(d){apoRender();d.showModal();apoLoad();}});
  const sg=$("apo-seg");if(sg)sg.addEventListener("click",e=>{const b=e.target.closest("[data-apo]");if(!b)return;APOSEL=b.dataset.apo;apoRender();});}
 })();

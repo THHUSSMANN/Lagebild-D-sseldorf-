@@ -671,28 +671,51 @@ const APO = [
   { k: "slz", n: "Salzhausen", plz: "21376", lat: 53.2200, lon: 10.1700 },
   { k: "do", n: "Dortmund", plz: "44137", lat: 51.5136, lon: 7.4653 },
 ];
-async function apothekenData() {
-  const out = {};
-  for (const o of APO) {
-    try {
-      const h = await get("https://www.aponet.de/notdienstsuche/" + o.plz, { type: "text", ms: 25000, headers: { "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)" } });
-      const L = [];
-      for (const m of h.matchAll(/<li class="list-group-item"[\s\S]*?data-latitude="([\d.]+)"[\s\S]*?data-longitude="([\d.]+)"[\s\S]*?<\/li>/g)) {
-        const b = m[0], g = re => { const x = b.match(re); return x ? strip(x[1]) : ""; };
-        const name = g(/<h2 class="name">([\s\S]*?)<\/h2>/); if (!name) continue;
-        const zeit = g(/Notdienst (vom[\s\S]*?)<\/p>/).replace(/\.$/, "");
-        L.push({ name, str: g(/class="strasse">([\s\S]*?)<\/span>/), plz: g(/class="plz">([\s\S]*?)<\/span>/), ort: g(/class="ort">([\s\S]*?)<\/span>/),
-          tel: g(/href="tel:([^"]+)"/), zeit, lat: +m[1], lon: +m[2], km: Math.round(distKm(o.lat, o.lon, +m[1], +m[2]) * 10) / 10 });
-      }
-      L.sort((a, b) => a.km - b.km);
-      out[o.k] = { n: o.n, plz: o.plz, list: L.slice(0, 6) };
-    } catch (e) { out[o.k] = { n: o.n, plz: o.plz, err: String(e.message || e) }; }
-    await new Promise(r => setTimeout(r, 800));
+// 25.12.: aponet antwortet oft erst nach 30–40 s (plus Weiterleitung) → direkte Adresse, 60 s Wartezeit, ein zweiter Versuch,
+// alle Orte gleichzeitig; schlägt ein Ort fehl, bleibt sein letzter noch gültiger Stand stehen. Abgelaufene Dienste und doppelte Einträge fallen weg.
+const APO_URL = { dus: "40549-D%C3%BCsseldorf", dat: "45711-Datteln", slz: "21376-Eyendorf" };
+const apoEnde = z => { const m = String(z).match(/bis (\d{2})\.(\d{2})\.(\d{4}) um (\d{2}):(\d{2})/); if (!m) return null;
+  const off = new Intl.DateTimeFormat("en", { timeZone: "Europe/Berlin", timeZoneName: "shortOffset" }).formatToParts(new Date()).find(p => p.type === "timeZoneName").value.replace("GMT", "") || "+0";
+  const h = off.match(/([+-])(\d+)/); return Date.UTC(+m[3], +m[2] - 1, +m[1], +m[4], +m[5]) - (h ? (h[1] === "-" ? -1 : 1) * +h[2] * 3600e3 : 0); };
+const apoGueltig = L => (L || []).filter(a => { const e = apoEnde(a.zeit); return !e || e > Date.now(); });
+async function apoOrt(o) {
+  let h, last;
+  for (const [i, url] of [APO_URL[o.k] || o.plz, o.plz].entries()) {
+    try { h = await get("https://www.aponet.de/notdienstsuche/" + url, { type: "text", ms: 60000, headers: { "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)" } }); break; }
+    catch (e) { last = e; if (i === 0) await new Promise(r => setTimeout(r, 3000)); }
   }
-  if (!Object.values(out).some(x => x.list && x.list.length)) throw new Error("keine Notdienst-Daten");
-  return out;
+  if (!h) throw last || new Error("keine Antwort");
+  const L = [], seen = new Set();
+  for (const m of h.matchAll(/<li class="list-group-item"[\s\S]*?data-latitude="([\d.]+)"[\s\S]*?data-longitude="([\d.]+)"[\s\S]*?<\/li>/g)) {
+    const b = m[0], g = re => { const x = b.match(re); return x ? strip(x[1]) : ""; };
+    const name = g(/<h2 class="name">([\s\S]*?)<\/h2>/); if (!name) continue;
+    const tel = g(/href="tel:([^"]+)"/), key = tel.replace(/\D/g, "").replace(/^49/, "0").replace(/^00/, "0") || name.toLowerCase();
+    if (seen.has(key)) continue; seen.add(key);
+    const zeit = g(/Notdienst (vom[\s\S]*?)<\/p>/).replace(/\.$/, "");
+    L.push({ name, str: g(/class="strasse">([\s\S]*?)<\/span>/), plz: g(/class="plz">([\s\S]*?)<\/span>/), ort: g(/class="ort">([\s\S]*?)<\/span>/),
+      tel, zeit, lat: +m[1], lon: +m[2], km: Math.round(distKm(o.lat, o.lon, +m[1], +m[2]) * 10) / 10 });
+  }
+  const G = apoGueltig(L); if (!G.length) throw new Error("keine gültigen Notdienste in der Antwort");
+  G.sort((a, b) => a.km - b.km);
+  return { n: o.n, plz: o.plz, list: G.slice(0, 6) };
 }
-{ let fresh = false; try { const p = await get0(LIVE + "apotheken.json?x=" + Date.now(), { ms: 15000 }); fresh = Date.now() - new Date(p.generated) < 50 * 60e3 && !p.stale;
+async function apothekenData() {
+  let prev = {}; try { prev = (await get0(LIVE + "apotheken.json?x=" + Date.now(), { ms: 15000 })).data || {}; } catch {}
+  const out = {};
+  await Promise.all(APO.map(async (o, i) => {
+    await new Promise(r => setTimeout(r, i * 700));
+    try { out[o.k] = await apoOrt(o); }
+    catch (e) { const p = prev[o.k], G = p && apoGueltig(p.list);
+      out[o.k] = G && G.length ? { n: o.n, plz: o.plz, list: G, alt: p.alt || PREV_GEN.apo || null, err: String(e.message || e) } : { n: o.n, plz: o.plz, err: String(e.message || e) }; }
+  }));
+  const res = {}; for (const o of APO) res[o.k] = out[o.k];
+  if (!Object.values(res).some(x => x.list && x.list.length)) throw new Error("keine Notdienst-Daten");
+  return res;
+}
+const PREV_GEN = {};
+{ let fresh = false; try { const p = await get0(LIVE + "apotheken.json?x=" + Date.now(), { ms: 15000 }); PREV_GEN.apo = p.generated;
+    // nur wiederverwenden, wenn jung, vollständig und kein Dienst inzwischen abgelaufen ist
+    fresh = Date.now() - new Date(p.generated) < 50 * 60e3 && !p.stale && Object.values(p.data || {}).every(x => x.list && x.list.length && !x.err && apoGueltig(x.list).length === x.list.length);
     if (fresh) await fs.writeFile(path.join(OUT, "apotheken.json"), JSON.stringify(p)); } catch {}
   if (fresh) results["apotheken.json"] = "ok (stündlich)"; else await job("apotheken.json", apothekenData); }
 await job("muell.json", async () => {
