@@ -3888,7 +3888,7 @@ setInterval(sysPaint,60e3);setTimeout(()=>{SYS.samAt=Date.now();loadSammler();},
 function ulHint(){const el=$("ulhint");if(!el)return;const u=ulCur();if(!u){el.hidden=true;return;}
   const n=ulDays(u.from),m=ulDays(u.to),seen=load("ulhint_seen")||{};let k="",h="";
   if(n>=0&&n<=2){k=u.id+"|vor";h='<b>'+esc(u.title||"Urlaub")+(n===0?" ab heute":n===1?" ab morgen":" ab übermorgen")+'</b>Wecker-Automationen für Sonos und ClockPhone ausschalten · <a href="shortcuts://">Kurzbefehle</a>';}
-  else if(m<=0&&m>=-1){k=u.id+"|nach";h='<b>Zurück aus '+esc(u.place||u.title||"dem Urlaub")+'</b>Wecker-Automationen für Sonos und ClockPhone wieder einschalten · <a href="shortcuts://">Kurzbefehle</a>';}
+  else if(m<=0&&m>=-1){k=u.id+"|nach";h='<b>Zurück aus '+esc(u.place||u.title||"dem Urlaub")+'</b>ClockPhone-Wecker für Sonos wieder einschalten (die Automation „Wecker iPhone“ bleibt aus) · <a href="shortcuts://run-shortcut?name=ClockPhone%20%C3%B6ffnen">ClockPhone öffnen</a>';}
   if(!k||seen[k]){el.hidden=true;return;}
   el.innerHTML='<div class="uh-t">'+h+'</div><button type="button" data-uh="'+esc(k)+'">Erledigt</button>';el.hidden=false;}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-uh]");if(!b)return;const s=load("ulhint_seen")||{};s[b.dataset.uh]=Date.now();store("ulhint_seen",s);ulHint();});
