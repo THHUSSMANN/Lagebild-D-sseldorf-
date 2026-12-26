@@ -2222,7 +2222,7 @@ body.mapfs-open{overflow:hidden}
     <div role="button" tabindex="0" class="kpi tile" data-view="luft" id="k-aq"><div class="lbl">Luft &amp; Pollen</div><div class="val">–</div><div class="note">&nbsp;</div></div>
     <div role="button" tabindex="0" class="kpi tile" data-view="webcams" id="k-cam"><div class="lbl">Webcams</div><div class="val">–</div><div class="note">Live-Bilder</div></div>
     <div role="button" tabindex="0" class="kpi tile" data-view="rhein" id="k-rhein"><div class="lbl" id="k-rhein-lbl">Pegel</div><div class="val">–</div><div class="note">&nbsp;</div></div>
-    <div role="button" tabindex="0" class="kpi tile" data-view="alltag" id="k-strom"><div class="lbl">Events Kultur</div><div class="val">–</div><div class="note">Kultur · Kalender · Ferien</div></div>
+    <div role="button" tabindex="0" class="kpi tile" data-view="alltag" id="k-strom"><div class="lbl">Events Kultur</div><div class="val">–</div><div class="note">Konzerte · Theater · Shows</div></div>
     <div role="button" tabindex="0" class="kpi tile" data-view="fussball" id="k-fb"><div class="lbl">Events Sport</div><div class="val">–</div><div class="note">Fortuna · DEG · BVB</div></div>
     <div role="button" tabindex="0" class="kpi tile s-info" data-view="oepnv" id="k-oepnv"><div class="lbl">ÖPNV</div><div class="val">Abfahrten</div><div class="note">Knopp-Platz · Arena · Taki</div></div>
     <div role="button" tabindex="0" class="kpi tile" data-view="apotheke" id="k-apo"><div class="lbl">Apotheken</div><div class="val">–</div><div class="note">Notdienst</div></div>
@@ -2557,17 +2557,9 @@ body.mapfs-open{overflow:hidden}
 </div>
 
 <div class="view" id="v-alltag" data-view="alltag" hidden>
-<section id="alltag"><div class="sec-title"><h2>Events Kultur</h2><span class="muted small">Konzerte, Theater, Oper, Shows · Kalender &amp; Ferien</span></div></section>
-<div class="seg" id="al-seg" style="grid-template-columns:repeat(3,1fr);margin-bottom:12px"><button type="button" data-al="ev" class="on">Events Kultur</button><button type="button" data-al="tag">Kalender</button><button type="button" data-al="fer">Ferien NRW</button></div>
+<section id="alltag"><div class="sec-title"><h2>Events Kultur</h2><span class="muted small">Konzerte, Theater, Oper, Shows</span></div></section>
+
 <div class="grid al-grid">
-  <section class="card wide" data-alp="tag" hidden>
-    <div class="card-head"><h2>Tag &amp; Kalender</h2><span class="src" id="cal-src">Feiertage · Schulferien NRW</span></div>
-    <div id="cal"><div class="state">wird geladen …</div></div>
-  </section>
-  <section class="card wide" data-alp="fer" hidden>
-    <div class="card-head"><h2 id="fer-title">Schulferien bis 2028</h2><span class="src">OpenHolidays API</span></div>
-    <div id="ferien"><div class="state">wird geladen …</div></div>
-  </section>
   <section class="card wide" id="tm-card" data-alp="ev">
     <div class="card-head"><h2>Show &amp; Kultur</h2><span class="src" id="tm-src">nach Datum sortiert</span></div>
     <div class="seg" id="tm-seg"><button type="button" data-tmscope="dus">Düsseldorf<small>Oper, Theater, Konzerte, Clubs</small></button><button type="button" data-tmscope="umkreis">Umkreis 70 km<small>Ticketmaster</small></button></div>
@@ -2603,7 +2595,18 @@ body.mapfs-open{overflow:hidden}
 
 <div class="view" id="v-urlaub" data-view="urlaub" hidden>
 <section id="urlaub"><div class="sec-title"><h2 id="ul-title">Urlaub</h2><span class="muted small" id="ul-sub"></span></div></section>
-<div class="seg" id="ul-seg" style="margin-bottom:12px"></div>
+<div class="seg" id="ulv-seg" style="grid-template-columns:repeat(3,1fr);margin-bottom:12px"><button type="button" data-ulv-b="trip" class="on">Mein Urlaub</button><button type="button" data-ulv-b="tag">Feiertage</button><button type="button" data-ulv-b="fer">Ferien NRW</button></div>
+<div class="grid" data-ulv="tag fer" hidden>
+  <section class="card wide" data-ulv="tag" hidden>
+    <div class="card-head"><h2>Feiertage &amp; Kalender</h2><span class="src" id="cal-src">Feiertage · Schulferien NRW</span></div>
+    <div id="cal"><div class="state">wird geladen …</div></div>
+  </section>
+  <section class="card wide" data-ulv="fer" hidden>
+    <div class="card-head"><h2 id="fer-title">Schulferien bis 2028</h2><span class="src">OpenHolidays API</span></div>
+    <div id="ferien"><div class="state">wird geladen …</div></div>
+  </section>
+</div>
+<div data-ulv="trip"><div class="seg" id="ul-seg" style="margin-bottom:12px"></div>
 <div class="grid" id="ul-grid">
   <section class="card wide"><div class="card-head"><h2>Überblick</h2><span class="src" id="ul-src"></span></div><div id="ul-top"><div class="state">wird geladen …</div></div></section>
   <section class="card wide"><div class="card-head"><h2>An- &amp; Abreise</h2><span class="src">Deutsche Bahn</span></div><div id="ul-trips"></div></section>
@@ -2626,6 +2629,7 @@ body.mapfs-open{overflow:hidden}
         <div class="sync-btns"><button type="button" class="btn" id="ulf-del">Diesen Urlaub löschen</button></div>
         <span class="hint" id="ulf-msg"></span>
       </div></details></section>
+</div>
 </div>
 </div>
 
