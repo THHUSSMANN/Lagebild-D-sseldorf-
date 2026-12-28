@@ -2025,7 +2025,7 @@ body.mapfs-open{overflow:hidden}
 .ul-form input[type=date]{min-height:46px}
 
 /* 28.12.: Urlaubsauswahl als scrollende Chips */
-#ul-seg{display:flex!important;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 6px;background:none!important;border:0!important;box-shadow:none!important;grid-template-columns:none!important}
+#ul-seg{display:flex!important;gap:8px;overflow-x:auto;margin:0 0 12px;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 2px 6px;background:none!important;border:0!important;box-shadow:none!important;grid-template-columns:none!important}
 #ul-seg::-webkit-scrollbar{display:none}
 #ul-seg>button.ul-chip{width:auto!important;max-width:none!important;min-width:0!important;flex:0 0 auto!important;overflow:visible!important;text-overflow:clip!important;margin:0!important}
 #ul-seg::before,#ul-seg::after{display:none!important}
@@ -2637,7 +2637,7 @@ body.mapfs-open{overflow:hidden}
     <div id="ferien"><div class="state">wird geladen …</div></div>
   </section>
 </div>
-<div data-ulv="trip"><div class="seg" id="ul-seg" style="margin-bottom:12px"></div>
+<div data-ulv="trip"><div class="ul-chips" id="ul-seg"></div>
 <div class="grid" id="ul-grid">
   <section class="card wide"><div class="card-head"><h2>Überblick</h2><span class="src" id="ul-src"></span></div><div id="ul-top"><div class="state">wird geladen …</div></div></section>
   <section class="card wide"><div class="card-head"><h2>An- &amp; Abreise</h2><span class="src">Deutsche Bahn</span></div><div id="ul-trips"></div></section>

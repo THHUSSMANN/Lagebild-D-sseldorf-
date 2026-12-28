@@ -862,7 +862,7 @@ function ulKpi(){const u=ulCur();if(!u){setKpi("k-urlaub","–","kein Urlaub","i
 const ST_TYPES=[["home","Zuhause","🏠"],["hin","Anreise","🚗"],["stay","Urlaub","🏔️"],["rueck","Heimreise","🏁"]];
 const stInfo=t=>ST_TYPES.find(x=>x[0]===t)||ST_TYPES[2];
 const stType=ti=>/heimreise|rückreise|rueckreise|heimfahrt|rückfahrt|rueckfahrt/i.test(ti)?"rueck":/anreise|hinreise|abreise|abfahrt|\bfahrt\b|reise nach/i.test(ti)?"hin":/zu ?hause|daheim/i.test(ti)?"home":"stay";
-const stPlace=(ti,ort)=>{if(ort&&!/^https?:/i.test(ort))return ort.split(",")[0].trim();let t=String(ti).trim();for(let i=0;i<3;i++)t=t.replace(/^([a-zäöüß]*urlaub(sstart|sende)?|anreise|hinreise|abreise|abfahrt|heimreise|rückreise|heimfahrt|rückfahrt|fahrt|reise|aufenthalt)\b\s*/i,"").replace(/^[\/–:-]\s*/,"").replace(/^(nach|in|im|am|an|zur|zum|von|aus|ins)\s+/i,"").replace(/^(der|die|das|den|dem)\s+/i,"").replace(/[\s.,;:!-]+$/,"").trim();return t;};
+const stPlace=(ti,ort)=>{if(ort&&!/^https?:/i.test(ort))return ort.split(",")[0].trim();let t=String(ti).trim();for(let i=0;i<3;i++)t=t.replace(/^([a-zäöüß]*urlaub(sstart|sende)?|anreise|hinreise|abreise|abfahrt|heimreise|rückreise|heimfahrt|rückfahrt|fahrt|reise|aufenthalt)\b\s*/i,"").replace(/^[\/–:-]\s*/,"").replace(/^(nach|in|im|am|an|zur|zum|von|aus|ins)\s+/i,"").replace(/^(der|die|das|den|dem)\s+/i,"").replace(/[\s.,;:!-]+$/,"").trim();return /ferien|^frei|zu ?hause|daheim|^\d|^$/i.test(t)?"":t;};
 const isoD=x=>x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");
 function ulFromCal(){const c=load("cal_data");if(!c||!c.txt||!window.calParse)return[];const ev=[],seen=new Set();
   /* U-Zeilen (Urlaubssuche über 12 Monate) wie Termine lesen */
@@ -916,7 +916,7 @@ async function loadUrlaub(){ulSyncCal();ulAutoSel();ulKpi();const u=ulCur();if(!
     '<div class="muted">'+esc(ulDate(u.from))+' bis '+esc(ulDate(u.to))+' · '+len+' Nächte'+(ulPlaces(u)?' · '+esc(ulPlaces(u)):'')+'</div>'+
     ((u.stages||[]).length?'<div class="ul-stages">'+u.stages.map(x=>{const [,lb,ic]=stInfo(x.type),a2=ulDays(x.from),b2=ulDays(x.to),now=a2<=0&&b2>=0;
       const dd=d=>new Date(d+"T12:00:00").toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit",year:"numeric"});
-      const nx=!now&&a2>0&&u.stages.filter(y=>ulDays(y.from)>0)[0]===x&&!u.stages.some(y=>ulDays(y.from)<=0&&ulDays(y.to)>=0);const name=(x.type==="hin"||x.type==="rueck")&&x.title?String(x.title).trim():lb+(x.place&&x.type!=="home"?' · '+x.place:'');
+      const nx=!now&&a2>0&&u.stages.filter(y=>ulDays(y.from)>0)[0]===x&&!u.stages.some(y=>ulDays(y.from)<=0&&ulDays(y.to)>=0);const name=((x.type==="hin"||x.type==="rueck")||(!x.place&&x.type==="stay"))&&x.title?String(x.title).trim():lb+(x.place&&x.type!=="home"?' · '+x.place:'');
       return '<div class="ul-st'+(now?' on':b2<0?' past':'')+'"><span class="ul-st-ic">'+ic+'</span><div><b>'+esc(name)+'</b><div class="muted small">'+esc(dd(x.from))+(x.to!==x.from?' – '+esc(dd(x.to)):'')+'</div></div><span class="ul-st-r">'+(now?'jetzt':b2<0?'✓':nx?(a2===1?'morgen':'in '+a2+' Tagen'):'')+'</span></div>';}).join("")+'</div>':'')+
     (u.hotel&&u.hotel.name?'<div style="margin-top:10px"><b>🏨 '+esc(u.hotel.name)+'</b>'+(u.hotel.addr?'<div class="muted small">'+esc(u.hotel.addr)+'</div>':'')+'<div class="ul-btns">'+(u.hotel.url?'<a class="btn" href="'+esc(safeUrl(u.hotel.url))+'" target="_blank" rel="noopener">Hotel-Website</a>':'')+'<a class="btn" href="https://www.google.com/maps/dir/?api=1&origin='+encodeURIComponent("Alt-Heerdt 87, Düsseldorf")+'&destination='+encodeURIComponent((u.hotel.name||"")+" "+(u.place||""))+'" target="_blank" rel="noopener">Route ab Düsseldorf</a></div></div>':'');
   /* 28.12.: Bahnfahrten, die nicht in den Zeitraum dieses Urlaubs fallen (z. B. vom vorigen Urlaub übernommen), ausblenden */
@@ -934,7 +934,8 @@ async function loadUrlaub(){ulSyncCal();ulAutoSel();ulKpi();const u=ulCur();if(!
   const stg=ulStage(u);let wl={lat:u.lat,lon:u.lon,place:u.place,from:u.from,to:u.to};
   if(stg){let g=stg.lat?[stg.lat,stg.lon]:(stg.geo&&await ulGeo(stg.geo))||await ulGeo(stg.place);if(g)wl={lat:g[0],lon:g[1],place:stg.place,from:stg.from,to:stg.to};}
   if(wl.lat==null&&wl.place){const g=await ulGeo(wl.place);if(g){wl.lat=g[0];wl.lon=g[1];}}
-  if(wl.lat==null){$("ul-wx").innerHTML='<div class="muted">Für das Wetter bitte einen Ort eintragen.</div>';return;}
+  {const sec=$("ul-wx").closest("section");if(sec)sec.hidden=wl.lat==null;}
+  if(wl.lat==null)return;
   try{const q=(lat,lon,ele)=>getJSON("https://api.open-meteo.com/v1/forecast?latitude="+lat+"&longitude="+lon+(ele?"&elevation="+ele:"")+"&current=temperature_2m,weather_code,snow_depth,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_sum&timezone=Europe%2FBerlin&forecast_days=16");
     const [tal,berg]=await Promise.all([q(wl.lat,wl.lon),u.berg&&u.berg.lat&&(()=>{const m0=new Date((wl.from||u.from)+"T12:00:00").getMonth();return m0>=10||m0<=3;})()?q(u.berg.lat,u.berg.lon,u.berg.ele).catch(()=>null):Promise.resolve(null)]);
     const mo=new Date((wl.from||u.from)+"T12:00:00").getMonth(),winter=mo>=10||mo<=3;const hd=$("ul-wx").closest("section");if(hd){const h2=hd.querySelector("h2"),sr=hd.querySelector(".src");if(h2)h2.textContent=winter?"Wetter & Schnee":"Wetter";if(sr)sr.textContent=winter?"Open-Meteo · Tal und Berg":"Open-Meteo";}
