@@ -2029,6 +2029,8 @@ body.mapfs-open{overflow:hidden}
 .ul-past-open b{font-size:16px}
 .ul-past-del{border:0;border-radius:12px;padding:0 14px;min-height:36px;font:600 14px inherit;font-family:inherit;color:#ff453a;background:rgba(255,69,58,.12);cursor:pointer}
 .ul-chip.past{opacity:.7}
+/* 28.12.: Startseite ohne Scrollen – leerer Inhaltsbereich und Fußzeile nur in Unterseiten */
+body:not(.inview) main.pad{padding-top:0!important;padding-bottom:0!important;min-height:0!important}body:not(.inview) .ft-min{display:none!important}
 .ul-coll>.ul-st:nth-child(n+4){display:none}.ul-more{display:block;width:100%;margin:8px 0 0;padding:10px 14px;border:0;border-radius:14px;background:rgba(127,127,127,.10);color:var(--accent,#0a84ff);font:600 16px inherit;font-family:inherit;text-align:center;cursor:pointer;min-height:44px}
 .ul-wxmini{display:flex;align-items:center;gap:8px;width:100%;margin:2px 0 10px;padding:10px 14px;border:0;border-radius:16px;background:rgba(10,132,255,.10);color:inherit;font:inherit;font-size:16px;text-align:left;cursor:pointer;min-height:48px}
 #v-urlaub section{scroll-margin-top:90px}.ul-wxmini[hidden]{display:none}.ul-wxmini svg,.ul-wxmini img{width:26px;height:26px;flex:none}.ul-wxmini b{font-size:19px}.ul-wxmini span{flex:1;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ul-wxmini i{font-style:normal;font-weight:600;color:var(--accent,#0a84ff);white-space:nowrap}
