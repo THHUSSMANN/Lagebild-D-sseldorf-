@@ -871,13 +871,16 @@ const stInfo=t=>ST_TYPES.find(x=>x[0]===t)||ST_TYPES[2];
 const stType=ti=>/heimreise|rückreise|rueckreise|heimfahrt|rückfahrt|rueckfahrt/i.test(ti)?"rueck":/anreise|hinreise|abreise|abfahrt|\bfahrt\b|reise nach/i.test(ti)?"hin":/zu ?hause|daheim/i.test(ti)?"home":"stay";
 const stPlace=(ti,ort)=>{if(ort&&!/^https?:/i.test(ort))return ort.split(",")[0].trim();let t=String(ti).trim();for(let i=0;i<3;i++)t=t.replace(/^([a-zäöüß]*urlaub(sstart|sende)?|anreise|hinreise|abreise|abfahrt|heimreise|rückreise|heimfahrt|rückfahrt|fahrt|reise|aufenthalt)\b\s*/i,"").replace(/^[\/–:-]\s*/,"").replace(/^(nach|in|im|am|an|zur|zum|von|aus|ins)\s+/i,"").replace(/^(der|die|das|den|dem)\s+/i,"").replace(/[\s.,;:!-]+$/,"").trim();return /ferien|^frei|zu ?hause|daheim|^\d|^$/i.test(t)?"":t;};
 const isoD=x=>x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");
-function ulFromCal(){const c=load("cal_data");if(!c||!c.txt||!window.calParse)return[];const ev=[],seen=new Set();
+let UL_FER=[];
+function ulFromCal(){const c=load("cal_data");if(!c||!c.txt||!window.calParse)return[];const ev=[],seen=new Set();UL_FER=[];
   /* U-Zeilen (Urlaubssuche über 12 Monate) wie Termine lesen */
   const L=window.calParse(String(c.txt).replace(/^(\s*)[Uu](\s*\|)/gm,"$1T$2"));
   const travel=[];
   L.forEach(x=>{if(x.k!=="T")return;const cal=(x.c&&x.c[0]||"").trim(),ti=(x.t||"").trim();
     /* 28.12.: nur der gemeinsame Kalender „Conny & Hussi“ (bzw. ein eigener Kalender „Urlaub“) – Urlaube von Mitarbeitenden bleiben draußen */
     const own=/conny.*hussi|hussi.*conny/i.test(cal),ucal=/^urlaub$/i.test(cal);if(!own&&!ucal)return;
+    /* 28.12.: Schulferien-Einträge sind keine Urlaube – nur als Hinweis beim Urlaub */
+    if(/ferien/i.test(ti)){const st0=x.d;let en0=x.e&&!isNaN(x.e)&&x.e>=st0?x.e:st0;if(en0>st0&&en0.getHours()===0&&en0.getMinutes()===0)en0=new Date(en0.getTime()-60e3);UL_FER.push({t:ti.replace(/^urlaub\s*/i,"").trim(),from:isoD(st0),to:isoD(en0)});return;}
     const isU=ucal||/urlaub/i.test(ti),isT=/anreise|abreise|abfahrt|hinreise|heimreise|rückreise|rueckreise|heimfahrt|rückfahrt|\bfahrt (nach|in|zur|zum|ins)\b/i.test(ti);if(!isU&&!isT)return;
     const st=x.d;let en=x.e&&!isNaN(x.e)&&x.e>=st?x.e:st;
     /* ganztägige Einträge enden bei Apple um 00:00 des Folgetags – auf den letzten Tag runden */
@@ -896,7 +899,13 @@ function ulFromCal(){const c=load("cal_data");if(!c||!c.txt||!window.calParse)re
     return {id:"cal-"+t.from,src:"cal",title:t.umb?t.umb.trim()+(pl.length?" · "+pl.join(" & "):""):"Urlaub "+(pl.length?pl.join(" & "):new Date(t.from+"T12:00:00").getFullYear()),place:pl[0]||"",from:t.from,to:t.to,
       stages:t.stages.map(s=>({type:s.type,from:s.from,to:s.to,place:s.place||(s.type==="home"||s.type==="rueck"?"":pl[0]||""),geo:s.geo,title:s.ti}))};});}
 function ulSyncCal(){{const own=UL.filter(x=>x.src!=="cal"&&x.from&&x.to);const n0=UL.length;UL=UL.filter(x=>x.src!=="cal"||!own.some(o=>o.from<=x.to&&o.to>=x.from));if(UL.length!==n0){store("urlaube",UL);if(!UL.find(x=>x.id===ULSEL)){ULSEL=(own[0]||UL[0]||{}).id;store("urlaub_sel",ULSEL);}}}
-  const ig=load("ul_cal_ignore")||[];const ct=ulFromCal().filter(t=>!ig.includes(t.id));if(!ct.length)return;let ch=false;
+  const ig=load("ul_cal_ignore")||[];const ct=ulFromCal().filter(t=>!ig.includes(t.id));let ch=false;
+  /* 28.12.: übernommene Urlaube, die es im Kalender nicht mehr gibt (z. B. reine Ferien-Einträge), entfernen; Ferien-Abschnitte aus eigenen Urlauben streichen */
+  {const c=load("cal_data"),hasU=c&&/^\s*U\s*\|/m.test(String(c.txt||"")),t0=isoD(new Date()),n0=UL.length;
+   UL=UL.filter(x=>x.src!=="cal"||!(/ferien/i.test(x.title||"")||(hasU&&x.to>=t0&&!ct.some(t=>t.id===x.id))));
+   UL.forEach(x=>{if(x.src!=="cal"&&(x.stages||[]).some(s=>/ferien/i.test(s.title||""))){x.stages=x.stages.filter(s=>!/ferien/i.test(s.title||""));delete x.stCal;ch=true;}});
+   if(UL.length!==n0){ch=true;if(!UL.find(x=>x.id===ULSEL)){const nx=ulNext();ULSEL=(nx||UL[0]||{}).id;store("urlaub_sel",ULSEL);}}}
+  if(!ct.length){if(ch)store("urlaube",UL);return;}
   ct.forEach(t=>{const own=UL.find(x=>x.src!=="cal"&&x.from&&x.to&&x.from<=t.to&&x.to>=t.from);
     if(own){if(!(own.stages||[]).length||own.stCal){const nst=JSON.stringify(t.stages.map(s=>[s.type,s.from,s.to,s.place]));if(own.stCal!==nst){own.stages=t.stages;own.stCal=nst;if(t.from<own.from)own.from=t.from;if(t.to>own.to)own.to=t.to;ch=true;}}return;}
     const i=UL.findIndex(x=>x.id===t.id);
@@ -924,6 +933,7 @@ async function loadUrlaub(){ulSyncCal();ulAutoSel();ulKpi();const u=ulCur();if(!
   const n=ulDays(u.from),m=ulDays(u.to),len=ulDays(u.to)-ulDays(u.from);
   $("ul-top").innerHTML='<div class="ul-count"><b>'+(n>0?n:m>=0?"🏔️":"✓")+'</b><span>'+(n>1?"Tage bis zur Abreise":n===1?"Tag bis zur Abreise – morgen geht's los!":n===0?"Heute geht's los!":m===0?"Heute ist Abreisetag – gute Heimfahrt!":m>0?"Du bist im Urlaub – noch "+m+(m===1?" Tag":" Tage"):"Urlaub vorbei")+'</span></div>'+
     '<div class="muted">'+esc(ulDate(u.from))+' bis '+esc(ulDate(u.to))+' · '+len+' Nächte'+(ulPlaces(u)?' · '+esc(ulPlaces(u)):'')+'</div>'+
+    UL_FER.filter(f=>f.from<=u.to&&f.to>=u.from).map(f=>'<div class="ul-fer">🎒 <span><b>'+esc(f.t||"Schulferien")+'</b> · '+esc(new Date(f.from+"T12:00:00").toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"}))+'–'+esc(new Date(f.to+"T12:00:00").toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"}))+(f.from<=u.from&&f.to>=u.to?' – der ganze Urlaub liegt in den Ferien':' – teilweise in den Ferien')+'</span></div>').join("")+
     ((u.stages||[]).length?'<div class="ul-stages">'+u.stages.map(x=>{const [,lb,ic]=stInfo(x.type),a2=ulDays(x.from),b2=ulDays(x.to),now=a2<=0&&b2>=0;
       const dd=d=>new Date(d+"T12:00:00").toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit",year:"numeric"});
       const nx=!now&&a2>0&&u.stages.filter(y=>ulDays(y.from)>0)[0]===x&&!u.stages.some(y=>ulDays(y.from)<=0&&ulDays(y.to)>=0);const name=((x.type==="hin"||x.type==="rueck")||(!x.place&&x.type==="stay"))&&x.title?String(x.title).trim():lb+(x.place&&x.type!=="home"?' · '+x.place:'');
