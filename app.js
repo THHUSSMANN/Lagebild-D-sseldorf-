@@ -3904,9 +3904,9 @@ async function tmFetch(){const t=load("cal_topic");if(!t||TMBUSY){tmRender();ret
     /* 07.12.: Basis ist immer die neueste ECHTE Sendung des Kurzbefehls (nicht die „X|merged“-Zusammenführung),
        sonst bleiben verschobene oder gelöschte Termine stehen */
     /* 18.12.: nur echte Kalenderdaten verwenden – Fehlerseiten (z. B. 404/429 von ntfy) oder leere Downloads nie als neueste Sendung nehmen, sonst verschwinden Termine und Geburtstage kurz */
-    const txtOf=async m=>{let x=m.message||"";if(m.attachment&&m.attachment.url){try{const r=await fetch(m.attachment.url,{cache:"no-store"});x=r.ok?await r.text():"";}catch(e){x="";}}return /^\s*[BbTtXx]\s*\|/m.test(x)?x:"";};
+    const txtOf=async m=>{let x=m.message||"";if(m.attachment&&m.attachment.url){try{const r=await fetch(m.attachment.url,{cache:"no-store"});x=r.ok?await r.text():"";}catch(e){x="";}}return /^\s*[BbTtXxUu]\s*\|/m.test(x)?x:"";};
     const recent=all.sort((x,y)=>x.time-y.time).slice(-16);const texts=await Promise.all(recent.map(txtOf));
-    let bi=-1;for(let i=recent.length-1;i>=0;i--){if(texts[i]&&!/^\s*X\|merged/.test(texts[i])){bi=i;break;}}
+    let bi=-1;for(let i=recent.length-1;i>=0;i--){if(texts[i]&&!/^\s*X\|merged/.test(texts[i])&&/^\s*[BbTtXx]\s*\|/m.test(texts[i])){bi=i;break;}}
     if(bi>=0){last=recent[bi];let msg=texts[bi];
       const c=load("cal_data");
       if(msg&&(!c||!c.base||last.time*1000>=c.base)){
@@ -3922,6 +3922,9 @@ async function tmFetch(){const t=load("cal_topic");if(!t||TMBUSY){tmRender();ret
         msg=msg.replace(/\r?\n(?![BbTtRrXxUu]\s*\|)/g," ");const have=new Set(msg.split(/\r?\n/).map(norm));const add=[];
         [c&&c.txt||"",...texts.filter((x,i)=>i!==bi)].forEach(txt=>String(txt).replace(/\r?\n(?![BbTtRrXxUu]\s*\|)/g," ").split(/\r?\n/).forEach(l=>{if(keep(l)&&!have.has(norm(l))){have.add(norm(l));add.push(l);}}));
         if(add.length)msg=add.join("\n")+"\n"+msg;
+        /* 28.12.: Urlaubszeilen (U|) immer aus der neuesten Sendung, die welche enthält – so kann ein eigener, seltener laufender Urlaubs-Kurzbefehl sie liefern */
+        {const hasU=t=>/^\s*[Uu]\s*\|/m.test(String(t||""));let src="";for(let i=recent.length-1;i>=0;i--){if(hasU(texts[i])){src=texts[i];break;}}if(!src&&c&&hasU(c.txt))src=c.txt;
+         if(src){const uL=String(src).replace(/\r?\n(?![BbTtRrXxUu]\s*\|)/g," ").split(/\r?\n/).filter(l=>/^\s*[Uu]\s*\|/.test(l));msg=msg.split(/\r?\n/).filter(l=>!/^\s*[Uu]\s*\|/.test(l)).join("\n")+"\n"+uL.join("\n");}}
         store("cal_data",{at:Math.max(last.time*1000,c&&c.at||0),base:last.time*1000,txt:msg});
         /* ergänzte Einträge zurück in den Kanal (Kennzeile „X|merged“ → wird nie Basis) */
         if(add.length&&bi===recent.length-1){try{await fetch("https://ntfy.sh/"+encodeURIComponent(t),{method:"POST",body:"X|merged\n"+msg});}catch(e){}}}}}catch(e){}
