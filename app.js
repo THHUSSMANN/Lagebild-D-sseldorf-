@@ -852,10 +852,16 @@ const UL_DEFAULT=[{id:"wagrain-2026",title:"Urlaub Wagrain",place:"Wagrain",lat:
   berg:{name:"Grafenberg",ele:1700,lat:47.3525,lon:13.3115}}];
 let UL=(load("urlaube")||UL_DEFAULT).map(u=>{if(u.hin&&u.hin.booked===undefined&&/sparpreis|flexpreis|gebucht|reserviert/i.test(u.hin.note||"")&&!/nicht gebucht/i.test(u.hin.note||""))u.hin.booked=true;return u;}),ULSEL=load("urlaub_sel")||(UL[0]&&UL[0].id);
 /* 28.12.: Urlaube, die beim Anlegen die Wagrain-Felder übernommen haben, davon befreien (Webcams, Links, Hotel, Berg, Koordinaten) */
-{const W=UL_DEFAULT[0];let ch=false;UL.forEach(u=>{if(u.id===W.id||/wagrain/i.test(u.title||"")||!u.to||u.to<"2027-01-01")return;
+{const W=UL_DEFAULT[0];let ch=false;UL.forEach(u=>{if(/wagrain/i.test(u.title||"")||!u.to||u.to<"2027-01-01")return;
   if((u.cams||[]).some(c=>/cam=75290/.test(c.u||""))){u.cams=[];ch=true;}if((u.links||[]).some(l=>/sporthotel\.at|snow-space|wagrain-kleinarl/.test(l.u||""))){u.links=[];ch=true;}
   if(u.hotel&&/Sporthotel Wagrain/i.test(u.hotel.name||"")){delete u.hotel;ch=true;}if(u.berg&&u.berg.name==="Grafenberg"){delete u.berg;ch=true;}
-  if(u.lat===W.lat&&u.lon===W.lon){delete u.lat;delete u.lon;ch=true;}if(/wagrain/i.test(u.place||"")){u.place="";ch=true;}});if(ch)store("urlaube",UL);}
+  if(u.lat===W.lat&&u.lon===W.lon){delete u.lat;delete u.lon;ch=true;}if(/wagrain/i.test(u.place||"")){u.place="";ch=true;}});/* Wagrain-Webcam, Hotel und Links wieder beim (vergangenen) Wagrain-Urlaub ablegen */
+  const wg=UL.find(u=>/wagrain/i.test(u.title||"")&&u.to&&u.to<"2027-01-01");if(wg&&!(wg.cams||[]).length){Object.assign(wg,{cams:W.cams,links:W.links,hotel:W.hotel,berg:W.berg});if(wg.lat==null){wg.lat=W.lat;wg.lon=W.lon;}if(!wg.place)wg.place=W.place;ch=true;}
+  if(ch)store("urlaube",UL);}
+/* Wetterort je Region (Region im Kalender → Ort fürs Wetter) */
+const UL_WXORT=[[/wachau/i,"Rührsdorf",48.383,15.477],[/s(ü|ue)d[\s-]?steiermark/i,"Kitzeck im Sausal",46.779,15.452]];
+const ulWxOrt=p=>{const m=UL_WXORT.find(([r])=>r.test(p||""));return m?m[1]:"";};
+const ulWxGeo=p=>{const m=UL_WXORT.find(([r])=>r.test(p||""));return m?[m[2],m[3]]:null;};
 const ulCur=()=>UL.find(u=>u.id===ULSEL)||UL[0];
 /* laufender oder nächster Urlaub – für Kachel und Auswahl; vergangene stehen nur noch unter „Vergangene Urlaube“ */
 const ulNext=()=>UL.filter(x=>x.to&&ulDays(x.to)>=0).sort((a,b)=>a.from<b.from?-1:1)[0];
@@ -954,7 +960,7 @@ async function loadUrlaub(){ulSyncCal();ulAutoSel();ulKpi();const u=ulCur();if(!
   ulLive(u);
   /* Wetter Tal + Berg mit Schneehöhe; Vorhersage reicht 16 Tage – davor aktueller Stand */
   const stg=ulStage(u);let wl={lat:u.lat,lon:u.lon,place:u.place,from:u.from,to:u.to};
-  if(stg){let g=stg.lat?[stg.lat,stg.lon]:(stg.geo&&await ulGeo(stg.geo))||await ulGeo(stg.place);if(g)wl={lat:g[0],lon:g[1],place:stg.place,from:stg.from,to:stg.to};}
+  if(stg){const wo=ulWxOrt(stg.place);let g=stg.lat?[stg.lat,stg.lon]:ulWxGeo(stg.place)||(stg.geo&&await ulGeo(stg.geo))||await ulGeo(stg.place);if(g)wl={lat:g[0],lon:g[1],place:wo?stg.place+" ("+wo+")":stg.place,from:stg.from,to:stg.to};}
   if(wl.lat==null&&wl.place){const g=await ulGeo(wl.place);if(g){wl.lat=g[0];wl.lon=g[1];}}
   {const sec=$("ul-wx").closest("section");if(sec)sec.hidden=wl.lat==null;}
   if(wl.lat==null)return;
