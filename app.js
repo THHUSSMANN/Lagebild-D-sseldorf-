@@ -902,7 +902,8 @@ function ulSyncCal(){{const own=UL.filter(x=>x.src!=="cal"&&x.from&&x.to);const 
   const ig=load("ul_cal_ignore")||[];const ct=ulFromCal().filter(t=>!ig.includes(t.id));let ch=false;
   /* 28.12.: übernommene Urlaube, die es im Kalender nicht mehr gibt (z. B. reine Ferien-Einträge), entfernen; Ferien-Abschnitte aus eigenen Urlauben streichen */
   {const c=load("cal_data"),hasU=c&&/^\s*U\s*\|/m.test(String(c.txt||"")),t0=isoD(new Date()),n0=UL.length;
-   UL=UL.filter(x=>x.src!=="cal"||!(/ferien/i.test(x.title||"")||(hasU&&x.to>=t0&&!ct.some(t=>t.id===x.id))));
+   const onlyFer=x=>/ferien/i.test(x.title||"")&&!/wagrain/i.test(x.title||"")&&(x.stages||[]).every(st=>/ferien/i.test(st.title||st.place||""));
+   UL=UL.filter(x=>!onlyFer(x)&&(x.src!=="cal"||!((hasU&&x.to>=t0&&!ct.some(t=>t.id===x.id)))));
    UL.forEach(x=>{if(x.src!=="cal"&&(x.stages||[]).some(s=>/ferien/i.test(s.title||""))){x.stages=x.stages.filter(s=>!/ferien/i.test(s.title||""));delete x.stCal;ch=true;}});
    if(UL.length!==n0){ch=true;if(!UL.find(x=>x.id===ULSEL)){const nx=ulNext();ULSEL=(nx||UL[0]||{}).id;store("urlaub_sel",ULSEL);}}}
   if(!ct.length){if(ch)store("urlaube",UL);return;}
