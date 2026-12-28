@@ -978,6 +978,7 @@ async function loadUrlaub(){ulSyncCal();ulAutoSel();ulKpi();const u=ulCur();if(!
   if(wl.lat==null&&wl.place){const g=await ulGeo(wl.place);if(g){wl.lat=g[0];wl.lon=g[1];}}
   {const sec=$("ul-wx").closest("section");if(sec)sec.hidden=wl.lat==null;}
   if(wl.lat==null)return;
+  {const m0=new Date((wl.from||u.from)+"T12:00:00").getMonth(),w0=m0>=10||m0<=3,hd=$("ul-wx").closest("section");if(hd){const h2=hd.querySelector("h2"),sr=hd.querySelector(".src");if(h2)h2.textContent=w0?"Wetter & Schnee":"Wetter";if(sr)sr.textContent=w0&&u.berg?"Open-Meteo · Tal und Berg":"Open-Meteo";}}
   try{const q=(lat,lon,ele)=>getJSON("https://api.open-meteo.com/v1/forecast?latitude="+lat+"&longitude="+lon+(ele?"&elevation="+ele:"")+"&current=temperature_2m,weather_code,snow_depth,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_sum&timezone=Europe%2FBerlin&forecast_days=16");
     const [tal,berg]=await Promise.all([q(wl.lat,wl.lon),u.berg&&u.berg.lat&&(()=>{const m0=new Date((wl.from||u.from)+"T12:00:00").getMonth();return m0>=10||m0<=3;})()?q(u.berg.lat,u.berg.lon,u.berg.ele).catch(()=>null):Promise.resolve(null)]);
     const mo=new Date((wl.from||u.from)+"T12:00:00").getMonth(),winter=mo>=10||mo<=3;const hd=$("ul-wx").closest("section");if(hd){const h2=hd.querySelector("h2"),sr=hd.querySelector(".src");if(h2)h2.textContent=winter?"Wetter & Schnee":"Wetter";if(sr)sr.textContent=winter?"Open-Meteo · Tal und Berg":"Open-Meteo";}
