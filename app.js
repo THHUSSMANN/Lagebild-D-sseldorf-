@@ -931,8 +931,10 @@ async function ulGeo(place){if(!place)return null;const C2=load("geo_cache")||{}
 function ulAutoSel(){const u=ulCur();if(!u)return;if(ulDays(u.to)>=0)return;const nx=ulNext();if(nx&&load("urlaub_sel_manual")!==isoD(new Date())){ULSEL=nx.id;store("urlaub_sel",ULSEL);}}
 async function loadUrlaub(){ulSyncCal();ulAutoSel();ulKpi();const u=ulCur();if(!$("ul-top"))return;
   const ulShort=x=>{const pl=[...new Set((x.stages||[]).filter(s=>s.type==="stay"&&s.place).map(s=>s.place))];let t=String(x.title||"Urlaub").replace(/\s*·.*$/,"").replace(/\s+\d{4}$/,"").trim();if(/^urlaub$/i.test(t)&&(pl[0]||x.place))t=pl[0]||x.place;const d=x.from?new Date(x.from+"T12:00:00").toLocaleDateString("de-DE",{month:"short",year:"2-digit"}).replace(" ","\u00a0"):"";return '<b>'+esc(t)+'</b><span>'+esc(d)+'</span>';};
-  const isPast=x=>x.to&&ulDays(x.to)<0,vis=[...UL].filter(x=>!isPast(x)||x===u).sort((a,b)=>(a.from||"")<(b.from||"")?-1:1);
-  $("ul-seg").innerHTML=vis.length>1?vis.map(x=>'<button type="button" data-ul="'+esc(x.id)+'" class="ul-chip'+(x===u?" on":"")+(isPast(x)?" past":"")+'">'+ulShort(x)+'</button>').join(""):"";$("ul-seg").hidden=vis.length<2;
+  const isPast=x=>x.to&&ulDays(x.to)<0,vis=[...UL].filter(x=>!isPast(x)).sort((a,b)=>(a.from||"")<(b.from||"")?-1:1);
+  $("ul-seg").innerHTML=vis.length>1?vis.map(x=>'<button type="button" data-ul="'+esc(x.id)+'" class="ul-chip'+(x===u?" on":"")+(isPast(x)?" past":"")+'">'+ulShort(x)+'</button>').join(""):"";$("ul-seg").hidden=vis.length<2||(u&&isPast(u));
+  /* 28.12.: vergangenen Urlaub als Erinnerung zeigen – ohne die kommenden Urlaube daneben, mit Weg zurück */
+  $("ul-back").hidden=!(u&&isPast(u));
   const past=UL.filter(isPast).sort((a,b)=>a.from<b.from?1:-1);$("ul-past-card").hidden=!past.length;$("ul-past-n").textContent=past.length;
   $("ul-past").innerHTML=past.map(x=>'<div class="ul-past-row'+(x===u?' on':'')+'"><button type="button" class="ul-past-open" data-ul="'+esc(x.id)+'"><b>'+esc(String(x.title||"Urlaub").replace(/\s+\d{4}$/,""))+'</b><span class="muted small">'+esc(ulDate(x.from))+' – '+esc(ulDate(x.to))+(ulPlaces(x)?' · '+esc(ulPlaces(x)):'')+'</span></button><button type="button" class="ul-past-del" data-uldel="'+esc(x.id)+'" aria-label="Löschen">Löschen</button></div>').join("");
   if(!u){$("ul-top").innerHTML='<div class="muted">Noch kein Urlaub angelegt.</div>';return;}
@@ -1008,6 +1010,7 @@ const ulNewMode=on=>{ULNEW=on;const t=$("ul-edit-t"),sv=$("ulf-save"),cn=$("ulf-
   if(on){["ulf-title","ulf-place","ulf-from","ulf-to","ulf-hotel","ulf-hin","ulf-rueck","ulf-cams","ulf-links","ulf-berg"].forEach(i=>{const e=$(i);if(e)e.value="";});ulStRows([]);$("ulf-cal-hint").hidden=true;}
   if(t)t.textContent=on?"Neuer Urlaub":"Diesen Urlaub bearbeiten";const nb=$("ul-new-btn"),eb=$("ul-edit-btn");if(nb)nb.classList.toggle("on",on);if(eb)eb.classList.toggle("on",!on&&$("ul-edit").open);if(sv)sv.textContent=on?"Neuen Urlaub speichern":"Speichern";if(cn)cn.hidden=!on;if(dl)dl.hidden=on;$("ulf-msg").textContent="";};
 document.addEventListener("click",async e=>{const s=e.target.closest("#ul-seg [data-ul],#ul-past [data-ul]");if(s){ULSEL=s.dataset.ul;store("urlaub_sel",ULSEL);store("urlaub_sel_manual",ULDAYSTAMP());await loadUrlaub();if(s.closest("#ul-past"))window.scrollTo({top:0,behavior:"smooth"});return;}
+  if(e.target.closest("#ul-back")){const nx=ulNext();if(nx){ULSEL=nx.id;store("urlaub_sel",ULSEL);store("urlaub_sel_manual","");}await loadUrlaub();window.scrollTo({top:0,behavior:"smooth"});return;}
   const dl=e.target.closest("#ul-past [data-uldel]");if(dl){const x=UL.find(y=>y.id===dl.dataset.uldel);if(!x||!confirm("„"+(x.title||"Urlaub")+"“ aus den vergangenen Urlauben löschen?"))return;UL=UL.filter(y=>y!==x);if(x.src==="cal"){const ig=load("ul_cal_ignore")||[];ig.push(x.id);store("ul_cal_ignore",ig);}if(ULSEL===x.id){const nx=ulNext();ULSEL=(nx||UL[0]||{}).id;store("urlaub_sel",ULSEL);}store("urlaube",UL);loadUrlaub();return;}
   if(e.target.closest(".ulf-st-del")){const r=e.target.closest(".ulf-st");const st=ulStRead(1);st.splice([...r.parentNode.children].indexOf(r),1);ulStRows(st);return;}
   const id=e.target.id;
