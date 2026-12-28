@@ -888,7 +888,8 @@ function ulFromCal(){const c=load("cal_data");if(!c||!c.txt||!window.calParse)re
   return trips.map(t=>{const pl=[...new Set(t.stages.filter(s=>s.type==="stay"&&s.place).map(s=>s.place))];
     return {id:"cal-"+t.from,src:"cal",title:t.umb?t.umb.trim()+(pl.length?" · "+pl.join(" & "):""):"Urlaub "+(pl.length?pl.join(" & "):new Date(t.from+"T12:00:00").getFullYear()),place:pl[0]||"",from:t.from,to:t.to,
       stages:t.stages.map(s=>({type:s.type,from:s.from,to:s.to,place:s.place||(s.type==="home"||s.type==="rueck"?"":pl[0]||""),geo:s.geo,title:s.ti}))};});}
-function ulSyncCal(){const ig=load("ul_cal_ignore")||[];const ct=ulFromCal().filter(t=>!ig.includes(t.id));if(!ct.length)return;let ch=false;
+function ulSyncCal(){{const own=UL.filter(x=>x.src!=="cal"&&x.from&&x.to);const n0=UL.length;UL=UL.filter(x=>x.src!=="cal"||!own.some(o=>o.from<=x.to&&o.to>=x.from));if(UL.length!==n0){store("urlaube",UL);if(!UL.find(x=>x.id===ULSEL)){ULSEL=(own[0]||UL[0]||{}).id;store("urlaub_sel",ULSEL);}}}
+  const ig=load("ul_cal_ignore")||[];const ct=ulFromCal().filter(t=>!ig.includes(t.id));if(!ct.length)return;let ch=false;
   ct.forEach(t=>{const own=UL.find(x=>x.src!=="cal"&&x.from&&x.to&&x.from<=t.to&&x.to>=t.from);
     if(own){if(!(own.stages||[]).length||own.stCal){const nst=JSON.stringify(t.stages.map(s=>[s.type,s.from,s.to,s.place]));if(own.stCal!==nst){own.stages=t.stages;own.stCal=nst;if(t.from<own.from)own.from=t.from;if(t.to>own.to)own.to=t.to;ch=true;}}return;}
     const i=UL.findIndex(x=>x.id===t.id);
@@ -898,6 +899,7 @@ function ulSyncCal(){const ig=load("ul_cal_ignore")||[];const ct=ulFromCal().fil
       if(JSON.stringify([o.from,o.to,(o.stages||[]).map(s=>[s.type,s.from,s.to,s.place])])!==JSON.stringify([t.from,t.to,nst.map(s=>[s.type,s.from,s.to,s.place])])){UL[i]={...o,from:t.from,to:t.to,stages:nst,title:o.titleSet?o.title:t.title,place:o.placeSet?o.place:t.place};ch=true;}}});
   if(ch)store("urlaube",UL);}
 /* aktueller bzw. nächster Abschnitt mit Ort (für Wetter, Kachel) */
+const ulPlaces=u=>{const p=[...new Set((u.stages||[]).filter(s=>s.type==="stay"&&s.place).map(s=>s.place))];return p.length?p.join(" & "):(u.place||"");};
 function ulStage(u){const st=(u.stages||[]).filter(s=>s.place&&s.type!=="home");if(!st.length)return null;const t=isoD(new Date());
   return st.find(s=>s.from<=t&&s.to>=t)||st.find(s=>s.from>t)||st[st.length-1];}
 async function ulGeo(place){if(!place)return null;const C2=load("geo_cache")||{};if(C2[place])return C2[place];
@@ -905,24 +907,28 @@ async function ulGeo(place){if(!place)return null;const C2=load("geo_cache")||{}
 /* Auswahl: ist der gewählte Urlaub seit über 2 Tagen vorbei und gibt es einen kommenden, diesen zeigen */
 function ulAutoSel(){const u=ulCur();if(!u)return;if(ulDays(u.to)>=-2)return;const nx=UL.filter(x=>ulDays(x.to)>=0).sort((a,b)=>a.from<b.from?-1:1)[0];if(nx&&load("urlaub_sel_manual")!==isoD(new Date())){ULSEL=nx.id;store("urlaub_sel",ULSEL);}}
 async function loadUrlaub(){ulSyncCal();ulAutoSel();ulKpi();const u=ulCur();if(!$("ul-top"))return;
-  $("ul-seg").innerHTML=UL.length>1?[...UL].sort((a,b)=>(a.from||"")<(b.from||"")?-1:1).map(x=>'<button type="button" data-ul="'+esc(x.id)+'" class="'+(x===u?"on":"")+'">'+esc(x.title)+'</button>').join(""):"";$("ul-seg").hidden=UL.length<2;
+  const ulShort=x=>{const pl=[...new Set((x.stages||[]).filter(s=>s.type==="stay"&&s.place).map(s=>s.place))];let t=String(x.title||"Urlaub").replace(/\s*·.*$/,"").replace(/\s+\d{4}$/,"").trim();if(/^urlaub$/i.test(t)&&(pl[0]||x.place))t=pl[0]||x.place;const d=x.from?new Date(x.from+"T12:00:00").toLocaleDateString("de-DE",{month:"short",year:"2-digit"}).replace(" ","\u00a0"):"";return '<b>'+esc(t)+'</b><span>'+esc(d)+'</span>';};
+  $("ul-seg").innerHTML=UL.length>1?[...UL].sort((a,b)=>(a.from||"")<(b.from||"")?-1:1).map(x=>'<button type="button" data-ul="'+esc(x.id)+'" class="ul-chip'+(x===u?" on":"")+'">'+ulShort(x)+'</button>').join(""):"";$("ul-seg").hidden=UL.length<2;
   if(!u){$("ul-top").innerHTML='<div class="muted">Noch kein Urlaub angelegt.</div>';return;}
   $("ul-title").textContent=u.title;$("ul-sub").textContent=ulDate(u.from)+" – "+ulDate(u.to);
   const n=ulDays(u.from),m=ulDays(u.to),len=ulDays(u.to)-ulDays(u.from);
   $("ul-top").innerHTML='<div class="ul-count"><b>'+(n>0?n:m>=0?"🏔️":"✓")+'</b><span>'+(n>1?"Tage bis zur Abreise":n===1?"Tag bis zur Abreise – morgen geht's los!":n===0?"Heute geht's los!":m===0?"Heute ist Abreisetag – gute Heimfahrt!":m>0?"Du bist im Urlaub – noch "+m+(m===1?" Tag":" Tage"):"Urlaub vorbei")+'</span></div>'+
-    '<div class="muted">'+esc(ulDate(u.from))+' bis '+esc(ulDate(u.to))+' · '+len+' Nächte · '+esc(u.place||"")+'</div>'+
+    '<div class="muted">'+esc(ulDate(u.from))+' bis '+esc(ulDate(u.to))+' · '+len+' Nächte'+(ulPlaces(u)?' · '+esc(ulPlaces(u)):'')+'</div>'+
     ((u.stages||[]).length?'<div class="ul-stages">'+u.stages.map(x=>{const [,lb,ic]=stInfo(x.type),a2=ulDays(x.from),b2=ulDays(x.to),now=a2<=0&&b2>=0;
-      const dd=d=>new Date(d+"T12:00:00").toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit"});
-      return '<div class="ul-st'+(now?' on':b2<0?' past':'')+'"><span class="ul-st-ic">'+ic+'</span><div><b>'+esc(lb)+(x.place&&x.type!=="home"?' · '+esc(x.place):'')+'</b><div class="muted small">'+esc(dd(x.from))+(x.to!==x.from?' – '+esc(dd(x.to)):'')+'</div></div><span class="ul-st-r">'+(now?'jetzt':a2>0?(a2===1?'morgen':'in '+a2+' T.'):'✓')+'</span></div>';}).join("")+'</div>':'')+
+      const dd=d=>new Date(d+"T12:00:00").toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit",year:"numeric"});
+      const nx=!now&&a2>0&&u.stages.filter(y=>ulDays(y.from)>0)[0]===x&&!u.stages.some(y=>ulDays(y.from)<=0&&ulDays(y.to)>=0);const name=(x.type==="hin"||x.type==="rueck")&&x.title?String(x.title).trim():lb+(x.place&&x.type!=="home"?' · '+x.place:'');
+      return '<div class="ul-st'+(now?' on':b2<0?' past':'')+'"><span class="ul-st-ic">'+ic+'</span><div><b>'+esc(name)+'</b><div class="muted small">'+esc(dd(x.from))+(x.to!==x.from?' – '+esc(dd(x.to)):'')+'</div></div><span class="ul-st-r">'+(now?'jetzt':b2<0?'✓':nx?(a2===1?'morgen':'in '+a2+' Tagen'):'')+'</span></div>';}).join("")+'</div>':'')+
     (u.hotel&&u.hotel.name?'<div style="margin-top:10px"><b>🏨 '+esc(u.hotel.name)+'</b>'+(u.hotel.addr?'<div class="muted small">'+esc(u.hotel.addr)+'</div>':'')+'<div class="ul-btns">'+(u.hotel.url?'<a class="btn" href="'+esc(safeUrl(u.hotel.url))+'" target="_blank" rel="noopener">Hotel-Website</a>':'')+'<a class="btn" href="https://www.google.com/maps/dir/?api=1&origin='+encodeURIComponent("Alt-Heerdt 87, Düsseldorf")+'&destination='+encodeURIComponent((u.hotel.name||"")+" "+(u.place||""))+'" target="_blank" rel="noopener">Route ab Düsseldorf</a></div></div>':'');
-  const trip=(t,lbl,ic,key)=>{if(!t||!t.from)return"";const k=ulDays(t.date);
+  /* 28.12.: Bahnfahrten, die nicht in den Zeitraum dieses Urlaubs fallen (z. B. vom vorigen Urlaub übernommen), ausblenden */
+  const inTrip=t=>!t.date||!u.from||((new Date(t.date)-new Date(u.from))/864e5>=-3&&(new Date(t.date)-new Date(u.to))/864e5<=3);
+  const trip=(t,lbl,ic,key)=>{if(!t||!t.from||!inTrip(t))return"";const k=ulDays(t.date);
     return '<div class="ul-trip'+(t.booked?' ul-booked':'')+'"'+(t.booked?' data-ulrt="'+key+'"':'')+'><span class="ul-ic">'+ic+'</span><div>'+(t.booked?'<span class="ul-fav">★ Gebucht · Favorit</span><br>':'')+'<b>'+esc(lbl)+' · '+esc(ulDate(t.date))+'</b><div class="muted small">'+esc(t.from)+' → '+esc(t.to)+'</div></div><div class="ul-t">'+esc(t.dep||"")+' – '+esc(t.arr||"")+'</div>'+
       '<div style="grid-column:2/4">'+(t.note?'<span class="'+(/nicht gebucht|gemerkt/i.test(t.note)?"ul-tag":"muted small")+'">'+esc(t.note)+'</span> ':'')+(k>=0&&k<=1?'<span class="ul-tag">Prüfe Echtzeit vor Abfahrt</span>':'')+
       '<div class="sync-btns" style="margin-top:6px"><a class="btn" href="'+esc(dbLink(t.from,t.to,t.date,t.dep,/1\. ?Kl/i.test(t.note||"")?1:2))+'" target="_blank" rel="noopener">Verbindung bei bahn.de</a></div></div></div>';};
   $("ul-trips").innerHTML=(trip(u.hin,"Hinreise","🚆","hin")+trip(u.rueck,"Rückreise","🏠","rueck"))||'<div class="muted">Keine Bahnfahrten eingetragen.</div>';
   $("ul-cams").innerHTML=(u.cams||[]).length?(u.cams||[]).map((c,i)=>'<div class="ul-cam" style="margin-bottom:10px"><b>'+esc(c.t)+'</b>'+(i===0?'<iframe src="'+esc(safeUrl(c.u))+'" loading="lazy" allowfullscreen referrerpolicy="no-referrer"></iframe>':'')+'<div class="sync-btns" style="margin-top:6px"><a class="btn" href="'+esc(safeUrl(c.u))+'" target="_blank" rel="noopener">Webcam öffnen ↗</a></div></div>').join(""):'<div class="muted">Keine Webcams eingetragen.</div>';
   $("ul-links").innerHTML=(u.links||[]).length?'<div class="ul-links">'+u.links.map(l=>'<a class="btn" href="'+esc(safeUrl(l.u))+'" target="_blank" rel="noopener">'+esc(l.t)+' ↗</a>').join("")+'</div>':'<div class="muted">Keine Links eingetragen.</div>';
-  $("ul-src").textContent=u.place||"";ulForm(u);
+  $("ul-src").textContent=ulPlaces(u);ulForm(u);
   ulLive(u);
   /* Wetter Tal + Berg mit Schneehöhe; Vorhersage reicht 16 Tage – davor aktueller Stand */
   const stg=ulStage(u);let wl={lat:u.lat,lon:u.lon,place:u.place,from:u.from,to:u.to};
