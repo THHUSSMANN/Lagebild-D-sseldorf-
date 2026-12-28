@@ -930,9 +930,14 @@ function ulStage(u){const st=(u.stages||[]).filter(s=>s.place&&s.type!=="home");
 async function ulGeo(place){if(!place)return null;const C2=load("geo_cache")||{};if(C2[place])return C2[place];
   try{const r=await getJSON("https://geocoding-api.open-meteo.com/v1/search?count=1&language=de&name="+encodeURIComponent(place));const x=(r.results||[])[0];if(x){C2[place]=[x.latitude,x.longitude];store("geo_cache",C2);return C2[place];}}catch(e){}return null;}
 /* Auswahl: ist der gewählte Urlaub seit über 2 Tagen vorbei und gibt es einen kommenden, diesen zeigen */
-let ULPAST=false;window.addEventListener("hashchange",()=>{if(location.hash==="#urlaub"){ULPAST=false;loadUrlaub();}});
+let ULPAST=false;
+/* 28.12.: „Vergangene Urlaube“ als eigene Ansicht – solange die Liste offen ist, sind die kommenden Urlaube ausgeblendet */
+document.addEventListener("toggle",e=>{if(e.target&&e.target.id==="ul-past-d"){const v=$("v-urlaub");if(v)v.classList.toggle("ul-pastmode",e.target.open);if(e.target.open){window.scrollTo({top:0});$("ul-title").textContent="Vergangene Urlaube";dispatchEvent(new Event("scroll"));}else loadUrlaub();}},true);window.addEventListener("hashchange",()=>{if(location.hash==="#urlaub"){ULPAST=false;loadUrlaub();}});
 function ulAutoSel(){const u=ulCur();if(!u)return;if(ulDays(u.to)>=0)return;const nx=ulNext();if(nx&&!ULPAST){ULSEL=nx.id;store("urlaub_sel",ULSEL);}}
 async function loadUrlaub(){ulSyncCal();ulAutoSel();ulKpi();const u=ulCur();if(!$("ul-top"))return;
+  /* 28.12.: Prüfansicht mit ?uldebug=1 – zeigt gespeicherte Urlaube und Kalenderzeilen */
+  if(/uldebug=1/.test(location.search)){try{const c=load("cal_data"),tx=String(c&&c.txt||""),uL=tx.split(/\r?\n/).filter(l=>/^\s*U\s*\|/.test(l)),ct=ulFromCal();let d=$("ul-dbg");if(!d){d=document.createElement("pre");d.id="ul-dbg";d.style.cssText="white-space:pre-wrap;font-size:11px;background:#222;color:#eee;padding:8px;border-radius:10px;margin:8px 0";$("ul-seg").before(d);}
+    d.textContent="Version "+(document.querySelector(".ft-min")||{}).textContent+"\nU-Zeilen: "+uL.length+" · mit 27.12.2027: "+uL.filter(l=>l.includes("27.12.2027")).length+"\nKalender-Urlaube: "+ct.map(t=>t.id+" "+t.title).join(" | ")+"\nIgnoriert: "+JSON.stringify(load("ul_cal_ignore"))+"\nGespeichert:\n"+UL.map(x=>"- "+x.id+" ["+(x.src||"eigen")+"] "+x.title+" "+x.from+"–"+x.to).join("\n");}catch(e){}}
   const ulShort=x=>{const pl=[...new Set((x.stages||[]).filter(s=>s.type==="stay"&&s.place).map(s=>s.place))];let t=String(x.title||"Urlaub").replace(/\s*·.*$/,"").replace(/\s+\d{4}$/,"").trim();if(/^urlaub$/i.test(t)&&(pl[0]||x.place))t=pl[0]||x.place;const d=x.from?new Date(x.from+"T12:00:00").toLocaleDateString("de-DE",{month:"short",year:"2-digit"}).replace(" ","\u00a0"):"";return '<b>'+esc(t)+'</b><span>'+esc(d)+'</span>';};
   const isPast=x=>x.to&&ulDays(x.to)<0,vis=[...UL].filter(x=>!isPast(x)).sort((a,b)=>(a.from||"")<(b.from||"")?-1:1);
   $("ul-seg").innerHTML=vis.length>1?vis.map(x=>'<button type="button" data-ul="'+esc(x.id)+'" class="ul-chip'+(x===u?" on":"")+(isPast(x)?" past":"")+'">'+ulShort(x)+'</button>').join(""):"";$("ul-seg").hidden=vis.length<2||(u&&isPast(u));
