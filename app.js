@@ -861,29 +861,37 @@ function ulKpi(){const u=ulCur();if(!u){setKpi("k-urlaub","–","kein Urlaub","i
    Einträge, zwischen denen höchstens 2 Tage liegen, gehören zu einem Urlaub; jeder Eintrag ist ein Abschnitt. */
 const ST_TYPES=[["home","Zuhause","🏠"],["hin","Anreise","🚗"],["stay","Urlaub","🏔️"],["rueck","Heimreise","🏁"]];
 const stInfo=t=>ST_TYPES.find(x=>x[0]===t)||ST_TYPES[2];
-const stType=ti=>/^\s*(an|hin|ab)reise|fahrt nach|reise nach/i.test(ti)?"hin":/heimreise|rückreise|rueckreise|heimfahrt|rückfahrt/i.test(ti)?"rueck":/zu ?hause|daheim|urlaub zu hause/i.test(ti)?"home":"stay";
-const stPlace=(ti,ort)=>{if(ort&&!/^https?:/i.test(ort))return ort.split(",")[0].trim();return String(ti).replace(/^\s*(urlaub|anreise|hinreise|abreise|heimreise|rückreise|fahrt|reise|aufenthalt)\s*(nach|in|im|am|an|aus|von|–|-|:)?\s*/i,"").replace(/^(nach|in)\s+/i,"").trim();};
+const stType=ti=>/heimreise|rückreise|rueckreise|heimfahrt|rückfahrt|rueckfahrt/i.test(ti)?"rueck":/anreise|hinreise|abreise|abfahrt|\bfahrt\b|reise nach/i.test(ti)?"hin":/zu ?hause|daheim/i.test(ti)?"home":"stay";
+const stPlace=(ti,ort)=>{if(ort&&!/^https?:/i.test(ort))return ort.split(",")[0].trim();let t=String(ti).trim();for(let i=0;i<3;i++)t=t.replace(/^([a-zäöüß]*urlaub(sstart|sende)?|anreise|hinreise|abreise|abfahrt|heimreise|rückreise|heimfahrt|rückfahrt|fahrt|reise|aufenthalt)\b\s*/i,"").replace(/^[\/–:-]\s*/,"").replace(/^(nach|in|im|am|an|zur|zum|von|aus|ins)\s+/i,"").replace(/^(der|die|das|den|dem)\s+/i,"").replace(/[\s.,;:!-]+$/,"").trim();return t;};
 const isoD=x=>x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");
 function ulFromCal(){const c=load("cal_data");if(!c||!c.txt||!window.calParse)return[];const ev=[],seen=new Set();
   /* U-Zeilen (Urlaubssuche über 12 Monate) wie Termine lesen */
   const L=window.calParse(String(c.txt).replace(/^(\s*)[Uu](\s*\|)/gm,"$1T$2"));
-  L.forEach(x=>{if(x.k!=="T")return;const cal=(x.c&&x.c[0]||"").trim(),ti=x.t||"";
+  const travel=[];
+  L.forEach(x=>{if(x.k!=="T")return;const cal=(x.c&&x.c[0]||"").trim(),ti=(x.t||"").trim();
     /* 28.12.: nur der gemeinsame Kalender „Conny & Hussi“ (bzw. ein eigener Kalender „Urlaub“) – Urlaube von Mitarbeitenden bleiben draußen */
-    const own=/conny.*hussi|hussi.*conny/i.test(cal),ucal=/^urlaub$/i.test(cal);
-    if(!ucal&&!(own&&/^\s*(urlaub|anreise|hinreise|abreise|heimreise|rückreise|rueckreise)\b/i.test(ti)))return;
+    const own=/conny.*hussi|hussi.*conny/i.test(cal),ucal=/^urlaub$/i.test(cal);if(!own&&!ucal)return;
+    const isU=ucal||/urlaub/i.test(ti),isT=/anreise|abreise|abfahrt|hinreise|heimreise|rückreise|rueckreise|heimfahrt|rückfahrt|\bfahrt (nach|in|zur|zum|ins)\b/i.test(ti);if(!isU&&!isT)return;
     const st=x.d;let en=x.e&&!isNaN(x.e)&&x.e>=st?x.e:st;
     /* ganztägige Einträge enden bei Apple um 00:00 des Folgetags – auf den letzten Tag runden */
     if(en>st&&en.getHours()===0&&en.getMinutes()===0)en=new Date(en.getTime()-60e3);
     const k=isoD(st)+"|"+ti.toLowerCase();if(seen.has(k))return;seen.add(k);
-    const tp=stType(ti),fromTi=stPlace(ti,"");
-    ev.push({ti,cal,from:isoD(st),to:isoD(en),place:fromTi&&tp!=="home"&&!/^(urlaub|anreise|heimreise|rückreise)$/i.test(fromTi)?fromTi:(x.o||"").split(",")[0].trim(),geo:x.o||"",type:tp});});
-  ev.sort((a,b)=>a.from<b.from?-1:a.from>b.from?1:0);const trips=[];
+    const tp=stType(ti),pl=stPlace(ti,"");
+    const e={ti,cal,t0:st.getTime(),from:isoD(st),to:isoD(en),place:tp==="home"?"":pl||(x.o||"").split(",")[0].trim(),geo:x.o||"",type:tp};
+    (isU?ev:travel).push(e);});
+  /* Fahrten nur übernehmen, wenn sie höchstens einen Tag neben einem Urlaubseintrag liegen */
+  travel.forEach(e=>{if(ev.some(u=>(new Date(e.from)-new Date(u.to))/864e5<=1&&(new Date(u.from)-new Date(e.to))/864e5<=1))ev.push(e);});
+  const RK={home:0,hin:1,stay:2,rueck:3};ev.sort((a,b)=>a.from<b.from?-1:a.from>b.from?1:RK[a.type]-RK[b.type]||a.t0-b.t0);const trips=[];
   ev.forEach(e=>{const t=trips[trips.length-1];if(t&&(new Date(e.from)-new Date(t.to))/864e5<=2){t.stages.push(e);if(e.to>t.to)t.to=e.to;}else trips.push({from:e.from,to:e.to,stages:[e]});});
+  trips.forEach(t=>{/* Sammeleintrag: umfasst mindestens zwei andere Einträge → Titel statt Abschnitt */
+    const um=t.stages.find(u=>t.stages.filter(o=>o!==u&&o.from>=u.from&&o.to<=u.to).length>=2);if(um&&t.stages.length>2){t.umb=um.ti;t.stages=t.stages.filter(o=>o!==um);}});
   return trips.map(t=>{const pl=[...new Set(t.stages.filter(s=>s.type==="stay"&&s.place).map(s=>s.place))];
-    return {id:"cal-"+t.from,src:"cal",title:"Urlaub "+(pl.length?pl.join(" & "):new Date(t.from+"T12:00:00").getFullYear()),place:pl[0]||"",from:t.from,to:t.to,
+    return {id:"cal-"+t.from,src:"cal",title:t.umb?t.umb.trim()+(pl.length?" · "+pl.join(" & "):""):"Urlaub "+(pl.length?pl.join(" & "):new Date(t.from+"T12:00:00").getFullYear()),place:pl[0]||"",from:t.from,to:t.to,
       stages:t.stages.map(s=>({type:s.type,from:s.from,to:s.to,place:s.place||(s.type==="home"||s.type==="rueck"?"":pl[0]||""),geo:s.geo,title:s.ti}))};});}
 function ulSyncCal(){const ig=load("ul_cal_ignore")||[];const ct=ulFromCal().filter(t=>!ig.includes(t.id));if(!ct.length)return;let ch=false;
-  ct.forEach(t=>{const i=UL.findIndex(x=>x.id===t.id);
+  ct.forEach(t=>{const own=UL.find(x=>x.src!=="cal"&&x.from&&x.to&&x.from<=t.to&&x.to>=t.from);
+    if(own){if(!(own.stages||[]).length||own.stCal){const nst=JSON.stringify(t.stages.map(s=>[s.type,s.from,s.to,s.place]));if(own.stCal!==nst){own.stages=t.stages;own.stCal=nst;if(t.from<own.from)own.from=t.from;if(t.to>own.to)own.to=t.to;ch=true;}}return;}
+    const i=UL.findIndex(x=>x.id===t.id);
     if(i<0){UL.push(t);ch=true;}
     else{const o=UL[i],keepGeo=(o.stages||[]).reduce((m,s)=>{if(s.place&&s.lat)m[s.place]=[s.lat,s.lon];return m;},{});
       const nst=t.stages.map(s=>keepGeo[s.place]?{...s,lat:keepGeo[s.place][0],lon:keepGeo[s.place][1]}:s);
