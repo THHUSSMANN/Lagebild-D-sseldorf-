@@ -941,10 +941,13 @@ async function loadUrlaub(){ulSyncCal();ulAutoSel();ulKpi();const u=ulCur();if(!
   const past=UL.filter(isPast).sort((a,b)=>a.from<b.from?1:-1);$("ul-past-card").hidden=!past.length;$("ul-past-n").textContent=past.length;
   $("ul-past").innerHTML=past.map(x=>'<div class="ul-past-row'+(x===u?' on':'')+'"><button type="button" class="ul-past-open" data-ul="'+esc(x.id)+'"><b>'+esc(String(x.title||"Urlaub").replace(/\s+\d{4}$/,""))+'</b><span class="muted small">'+esc(ulDate(x.from))+' – '+esc(ulDate(x.to))+(ulPlaces(x)?' · '+esc(ulPlaces(x)):'')+'</span></button><button type="button" class="ul-past-del" data-uldel="'+esc(x.id)+'" aria-label="Löschen">Löschen</button></div>').join("");
   if(!u){$("ul-top").innerHTML='<div class="muted">Noch kein Urlaub angelegt.</div>';return;}
-  $("ul-title").textContent=u.title;setTimeout(()=>dispatchEvent(new Event("scroll")),30);$("ul-sub").textContent=ulDate(u.from)+" – "+ulDate(u.to);
+  $("ul-title").textContent=String(u.title||"Urlaub").split(" · ")[0];setTimeout(()=>dispatchEvent(new Event("scroll")),30);$("ul-sub").textContent=ulDate(u.from)+" – "+ulDate(u.to);
   const n=ulDays(u.from),m=ulDays(u.to),len=ulDays(u.to)-ulDays(u.from);
   $("ul-top").innerHTML='<div class="ul-count"><b>'+(n>0?n:m>=0?"🏔️":"✓")+'</b><span>'+(n>1?"Tage bis zur Abreise":n===1?"Tag bis zur Abreise – morgen geht's los!":n===0?"Heute geht's los!":m===0?"Heute ist Abreisetag – gute Heimfahrt!":m>0?"Du bist im Urlaub – noch "+m+(m===1?" Tag":" Tage"):"Urlaub vorbei")+'</span></div>'+
-    '<div class="muted">'+esc(ulDate(u.from))+' bis '+esc(ulDate(u.to))+' · '+len+' Nächte'+(ulPlaces(u)?' · '+esc(ulPlaces(u)):'')+'</div>'+
+    (()=>{const d=x=>new Date(x+"T12:00:00"),wd=x=>d(x).toLocaleDateString("de-DE",{weekday:"short"}).replace(".",""),dm=x=>d(x).toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"}),yr=d(u.to).getFullYear();
+      const pl=[...new Set((u.stages||[]).filter(x=>x.type==="stay"&&x.place).map(x=>x.place))];if(!pl.length&&u.place)pl.push(u.place);
+      return '<div class="ul-facts"><div class="ul-fact"><span class="ul-fi">📅</span><div><b>'+esc(dm(u.from))+' – '+esc(dm(u.to))+yr+'</b><small>'+esc(wd(u.from))+' bis '+esc(wd(u.to))+'</small></div></div><div class="ul-fact"><span class="ul-fi">🌙</span><div><b>'+len+' Nächte</b><small>'+(len+1)+' Tage</small></div></div></div>'+
+        (pl.length?'<div class="ul-places">'+pl.map(p=>'<div class="ul-place"><span class="ul-fi">📍</span><span>'+esc(p)+'</span></div>').join("")+'</div>':'');})()+
     UL_FER.filter(f=>f.from<=u.to&&f.to>=u.from).map(f=>'<div class="ul-fer">🎒 <span><b>'+esc(f.t||"Schulferien")+'</b> · '+esc(new Date(f.from+"T12:00:00").toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"}))+'–'+esc(new Date(f.to+"T12:00:00").toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"}))+(f.from<=u.from&&f.to>=u.to?' – der ganze Urlaub liegt in den Ferien':' – teilweise in den Ferien')+'</span></div>').join("")+
     ((u.stages||[]).length?'<div class="ul-stages'+((u.stages||[]).length>3?' ul-coll':'')+'">'+u.stages.map(x=>{const [,lb,ic]=stInfo(x.type),a2=ulDays(x.from),b2=ulDays(x.to),now=a2<=0&&b2>=0;
       const dd=d=>new Date(d+"T12:00:00").toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit",year:"numeric"});
@@ -961,7 +964,7 @@ async function loadUrlaub(){ulSyncCal();ulAutoSel();ulKpi();const u=ulCur();if(!
   $("ul-cams").innerHTML=(u.cams||[]).length?(u.cams||[]).map((c,i)=>'<div class="ul-cam" style="margin-bottom:10px"><b>'+esc(c.t)+'</b>'+(i===0?'<iframe src="'+esc(safeUrl(c.u))+'" loading="lazy" allowfullscreen referrerpolicy="no-referrer"></iframe>':'')+'<div class="sync-btns" style="margin-top:6px"><a class="btn" href="'+esc(safeUrl(c.u))+'" target="_blank" rel="noopener">Webcam öffnen ↗</a></div></div>').join(""):'<div class="muted">Keine Webcams eingetragen.</div>';
   $("ul-cams").closest("section").hidden=!(u.cams||[]).length;$("ul-links").closest("section").hidden=!(u.links||[]).length;
   $("ul-links").innerHTML=(u.links||[]).length?'<div class="ul-links">'+u.links.map(l=>'<a class="btn" href="'+esc(safeUrl(l.u))+'" target="_blank" rel="noopener">'+esc(l.t)+' ↗</a>').join("")+'</div>':'<div class="muted">Keine Links eingetragen.</div>';
-  $("ul-src").textContent=ulPlaces(u);ulForm(u);
+  $("ul-src").textContent="";ulForm(u);
   ulLive(u);
   /* Wetter Tal + Berg mit Schneehöhe; Vorhersage reicht 16 Tage – davor aktueller Stand */
   const stg=ulStage(u);let wl={lat:u.lat,lon:u.lon,place:u.place,from:u.from,to:u.to};
