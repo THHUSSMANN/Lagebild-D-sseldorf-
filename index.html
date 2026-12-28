@@ -2029,6 +2029,12 @@ body.mapfs-open{overflow:hidden}
 .ul-past-open b{font-size:16px}
 .ul-past-del{border:0;border-radius:12px;padding:0 14px;min-height:36px;font:600 14px inherit;font-family:inherit;color:#ff453a;background:rgba(255,69,58,.12);cursor:pointer}
 .ul-chip.past{opacity:.7}
+.ul-past-top{margin:0 0 12px}.ul-past-top[hidden]{display:none}
+.ul-past-top #ul-past-d>summary{font:600 15px var(--f-body,inherit);font-family:inherit;min-height:44px;padding:0 14px;border-radius:22px;background:rgba(127,127,127,.12);display:inline-flex;gap:8px;width:auto}
+.ul-past-top #ul-past-d>summary span:first-child{flex:none}
+.ul-past-top #ul-past-d>summary::after{font-size:20px;margin-left:0}
+.ul-past-top #ul-past-d[open]{padding:12px;border-radius:22px;background:var(--card,rgba(127,127,127,.06));box-shadow:0 1px 0 rgba(0,0,0,.04)}
+.ul-past-top #ul-past-d[open]>summary{background:none;padding:0 2px}
 .ul-back{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;padding:10px 12px 10px 14px;border-radius:18px;background:rgba(127,127,127,.12);font-size:14px;font-weight:600}
 .ul-back[hidden]{display:none}
 .ul-back .btn{margin:0;min-height:40px;padding:0 14px;white-space:nowrap}
@@ -2655,14 +2661,13 @@ body.mapfs-open{overflow:hidden}
     <div id="ferien"><div class="state">wird geladen …</div></div>
   </section>
 </div>
-<div data-ulv="trip"><div class="ul-chips" id="ul-seg"></div><div id="ul-back" class="ul-back" hidden><span>🗂️ Vergangener Urlaub – zur Erinnerung</span><button type="button" class="btn">‹ Kommende Urlaube</button></div>
+<div data-ulv="trip"><div class="ul-chips" id="ul-seg"></div><div id="ul-back" class="ul-back" hidden><span>🗂️ Vergangener Urlaub – zur Erinnerung</span><button type="button" class="btn">‹ Kommende Urlaube</button></div><div id="ul-past-card" class="ul-past-top" hidden><details id="ul-past-d"><summary><span>🗂️ Vergangene Urlaube</span><span class="ul-past-badge" id="ul-past-n">0</span></summary><div class="muted small" style="margin:4px 0 10px">Zur Erinnerung – antippen zum Ansehen, nicht mehr Benötigtes löschen.</div><div id="ul-past"></div></details></div>
 <div class="grid" id="ul-grid">
   <section class="card wide"><div class="card-head"><h2>Überblick</h2><span class="src" id="ul-src"></span></div><div id="ul-top"><div class="state">wird geladen …</div></div></section>
   <section class="card wide"><div class="card-head"><h2>An- &amp; Abreise</h2><span class="src">Deutsche Bahn</span></div><div id="ul-trips"></div></section>
   <section class="card wide"><div class="card-head"><h2>Wetter &amp; Schnee</h2><span class="src">Open-Meteo · Tal und Berg</span></div><div id="ul-wx"><div class="state">wird geladen …</div></div></section>
   <section class="card wide"><div class="card-head"><h2>Webcams</h2><span class="src">feratel</span></div><div id="ul-cams"></div></section>
   <section class="card wide"><div class="card-head"><h2>Hotel &amp; Links</h2></div><div id="ul-links"></div></section>
-  <section class="card wide" id="ul-past-card" hidden><details id="ul-past-d"><summary><span>🗂️ Vergangene Urlaube</span><span class="ul-past-badge" id="ul-past-n">0</span></summary><div class="muted small" style="margin:4px 0 10px">Zur Erinnerung – antippen zum Ansehen, nicht mehr Benötigtes löschen.</div><div id="ul-past"></div></details></section>
   <section class="card wide"><div class="card-head"><h2>Urlaub bearbeiten</h2><span class="src">nur auf diesem Gerät · wird mit „Übertragen“ mitgeschickt</span></div>
     <div class="ul-actions"><button type="button" class="btn" id="ul-edit-btn">✎ Bearbeiten</button><button type="button" class="btn" id="ul-new-btn">＋ Neuer Urlaub</button></div>
     <details id="ul-edit"><summary id="ul-edit-t">Diesen Urlaub bearbeiten</summary>
