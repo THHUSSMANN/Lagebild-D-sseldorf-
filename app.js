@@ -855,14 +855,55 @@ const ulCur=()=>UL.find(u=>u.id===ULSEL)||UL[0];
 const ulDays=d=>{const a=new Date(d+"T00:00:00"),b=new Date();b.setHours(0,0,0,0);return Math.round((a-b)/864e5);};
 const ulDate=d=>d?new Date(d+"T12:00:00").toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit",year:"numeric"}):"";
 function ulKpi(){const u=ulCur();if(!u){setKpi("k-urlaub","–","kein Urlaub","info");return;}const n=ulDays(u.from),m=ulDays(u.to);
-  setKpi("k-urlaub",n===1?"morgen":n>0?"in "+n+" Tagen":m>=0?"im Urlaub":"vorbei",u.place||u.title,"info");}
-async function loadUrlaub(){ulKpi();const u=ulCur();if(!$("ul-top"))return;
-  $("ul-seg").innerHTML=UL.length>1?UL.map(x=>'<button type="button" data-ul="'+esc(x.id)+'" class="'+(x===u?"on":"")+'">'+esc(x.title)+'</button>').join(""):"";$("ul-seg").hidden=UL.length<2;
+  const sg=ulStage(u),now=sg&&ulDays(sg.from)<=0&&ulDays(sg.to)>=0;setKpi("k-urlaub",n===1?"morgen":n>0?"in "+n+" Tagen":m>=0?(now?stInfo(sg.type)[1]==="Urlaub"?"im Urlaub":stInfo(sg.type)[1]:"im Urlaub"):"vorbei",(m>=0&&sg?sg.place:u.place)||u.title,"info");}
+/* 28.12.: Urlaub in Abschnitten (Zuhause · Anreise · Urlaub · Heimreise) und Übernahme aus dem Apple-Kalender.
+   Kalendereinträge im Kalender „Urlaub“ (oder mit Titel „Urlaub …“, „Anreise …“, „Heimreise …“) werden zu Urlauben gebündelt:
+   Einträge, zwischen denen höchstens 2 Tage liegen, gehören zu einem Urlaub; jeder Eintrag ist ein Abschnitt. */
+const ST_TYPES=[["home","Zuhause","🏠"],["hin","Anreise","🚗"],["stay","Urlaub","🏔️"],["rueck","Heimreise","🏁"]];
+const stInfo=t=>ST_TYPES.find(x=>x[0]===t)||ST_TYPES[2];
+const stType=ti=>/^\s*(an|hin|ab)reise|fahrt nach|reise nach/i.test(ti)?"hin":/heimreise|rückreise|rueckreise|heimfahrt|rückfahrt/i.test(ti)?"rueck":/zu ?hause|daheim|urlaub zu hause/i.test(ti)?"home":"stay";
+const stPlace=(ti,ort)=>{if(ort&&!/^https?:/i.test(ort))return ort.split(",")[0].trim();return String(ti).replace(/^\s*(urlaub|anreise|hinreise|abreise|heimreise|rückreise|fahrt|reise|aufenthalt)\s*(nach|in|im|am|an|aus|von|–|-|:)?\s*/i,"").replace(/^(nach|in)\s+/i,"").trim();};
+const isoD=x=>x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");
+function ulFromCal(){const c=load("cal_data");if(!c||!c.txt)return[];const ev=[];
+  String(c.txt).replace(/\r?\n(?![BbTtRrXx]\s*\|)/g," ").split(/\r?\n/).forEach(l=>{const f=l.split("|").map(x=>x.trim());if(!/^t$/i.test(f[0]||"")||!f[1])return;
+    const cal=(f.find(x=>/^#/.test(x))||"").slice(1),ti=f[2]||"";
+    if(!/urlaub|ferien/i.test(cal)&&!/^\s*(urlaub|anreise|heimreise|rückreise)\b/i.test(ti))return;
+    const st=new Date(f[1].length===10?f[1]+"T12:00:00":f[1]);if(isNaN(st))return;
+    let en=null;const last=f[f.length-1];if(/^\d{4}-\d\d-\d\d/.test(last)&&last!==f[1]){en=new Date(last.length===10?last+"T12:00:00":last);}
+    else{const q=/^(\d{1,2})\.(\d{1,2})\.(\d{2,4})/.exec(last||"");if(q){let y=+q[3];if(y<100)y+=2000;en=new Date(y,+q[2]-1,+q[1],12);}}
+    if(!en||isNaN(en)||en<st)en=st;
+    /* ganztägige Einträge enden bei Apple um 00:00 des Folgetags bzw. 23:59 – auf den letzten Tag runden */
+    if(en.getHours()===0&&en.getMinutes()===0&&en>st)en=new Date(en.getTime()-60e3);
+    const tp=stType(ti),fromTi=stPlace(ti,"");ev.push({ti,cal,from:isoD(st),to:isoD(en),place:fromTi&&tp!=="home"&&!/^(urlaub|anreise|heimreise|rückreise)$/i.test(fromTi)?fromTi:stPlace("",f[3]),geo:f[3]&&!/^https?:/i.test(f[3])?f[3]:"",type:tp});});
+  ev.sort((a,b)=>a.from<b.from?-1:a.from>b.from?1:0);const trips=[];
+  ev.forEach(e=>{const t=trips[trips.length-1];if(t&&(new Date(e.from)-new Date(t.to))/864e5<=2){t.stages.push(e);if(e.to>t.to)t.to=e.to;}else trips.push({from:e.from,to:e.to,stages:[e]});});
+  return trips.map(t=>{const pl=[...new Set(t.stages.filter(s=>s.type==="stay"&&s.place).map(s=>s.place))];
+    return {id:"cal-"+t.from,src:"cal",title:"Urlaub "+(pl.length?pl.join(" & "):new Date(t.from+"T12:00:00").getFullYear()),place:pl[0]||"",from:t.from,to:t.to,
+      stages:t.stages.map(s=>({type:s.type,from:s.from,to:s.to,place:s.place||(s.type==="home"||s.type==="rueck"?"":pl[0]||""),geo:s.geo,title:s.ti}))};});}
+function ulSyncCal(){const ig=load("ul_cal_ignore")||[];const ct=ulFromCal().filter(t=>!ig.includes(t.id));if(!ct.length)return;let ch=false;
+  ct.forEach(t=>{const i=UL.findIndex(x=>x.id===t.id);
+    if(i<0){UL.push(t);ch=true;}
+    else{const o=UL[i],keepGeo=(o.stages||[]).reduce((m,s)=>{if(s.place&&s.lat)m[s.place]=[s.lat,s.lon];return m;},{});
+      const nst=t.stages.map(s=>keepGeo[s.place]?{...s,lat:keepGeo[s.place][0],lon:keepGeo[s.place][1]}:s);
+      if(JSON.stringify([o.from,o.to,(o.stages||[]).map(s=>[s.type,s.from,s.to,s.place])])!==JSON.stringify([t.from,t.to,nst.map(s=>[s.type,s.from,s.to,s.place])])){UL[i]={...o,from:t.from,to:t.to,stages:nst,title:o.titleSet?o.title:t.title,place:o.placeSet?o.place:t.place};ch=true;}}});
+  if(ch)store("urlaube",UL);}
+/* aktueller bzw. nächster Abschnitt mit Ort (für Wetter, Kachel) */
+function ulStage(u){const st=(u.stages||[]).filter(s=>s.place&&s.type!=="home");if(!st.length)return null;const t=isoD(new Date());
+  return st.find(s=>s.from<=t&&s.to>=t)||st.find(s=>s.from>t)||st[st.length-1];}
+async function ulGeo(place){if(!place)return null;const C2=load("geo_cache")||{};if(C2[place])return C2[place];
+  try{const r=await getJSON("https://geocoding-api.open-meteo.com/v1/search?count=1&language=de&name="+encodeURIComponent(place));const x=(r.results||[])[0];if(x){C2[place]=[x.latitude,x.longitude];store("geo_cache",C2);return C2[place];}}catch(e){}return null;}
+/* Auswahl: ist der gewählte Urlaub seit über 2 Tagen vorbei und gibt es einen kommenden, diesen zeigen */
+function ulAutoSel(){const u=ulCur();if(!u)return;if(ulDays(u.to)>=-2)return;const nx=UL.filter(x=>ulDays(x.to)>=0).sort((a,b)=>a.from<b.from?-1:1)[0];if(nx&&load("urlaub_sel_manual")!==isoD(new Date())){ULSEL=nx.id;store("urlaub_sel",ULSEL);}}
+async function loadUrlaub(){ulSyncCal();ulAutoSel();ulKpi();const u=ulCur();if(!$("ul-top"))return;
+  $("ul-seg").innerHTML=UL.length>1?[...UL].sort((a,b)=>(a.from||"")<(b.from||"")?-1:1).map(x=>'<button type="button" data-ul="'+esc(x.id)+'" class="'+(x===u?"on":"")+'">'+esc(x.title)+'</button>').join(""):"";$("ul-seg").hidden=UL.length<2;
   if(!u){$("ul-top").innerHTML='<div class="muted">Noch kein Urlaub angelegt.</div>';return;}
   $("ul-title").textContent=u.title;$("ul-sub").textContent=ulDate(u.from)+" – "+ulDate(u.to);
   const n=ulDays(u.from),m=ulDays(u.to),len=ulDays(u.to)-ulDays(u.from);
   $("ul-top").innerHTML='<div class="ul-count"><b>'+(n>0?n:m>=0?"🏔️":"✓")+'</b><span>'+(n>1?"Tage bis zur Abreise":n===1?"Tag bis zur Abreise – morgen geht's los!":n===0?"Heute geht's los!":m===0?"Heute ist Abreisetag – gute Heimfahrt!":m>0?"Du bist im Urlaub – noch "+m+(m===1?" Tag":" Tage"):"Urlaub vorbei")+'</span></div>'+
     '<div class="muted">'+esc(ulDate(u.from))+' bis '+esc(ulDate(u.to))+' · '+len+' Nächte · '+esc(u.place||"")+'</div>'+
+    ((u.stages||[]).length?'<div class="ul-stages">'+u.stages.map(x=>{const [,lb,ic]=stInfo(x.type),a2=ulDays(x.from),b2=ulDays(x.to),now=a2<=0&&b2>=0;
+      const dd=d=>new Date(d+"T12:00:00").toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit"});
+      return '<div class="ul-st'+(now?' on':b2<0?' past':'')+'"><span class="ul-st-ic">'+ic+'</span><div><b>'+esc(lb)+(x.place&&x.type!=="home"?' · '+esc(x.place):'')+'</b><div class="muted small">'+esc(dd(x.from))+(x.to!==x.from?' – '+esc(dd(x.to)):'')+'</div></div><span class="ul-st-r">'+(now?'jetzt':a2>0?(a2===1?'morgen':'in '+a2+' T.'):'✓')+'</span></div>';}).join("")+'</div>':'')+
     (u.hotel&&u.hotel.name?'<div style="margin-top:10px"><b>🏨 '+esc(u.hotel.name)+'</b>'+(u.hotel.addr?'<div class="muted small">'+esc(u.hotel.addr)+'</div>':'')+'<div class="ul-btns">'+(u.hotel.url?'<a class="btn" href="'+esc(safeUrl(u.hotel.url))+'" target="_blank" rel="noopener">Hotel-Website</a>':'')+'<a class="btn" href="https://www.google.com/maps/dir/?api=1&origin='+encodeURIComponent("Alt-Heerdt 87, Düsseldorf")+'&destination='+encodeURIComponent((u.hotel.name||"")+" "+(u.place||""))+'" target="_blank" rel="noopener">Route ab Düsseldorf</a></div></div>':'');
   const trip=(t,lbl,ic,key)=>{if(!t||!t.from)return"";const k=ulDays(t.date);
     return '<div class="ul-trip'+(t.booked?' ul-booked':'')+'"'+(t.booked?' data-ulrt="'+key+'"':'')+'><span class="ul-ic">'+ic+'</span><div>'+(t.booked?'<span class="ul-fav">★ Gebucht · Favorit</span><br>':'')+'<b>'+esc(lbl)+' · '+esc(ulDate(t.date))+'</b><div class="muted small">'+esc(t.from)+' → '+esc(t.to)+'</div></div><div class="ul-t">'+esc(t.dep||"")+' – '+esc(t.arr||"")+'</div>'+
@@ -874,13 +915,18 @@ async function loadUrlaub(){ulKpi();const u=ulCur();if(!$("ul-top"))return;
   $("ul-src").textContent=u.place||"";ulForm(u);
   ulLive(u);
   /* Wetter Tal + Berg mit Schneehöhe; Vorhersage reicht 16 Tage – davor aktueller Stand */
+  const stg=ulStage(u);let wl={lat:u.lat,lon:u.lon,place:u.place,from:u.from,to:u.to};
+  if(stg){let g=stg.lat?[stg.lat,stg.lon]:(stg.geo&&await ulGeo(stg.geo))||await ulGeo(stg.place);if(g)wl={lat:g[0],lon:g[1],place:stg.place,from:stg.from,to:stg.to};}
+  if(wl.lat==null&&wl.place){const g=await ulGeo(wl.place);if(g){wl.lat=g[0];wl.lon=g[1];}}
+  if(wl.lat==null){$("ul-wx").innerHTML='<div class="muted">Für das Wetter bitte einen Ort eintragen.</div>';return;}
   try{const q=(lat,lon,ele)=>getJSON("https://api.open-meteo.com/v1/forecast?latitude="+lat+"&longitude="+lon+(ele?"&elevation="+ele:"")+"&current=temperature_2m,weather_code,snow_depth,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_sum&timezone=Europe%2FBerlin&forecast_days=16");
-    const [tal,berg]=await Promise.all([q(u.lat,u.lon),u.berg&&u.berg.lat?q(u.berg.lat,u.berg.lon,u.berg.ele).catch(()=>null):Promise.resolve(null)]);
-    const box=(w,lbl)=>{if(!w)return"";const c=w.current,[tx,ik]=wmo(c.weather_code);return '<div class="ul-wxbox"><div class="muted small">'+esc(lbl)+'</div><div class="big">'+icon(ik)+' '+fmt(c.temperature_2m)+'°</div><div class="small">'+esc(tx)+'</div><div class="small">❄️ Schneehöhe: <b>'+(c.snow_depth!=null?fmt(c.snow_depth*100)+" cm":"–")+'</b></div></div>';};
-    const d=tal.daily,inTrip=d.time.map((t,i)=>i).filter(i=>d.time[i]>=u.from&&d.time[i]<=u.to);const show=inTrip.length?inTrip:d.time.map((t,i)=>i).slice(0,7);
-    let tb='<table class="tbl" style="margin-top:12px"><thead><tr><th>'+(inTrip.length?"Urlaubstage":"Nächste Tage")+'</th><th></th><th class="num">min</th><th class="num">max</th><th class="num">Neuschnee</th></tr></thead><tbody>';
-    show.forEach(i=>{const[tx,ik]=wmo(d.weather_code[i]);tb+='<tr><td>'+esc(new Date(d.time[i]+"T12:00:00").toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit"}))+'</td><td>'+icon(ik)+'</td><td class="num">'+fmt(d.temperature_2m_min[i])+'°</td><td class="num"><b>'+fmt(d.temperature_2m_max[i])+'°</b></td><td class="num">'+fmt(d.snowfall_sum[i],1)+' cm</td></tr>';});
-    $("ul-wx").innerHTML='<div class="ul-wxgrid">'+box(tal,"Jetzt im Tal · "+(u.place||""))+box(berg,u.berg?"Jetzt am Berg · "+u.berg.name+" ("+u.berg.ele+" m)":"")+'</div>'+tb+'</tbody></table>'+(inTrip.length?'':'<div class="muted small" style="margin-top:6px">Die Vorhersage für die Urlaubstage erscheint ab '+esc(ulDate(new Date(new Date(u.from+"T12:00:00").getTime()-15*864e5).toISOString().slice(0,10)))+'.</div>');
+    const [tal,berg]=await Promise.all([q(wl.lat,wl.lon),u.berg&&u.berg.lat&&(()=>{const m0=new Date((wl.from||u.from)+"T12:00:00").getMonth();return m0>=10||m0<=3;})()?q(u.berg.lat,u.berg.lon,u.berg.ele).catch(()=>null):Promise.resolve(null)]);
+    const mo=new Date((wl.from||u.from)+"T12:00:00").getMonth(),winter=mo>=10||mo<=3;const hd=$("ul-wx").closest("section");if(hd){const h2=hd.querySelector("h2"),sr=hd.querySelector(".src");if(h2)h2.textContent=winter?"Wetter & Schnee":"Wetter";if(sr)sr.textContent=winter?"Open-Meteo · Tal und Berg":"Open-Meteo";}
+    const box=(w,lbl)=>{if(!w)return"";const c=w.current,[tx,ik]=wmo(c.weather_code);return '<div class="ul-wxbox"><div class="muted small">'+esc(lbl)+'</div><div class="big">'+icon(ik)+' '+fmt(c.temperature_2m)+'°</div><div class="small">'+esc(tx)+'</div>'+(winter?'<div class="small">❄️ Schneehöhe: <b>'+(c.snow_depth!=null?fmt(c.snow_depth*100)+" cm":"–")+'</b></div>':'<div class="small">💨 Wind: <b>'+fmt(c.wind_speed_10m)+' km/h</b></div>')+'</div>';};
+    const d=tal.daily,inTrip=d.time.map((t,i)=>i).filter(i=>d.time[i]>=wl.from&&d.time[i]<=wl.to);const show=inTrip.length?inTrip:d.time.map((t,i)=>i).slice(0,7);
+    let tb='<table class="tbl" style="margin-top:12px"><thead><tr><th>'+(inTrip.length?"Urlaubstage":"Nächste Tage")+'</th><th></th><th class="num">min</th><th class="num">max</th><th class="num">'+(winter?'Neuschnee':'Regen')+'</th></tr></thead><tbody>';
+    show.forEach(i=>{const[tx,ik]=wmo(d.weather_code[i]);tb+='<tr><td>'+esc(new Date(d.time[i]+"T12:00:00").toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit"}))+'</td><td>'+icon(ik)+'</td><td class="num">'+fmt(d.temperature_2m_min[i])+'°</td><td class="num"><b>'+fmt(d.temperature_2m_max[i])+'°</b></td><td class="num">'+(winter?fmt(d.snowfall_sum[i],1)+' cm':fmt(d.precipitation_sum[i],1)+' mm')+'</td></tr>';});
+    $("ul-wx").innerHTML='<div class="ul-wxgrid">'+box(tal,(berg?"Jetzt im Tal · ":"Jetzt · ")+(wl.place||""))+box(berg,u.berg?"Jetzt am Berg · "+u.berg.name+" ("+u.berg.ele+" m)":"")+'</div>'+tb+'</tbody></table>'+(inTrip.length?'':'<div class="muted small" style="margin-top:6px">Die Vorhersage für die Urlaubstage erscheint ab '+esc(ulDate(new Date(new Date(u.from+"T12:00:00").getTime()-15*864e5).toISOString().slice(0,10)))+'.</div>');
   }catch(e){$("ul-wx").innerHTML='<div class="muted">Wetter gerade nicht abrufbar.</div>';}}
 /* Gebuchte Fahrt: am Reisetag (ab 6 Std. vorher) Echtzeit des Zuges am Abfahrtsbahnhof – Verspätung, Gleis, Ausfall (DB IRIS über den Vermittler) */
 async function ulLive(u){for(const key of ["hin","rueck"]){const t=u[key];if(!t||!t.booked||!t.dep||!t.date)continue;
@@ -896,20 +942,37 @@ async function ulLive(u){for(const key of ["hin","rueck"]){const t=u[key];if(!t|
 const ulLines=t=>(t||"").split("\n").map(l=>l.split("|").map(x=>x.trim())).filter(a=>a[0]&&a[1]).map(a=>({t:a[0],u:a[1]}));
 const ulTrip=t=>{let x=(t||"").trim();const b=/^★/.test(x);x=x.replace(/^★\s*/,"");const a=x.split("|").map(y=>y.trim());return a[0]?{from:a[0],to:a[1]||"",date:a[2]||"",dep:a[3]||"",arr:a[4]||"",note:a[5]||"",booked:b}:null;};
 const ulTripStr=t=>t?(t.booked?"★ ":"")+[t.from,t.to,t.date,t.dep,t.arr,t.note].join(" | "):"";
+let ULNEW=false;
+function ulStRows(st){const box=$("ulf-stages");if(!box)return;box.innerHTML=(st||[]).map((x,i)=>'<div class="ulf-st" data-i="'+i+'"><select data-k="type">'+ST_TYPES.map(t=>'<option value="'+t[0]+'"'+(t[0]===x.type?" selected":"")+'>'+t[2]+' '+t[1]+'</option>').join("")+'</select><input type="date" data-k="from" value="'+esc(x.from||"")+'"><input type="date" data-k="to" value="'+esc(x.to||"")+'"><input data-k="place" placeholder="Ort, z. B. Wachau" value="'+esc(x.place||"")+'"><button type="button" class="ulf-st-del" aria-label="Abschnitt entfernen">✕</button></div>').join("")||'<div class="muted small">Noch keine Abschnitte – für einen Urlaub an einem Ort nicht nötig.</div>';}
+const ulStRead=(all)=>[...document.querySelectorAll("#ulf-stages .ulf-st")].map(r=>{const o={};r.querySelectorAll("[data-k]").forEach(e=>o[e.dataset.k]=e.value.trim());return o;}).filter(o=>all||o.from);
 function ulForm(u){const v=(id,x)=>{const e=$(id);if(e&&document.activeElement!==e)e.value=x||"";};
+  if(ULNEW)return;$("ulf-cal-hint").hidden=u.src!=="cal";ulStRows(u.stages);
   v("ulf-title",u.title);v("ulf-place",u.place);v("ulf-from",u.from);v("ulf-to",u.to);v("ulf-hotel",u.hotel?[u.hotel.name,u.hotel.url,u.hotel.addr].join(" | "):"");
   v("ulf-hin",ulTripStr(u.hin));v("ulf-rueck",ulTripStr(u.rueck));v("ulf-cams",(u.cams||[]).map(c=>c.t+" | "+c.u).join("\n"));v("ulf-links",(u.links||[]).map(c=>c.t+" | "+c.u).join("\n"));v("ulf-berg",u.berg?u.berg.name+" | "+u.berg.ele:"");}
 async function ulRead(base){const g=id=>($(id).value||"").trim();const u={...base,title:g("ulf-title")||"Urlaub",place:g("ulf-place"),from:g("ulf-from"),to:g("ulf-to")};
+  const st=ulStRead().map(x=>({...x,to:x.to&&x.to>=x.from?x.to:x.from})).sort((a,b)=>a.from<b.from?-1:1);u.stages=st;
+  if(st.length){u.from=st[0].from;u.to=st.reduce((m,x)=>x.to>m?x.to:m,st[0].to);for(const x of st){const o=(base.stages||[]).find(y=>y.place===x.place&&y.lat);if(o){x.lat=o.lat;x.lon=o.lon;}else if(x.place&&x.type!=="home"){const gg=await ulGeo(x.place);if(gg){x.lat=gg[0];x.lon=gg[1];}}}
+    if(!u.place){const f=st.find(x=>x.type==="stay"&&x.place);if(f)u.place=f.place;}}
+  if(base.src==="cal"){if(u.title!==base.title)u.titleSet=true;if(u.place!==base.place)u.placeSet=true;}
   const h=g("ulf-hotel").split("|").map(x=>x.trim());u.hotel={name:h[0]||"",url:h[1]||"",addr:h[2]||""};u.hin=ulTrip(g("ulf-hin"));u.rueck=ulTrip(g("ulf-rueck"));
   u.cams=ulLines($("ulf-cams").value);u.links=ulLines($("ulf-links").value);
   if(u.place&&(u.place!==base.place||!u.lat)){try{const r=await getJSON("https://geocoding-api.open-meteo.com/v1/search?count=1&language=de&name="+encodeURIComponent(u.place));const x=(r.results||[])[0];if(x){u.lat=x.latitude;u.lon=x.longitude;}}catch(e){}}
   const b=g("ulf-berg").split("|").map(x=>x.trim());if(b[0]){u.berg={name:b[0],ele:+b[1]||1500,lat:(base.berg&&base.berg.name===b[0]&&base.berg.lat)||u.lat,lon:(base.berg&&base.berg.name===b[0]&&base.berg.lon)||u.lon};}else u.berg=null;
   return u;}
-document.addEventListener("click",async e=>{const s=e.target.closest("#ul-seg [data-ul]");if(s){ULSEL=s.dataset.ul;store("urlaub_sel",ULSEL);loadUrlaub();return;}
-  const id=e.target.id;if(!/^ulf-(save|new|del)$/.test(id))return;const cur=ulCur()||{id:"u"+Date.now()};
-  if(id==="ulf-del"){if(UL.length<1)return;UL=UL.filter(x=>x!==cur);ULSEL=UL[0]&&UL[0].id;store("urlaube",UL);store("urlaub_sel",ULSEL);loadUrlaub();return;}
-  const u=await ulRead(id==="ulf-new"?{id:"u"+Date.now()}:cur);if(id==="ulf-new")UL.push(u);else UL=UL.map(x=>x===cur?u:x);ULSEL=u.id;
-  store("urlaube",UL);store("urlaub_sel",ULSEL);$("ulf-msg").textContent="Gespeichert.";$("ul-edit").open=false;loadUrlaub();});
+const ulNewMode=on=>{ULNEW=on;const t=$("ul-edit-t"),sv=$("ulf-save"),cn=$("ulf-cancel"),dl=$("ulf-del");
+  if(on){["ulf-title","ulf-place","ulf-from","ulf-to","ulf-hotel","ulf-hin","ulf-rueck","ulf-cams","ulf-links","ulf-berg"].forEach(i=>{const e=$(i);if(e)e.value="";});ulStRows([]);$("ulf-cal-hint").hidden=true;}
+  if(t)t.textContent=on?"Neuer Urlaub":"Diesen Urlaub bearbeiten";if(sv)sv.textContent=on?"Neuen Urlaub speichern":"Speichern";if(cn)cn.hidden=!on;if(dl)dl.hidden=on;$("ulf-msg").textContent="";};
+document.addEventListener("click",async e=>{const s=e.target.closest("#ul-seg [data-ul]");if(s){ULSEL=s.dataset.ul;store("urlaub_sel",ULSEL);store("urlaub_sel_manual",ULDAYSTAMP());loadUrlaub();return;}
+  if(e.target.closest(".ulf-st-del")){const r=e.target.closest(".ulf-st");const st=ulStRead(1);st.splice([...r.parentNode.children].indexOf(r),1);ulStRows(st);return;}
+  const id=e.target.id;
+  if(id==="ulf-st-add"){const st=ulStRead(1),l=st[st.length-1];st.push({type:st.length?"stay":"hin",from:l?l.to:"",to:l?l.to:"",place:""});ulStRows(st);const rr=document.querySelectorAll("#ulf-stages .ulf-st");const x=rr[rr.length-1];if(x)x.querySelector('[data-k="place"]').focus();return;}
+  if(id==="ul-new-btn"){ulNewMode(true);$("ul-edit").open=true;$("ul-edit").scrollIntoView({behavior:"smooth",block:"start"});setTimeout(()=>$("ulf-title").focus(),300);return;}
+  if(id==="ulf-cancel"){ulNewMode(false);$("ul-edit").open=false;loadUrlaub();return;}
+  if(!/^ulf-(save|del)$/.test(id))return;const cur=ulCur()||{id:"u"+Date.now()};
+  if(id==="ulf-del"){if(UL.length<1)return;if(!confirm("„"+(cur.title||"Urlaub")+"“ wirklich löschen?"))return;UL=UL.filter(x=>x!==cur);if(cur.src==="cal"){const ig=load("ul_cal_ignore")||[];ig.push(cur.id);store("ul_cal_ignore",ig);}ULSEL=UL[0]&&UL[0].id;store("urlaube",UL);store("urlaub_sel",ULSEL);loadUrlaub();return;}
+  const isNew=ULNEW,u=await ulRead(isNew?{id:"u"+Date.now()}:cur);if(isNew){if(!u.from){$("ulf-msg").textContent="Bitte Von/Bis oder mindestens einen Abschnitt eintragen.";return;}UL.push(u);}else UL=UL.map(x=>x===cur?u:x);ULSEL=u.id;
+  store("urlaube",UL);store("urlaub_sel",ULSEL);ulNewMode(false);$("ulf-msg").textContent="Gespeichert.";$("ul-edit").open=false;loadUrlaub();});
+const ULDAYSTAMP=()=>isoD(new Date());window.loadUrlaub=loadUrlaub;
 /* Kennzeichnung: spielt am selben Tag ein weiteres Team, erscheint ein gelber Hinweis */
 function markParallel(){document.querySelectorAll("#v-fussball [data-day][data-team]").forEach(el=>{el.querySelectorAll(".fb-par").forEach(x=>x.remove());
   const d=el.dataset.day,me=el.dataset.team;const o=Object.keys(SP).filter(k=>k!==me).flatMap(k=>SP[k].filter(g=>g.day===d).map(g=>SPN[k]+(g.time?" "+g.time:"")+(g.home&&k!=="bvb"?" · in Düsseldorf":g.home?" · Dortmund":" · auswärts")));

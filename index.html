@@ -2001,6 +2001,20 @@ body.mapfs-open{overflow:hidden}
 .ls-badge{font-size:12px!important}
 .wlvl-mk span,.wlvl-lbl,th,.jam .delay small{font-size:12px!important}
 #clock{display:inline-block;min-height:32px;line-height:32px}
+
+/* 28.12.: Urlaub in Abschnitten */
+.ul-stages{display:grid;gap:6px;margin:12px 0 4px}
+.ul-st{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;padding:9px 12px;border-radius:14px;background:color-mix(in srgb,var(--fg) 5%,transparent)}
+.ul-st.on{background:color-mix(in srgb,var(--accent,#4fb3d9) 22%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--accent,#4fb3d9) 70%,transparent)}
+.ul-st.past{opacity:.55}.ul-st-ic{font-size:20px;text-align:center}.ul-st-r{font-size:13px;font-weight:600;color:var(--muted)}.ul-st.on .ul-st-r{color:var(--fg)}
+.ulf-st-box{display:grid;gap:8px;padding:12px;border-radius:16px;background:color-mix(in srgb,var(--fg) 4%,transparent)}
+.ulf-st-h{font-size:13px;color:var(--fg);font-weight:600}.ulf-st-h span{font-weight:400}
+.ulf-st{display:grid;grid-template-columns:1fr 1fr 40px;gap:6px;padding:8px;border-radius:12px;background:var(--panel-2)}
+.ulf-st select,.ulf-st input{font:15px var(--f-body);padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--fg);min-width:0;width:100%;box-sizing:border-box}
+.ulf-st select{grid-column:1/3}.ulf-st [data-k="place"]{grid-column:1/-1}
+.ulf-st-del{grid-column:3;grid-row:1;width:40px;height:40px;border-radius:50%;border:0;background:color-mix(in srgb,var(--fg) 8%,transparent);color:var(--fg);font-size:15px}
+.ul-form input,.ul-form textarea{min-width:0;max-width:100%;box-sizing:border-box}
+#v-urlaub{overflow-x:hidden}
 </style>
 </head>
 <body>
@@ -2614,18 +2628,21 @@ body.mapfs-open{overflow:hidden}
   <section class="card wide"><div class="card-head"><h2>Webcams</h2><span class="src">feratel</span></div><div id="ul-cams"></div></section>
   <section class="card wide"><div class="card-head"><h2>Hotel &amp; Links</h2></div><div id="ul-links"></div></section>
   <section class="card wide"><div class="card-head"><h2>Urlaub bearbeiten</h2><span class="src">nur auf diesem Gerät · wird mit „Übertragen“ mitgeschickt</span></div>
-    <details id="ul-edit"><summary class="btn" style="display:block;text-align:center">✎ Daten ändern oder neuen Urlaub anlegen</summary>
+    <div class="sync-btns" style="margin-bottom:10px"><button type="button" class="btn" id="ul-new-btn">＋ Neuen Urlaub anlegen</button></div>
+    <details id="ul-edit"><summary class="btn" style="display:block;text-align:center" id="ul-edit-t">Diesen Urlaub bearbeiten</summary>
       <div class="ul-form">
+        <p class="hint" id="ulf-cal-hint" hidden>Aus dem Kalender übernommen – Abschnitte und Daten werden bei jeder Kalender-Übertragung aktualisiert. Hotel, Bahn, Webcams und Links ergänzen Sie hier.</p>
         <label>Titel<input id="ulf-title" placeholder="z. B. Urlaub Wagrain"></label>
-        <label>Ort (für Wetter)<input id="ulf-place" placeholder="z. B. Wagrain"></label>
+        <label>Ort (für Wetter, ohne Abschnitte)<input id="ulf-place" placeholder="z. B. Wagrain"></label>
         <div class="ul-2"><label>Von<input type="date" id="ulf-from"></label><label>Bis<input type="date" id="ulf-to"></label></div>
+        <div class="ulf-st-box"><div class="ulf-st-h">Abschnitte <span class="muted small">(z. B. Zuhause · Anreise · Urlaub Wachau · Urlaub Steiermark · Heimreise) – Von/Bis ergeben sich dann von selbst</span></div><div id="ulf-stages"></div><button type="button" class="btn" id="ulf-st-add">＋ Abschnitt hinzufügen</button></div>
         <label>Unterkunft – Name | Link | Adresse<input id="ulf-hotel" placeholder="Sporthotel Wagrain | https://… | Adresse"></label>
         <label>Hinreise (Von | Nach | Datum | Ab | An | Hinweis) – „★“ vorne = gebucht/Favorit<input id="ulf-hin" placeholder="Düsseldorf Hbf | St. Johann im Pongau | 2026-12-19 | 07:22 | 14:56 | Sparpreis 1. Kl."></label>
         <label>Rückreise (Von | Nach | Datum | Ab | An | Hinweis)<input id="ulf-rueck"></label>
         <label>Webcams (je Zeile: Titel | Link)<textarea id="ulf-cams" rows="3"></textarea></label>
         <label>Weitere Links (je Zeile: Titel | Link)<textarea id="ulf-links" rows="3"></textarea></label>
         <label>Berg für Schneehöhe (Name | Höhe in m)<input id="ulf-berg" placeholder="Grafenberg | 1700"></label>
-        <div class="sync-btns"><button type="button" class="btn" id="ulf-save">Speichern</button><button type="button" class="btn" id="ulf-new">Als neuen Urlaub anlegen</button></div>
+        <div class="sync-btns"><button type="button" class="btn" id="ulf-save">Speichern</button><button type="button" class="btn" id="ulf-cancel" hidden>Abbrechen</button></div>
         <div class="sync-btns"><button type="button" class="btn" id="ulf-del">Diesen Urlaub löschen</button></div>
         <span class="hint" id="ulf-msg"></span>
       </div></details></section>
