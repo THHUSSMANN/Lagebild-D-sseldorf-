@@ -864,19 +864,19 @@ const stInfo=t=>ST_TYPES.find(x=>x[0]===t)||ST_TYPES[2];
 const stType=ti=>/^\s*(an|hin|ab)reise|fahrt nach|reise nach/i.test(ti)?"hin":/heimreise|rückreise|rueckreise|heimfahrt|rückfahrt/i.test(ti)?"rueck":/zu ?hause|daheim|urlaub zu hause/i.test(ti)?"home":"stay";
 const stPlace=(ti,ort)=>{if(ort&&!/^https?:/i.test(ort))return ort.split(",")[0].trim();return String(ti).replace(/^\s*(urlaub|anreise|hinreise|abreise|heimreise|rückreise|fahrt|reise|aufenthalt)\s*(nach|in|im|am|an|aus|von|–|-|:)?\s*/i,"").replace(/^(nach|in)\s+/i,"").trim();};
 const isoD=x=>x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");
-function ulFromCal(){const c=load("cal_data");if(!c||!c.txt)return[];const ev=[];
-  String(c.txt).replace(/\r?\n(?![BbTtRrXx]\s*\|)/g," ").split(/\r?\n/).forEach(l=>{const f=l.split("|").map(x=>x.trim());if(!/^t$/i.test(f[0]||"")||!f[1])return;
-    const cal=(f.find(x=>/^#/.test(x))||"").slice(1),ti=f[2]||"";
+function ulFromCal(){const c=load("cal_data");if(!c||!c.txt||!window.calParse)return[];const ev=[],seen=new Set();
+  /* U-Zeilen (Urlaubssuche über 12 Monate) wie Termine lesen */
+  const L=window.calParse(String(c.txt).replace(/^(\s*)[Uu](\s*\|)/gm,"$1T$2"));
+  L.forEach(x=>{if(x.k!=="T")return;const cal=(x.c&&x.c[0]||"").trim(),ti=x.t||"";
     /* 28.12.: nur der gemeinsame Kalender „Conny & Hussi“ (bzw. ein eigener Kalender „Urlaub“) – Urlaube von Mitarbeitenden bleiben draußen */
-    const own=/conny.*hussi|hussi.*conny/i.test(cal),ucal=/^urlaub$/i.test(cal.trim());
+    const own=/conny.*hussi|hussi.*conny/i.test(cal),ucal=/^urlaub$/i.test(cal);
     if(!ucal&&!(own&&/^\s*(urlaub|anreise|hinreise|abreise|heimreise|rückreise|rueckreise)\b/i.test(ti)))return;
-    const st=new Date(f[1].length===10?f[1]+"T12:00:00":f[1]);if(isNaN(st))return;
-    let en=null;const last=f[f.length-1];if(/^\d{4}-\d\d-\d\d/.test(last)&&last!==f[1]){en=new Date(last.length===10?last+"T12:00:00":last);}
-    else{const q=/^(\d{1,2})\.(\d{1,2})\.(\d{2,4})/.exec(last||"");if(q){let y=+q[3];if(y<100)y+=2000;en=new Date(y,+q[2]-1,+q[1],12);}}
-    if(!en||isNaN(en)||en<st)en=st;
-    /* ganztägige Einträge enden bei Apple um 00:00 des Folgetags bzw. 23:59 – auf den letzten Tag runden */
-    if(en.getHours()===0&&en.getMinutes()===0&&en>st)en=new Date(en.getTime()-60e3);
-    const tp=stType(ti),fromTi=stPlace(ti,"");ev.push({ti,cal,from:isoD(st),to:isoD(en),place:fromTi&&tp!=="home"&&!/^(urlaub|anreise|heimreise|rückreise)$/i.test(fromTi)?fromTi:stPlace("",f[3]),geo:f[3]&&!/^https?:/i.test(f[3])?f[3]:"",type:tp});});
+    const st=x.d;let en=x.e&&!isNaN(x.e)&&x.e>=st?x.e:st;
+    /* ganztägige Einträge enden bei Apple um 00:00 des Folgetags – auf den letzten Tag runden */
+    if(en>st&&en.getHours()===0&&en.getMinutes()===0)en=new Date(en.getTime()-60e3);
+    const k=isoD(st)+"|"+ti.toLowerCase();if(seen.has(k))return;seen.add(k);
+    const tp=stType(ti),fromTi=stPlace(ti,"");
+    ev.push({ti,cal,from:isoD(st),to:isoD(en),place:fromTi&&tp!=="home"&&!/^(urlaub|anreise|heimreise|rückreise)$/i.test(fromTi)?fromTi:(x.o||"").split(",")[0].trim(),geo:x.o||"",type:tp});});
   ev.sort((a,b)=>a.from<b.from?-1:a.from>b.from?1:0);const trips=[];
   ev.forEach(e=>{const t=trips[trips.length-1];if(t&&(new Date(e.from)-new Date(t.to))/864e5<=2){t.stages.push(e);if(e.to>t.to)t.to=e.to;}else trips.push({from:e.from,to:e.to,stages:[e]});});
   return trips.map(t=>{const pl=[...new Set(t.stages.filter(s=>s.type==="stay"&&s.place).map(s=>s.place))];
@@ -3715,7 +3715,7 @@ const WD=["So","Mo","Di","Mi","Do","Fr","Sa"];
 const d0=d=>{const x=new Date(d);x.setHours(0,0,0,0);return x;};
 const dayLbl=d=>{const n=Math.round((d0(d)-d0(new Date()))/864e5);return n===0?"heute":n===1?"morgen":n===2?"übermorgen":WD[d.getDay()]+" "+d.getDate()+"."+(d.getMonth()+1)+".";};
 const tm=d=>d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
-const parse=txt=>{const out=[];String(txt||"").replace(/\r?\n(?![BbTtRrXx]\s*\|)/g," ").split(/\r?\n/).forEach(l=>{
+const parse=txt=>{const out=[];String(txt||"").replace(/\r?\n(?![BbTtRrXxUu]\s*\|)/g," ").split(/\r?\n/).forEach(l=>{
   /* 10.12.: Teams-Link (aus Notizen/URL/Ort) herauslösen und als Knopf zeigen */
   let tl="";l=l.replace(/\s*\|?\s*<?(https:\/\/(?:teams\.microsoft\.com|teams\.live\.com)\/[^\s|<>"]+)>?/i,(x,u)=>{tl=u;return "";}).replace(/(\|\s*)+$/,"").replace(/\s{2,}/g," ");
   /* 10.12.: Enddatum darf auch ganz am Ende stehen: „…|#Kalender|Link|Ende“ (ISO oder deutsch, z. B. „01.01.2027, 23:59“ / „1. Jan. 2027 um 23:59“) */
@@ -3741,6 +3741,7 @@ const parse=txt=>{const out=[];String(txt||"").replace(/\r?\n(?![BbTtRrXx]\s*\|)
   const p=old5?[m[1],m[2],r.slice(0,-2).join(" · "),r[r.length-2],r[r.length-1]]:[m[1],m[2],r.filter(Boolean).join(" · "),"",""];if(!p[2].trim())return;let ds=p[1].trim().replace(" ","T");if(/^\d{4}-\d\d-\d\d$/.test(ds))ds+="T00:00:00";const d=new Date(ds);if(isNaN(d))return;
   const allday=/^(ja|yes|true|1|wahr)$/i.test((p[4]||"").trim())||(d.getHours()===0&&d.getMinutes()===0);
   out.push({k:/^b/i.test(p[0].trim())?"B":"T",d,t:p[2].trim(),o:(p[3]||"").trim(),a:allday,c:cal?[cal]:[],tl,e:en});});return out;};
+window.calParse=parse;
 const gebAge=t=>{const m=/(\d+)\.\s*Geburtstag/i.exec(t);return m?+m[1]:0;};
 const gebName=t=>t.replace(/\s*\((\d+\.\s*)?Geburtstag\)\s*$/i,"").replace(/^Geburtstag (von )?/i,"").replace(/[’']?s?\s+(\d+\.\s*)?Geburtstag$/i,"").trim()||t;
 function tmQa(txt){const q=document.querySelector("#qa-termine .qa-tv");if(q)q.textContent=txt||"Termine";}
@@ -3761,7 +3762,7 @@ function remDate(ds){ds=(ds||"").trim();if(!ds)return null;if(/^\d{4}-\d\d-\d\d$
   const g=/(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{2,4})?(?:,?\s*(?:um\s*)?(\d{1,2}):(\d\d))?/.exec(ds);if(!g)return null;let y=g[3]?+g[3]:new Date().getFullYear();if(y<100)y+=2000;
   return new Date(y,+g[2]-1,+g[1],g[4]?+g[4]:0,g[5]?+g[5]:0);}
 function remRender(txt){const box=$("tm-rem");if(!box)return;const R=[];
-  String(txt||"").replace(/\r?\n(?![BbTtRrXx]\s*\|)/g," ").split(/\r?\n/).forEach(l=>{const m=/^\s*[Rr]\s*\|(.*)$/.exec(l);if(!m)return;let rest=m[1];let list="";
+  String(txt||"").replace(/\r?\n(?![BbTtRrXxUu]\s*\|)/g," ").split(/\r?\n/).forEach(l=>{const m=/^\s*[Rr]\s*\|(.*)$/.exec(l);if(!m)return;let rest=m[1];let list="";
     const k=rest.lastIndexOf("#");if(k>0&&/\|\s*$/.test(rest.slice(0,k))){list=rest.slice(k+1).trim();rest=rest.slice(0,k).replace(/\|\s*$/,"");}
     const p=rest.split("|");let due=null,title;const dm=/^\s*(\d{4}-\d\d-\d\d[^|]*|\d{1,2}\.\s*\d{1,2}\.[^|]*)?\s*$/.exec(p[0]);
     if(p.length>1&&dm){due=remDate(p[0]);title=p.slice(1).join(" · ").trim();}else title=rest.trim();
@@ -3869,8 +3870,8 @@ async function tmFetch(){const t=load("cal_topic");if(!t||TMBUSY){tmRender();ret
         const keep=l=>{if(gebY.test(l))return true;const m=l.match(new RegExp("^\\s*([BT])\\s*\\|\\s*"+td+"(?:T(\\d\\d):(\\d\\d))?"));if(!m)return false;
           if(m[1]==="B"||!m[2]||(m[2]==="00"&&m[3]==="00"))return true;const st=new Date(nd);st.setHours(+m[2],+m[3],0,0);return st.getTime()<=last.time*1000;};
         const norm=l=>l.toLowerCase().replace(/\s*\|\s*#.*$/,"").replace(/\s+/g," ").trim();
-        msg=msg.replace(/\r?\n(?![BbTtRrXx]\s*\|)/g," ");const have=new Set(msg.split(/\r?\n/).map(norm));const add=[];
-        [c&&c.txt||"",...texts.filter((x,i)=>i!==bi)].forEach(txt=>String(txt).replace(/\r?\n(?![BbTtRrXx]\s*\|)/g," ").split(/\r?\n/).forEach(l=>{if(keep(l)&&!have.has(norm(l))){have.add(norm(l));add.push(l);}}));
+        msg=msg.replace(/\r?\n(?![BbTtRrXxUu]\s*\|)/g," ");const have=new Set(msg.split(/\r?\n/).map(norm));const add=[];
+        [c&&c.txt||"",...texts.filter((x,i)=>i!==bi)].forEach(txt=>String(txt).replace(/\r?\n(?![BbTtRrXxUu]\s*\|)/g," ").split(/\r?\n/).forEach(l=>{if(keep(l)&&!have.has(norm(l))){have.add(norm(l));add.push(l);}}));
         if(add.length)msg=add.join("\n")+"\n"+msg;
         store("cal_data",{at:Math.max(last.time*1000,c&&c.at||0),base:last.time*1000,txt:msg});
         /* ergänzte Einträge zurück in den Kanal (Kennzeile „X|merged“ → wird nie Basis) */
