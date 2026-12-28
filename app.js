@@ -905,6 +905,8 @@ function ulFromCal(){const c=load("cal_data");if(!c||!c.txt||!window.calParse)re
     return {id:"cal-"+t.from,src:"cal",title:t.umb?t.umb.trim()+(pl.length?" · "+pl.join(" & "):""):"Urlaub "+(pl.length?pl.join(" & "):new Date(t.from+"T12:00:00").getFullYear()),place:pl[0]||"",from:t.from,to:t.to,
       stages:t.stages.map(s=>({type:s.type,from:s.from,to:s.to,place:s.place||(s.type==="home"||s.type==="rueck"?"":pl[0]||""),geo:s.geo,title:s.ti}))};});}
 function ulSyncCal(){{const own=UL.filter(x=>x.src!=="cal"&&x.from&&x.to);const n0=UL.length;UL=UL.filter(x=>x.src!=="cal"||!own.some(o=>o.from<=x.to&&o.to>=x.from));if(UL.length!==n0){store("urlaube",UL);if(!UL.find(x=>x.id===ULSEL)){ULSEL=(own[0]||UL[0]||{}).id;store("urlaub_sel",ULSEL);}}}
+  /* 28.12.: Ignorierliste einmalig leeren – beim Umbau gelöschte Kalender-Urlaube kommen so wieder */
+  if(!load("ul_ig_reset1")){store("ul_cal_ignore",[]);store("ul_ig_reset1",1);}
   const ig=load("ul_cal_ignore")||[];const ct=ulFromCal().filter(t=>!ig.includes(t.id));let ch=false;
   /* 28.12.: übernommene Urlaube, die es im Kalender nicht mehr gibt (z. B. reine Ferien-Einträge), entfernen; Ferien-Abschnitte aus eigenen Urlauben streichen */
   {const c=load("cal_data"),hasU=c&&/^\s*U\s*\|/m.test(String(c.txt||"")),t0=isoD(new Date()),n0=UL.length;
