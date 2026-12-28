@@ -2017,6 +2017,18 @@ body.mapfs-open{overflow:hidden}
 #v-urlaub{overflow-x:hidden}
 
 .ul-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#ul-past-d>summary{list-style:none;color:inherit;display:flex;align-items:center;justify-content:space-between;font:700 19px var(--f-display);cursor:pointer;min-height:32px}
+#ul-past-d>summary::-webkit-details-marker{display:none}
+#ul-past-d>summary::after{content:"›";font-size:24px;opacity:.5;transition:transform .2s;margin-left:8px}
+#ul-past-d[open]>summary::after{transform:rotate(90deg)}
+#ul-past-d>summary span:first-child{flex:1}
+.ul-past-badge{font:600 13px var(--f-body,inherit);min-width:24px;height:24px;padding:0 8px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;background:rgba(127,127,127,.16)}
+.ul-past-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;background:rgba(127,127,127,.08);margin-bottom:8px}
+.ul-past-row.on{box-shadow:inset 0 0 0 2px var(--accent,#4fb3d9)}
+.ul-past-open{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer;min-height:44px;justify-content:center}
+.ul-past-open b{font-size:16px}
+.ul-past-del{border:0;border-radius:12px;padding:0 14px;min-height:36px;font:600 14px inherit;font-family:inherit;color:#ff453a;background:rgba(255,69,58,.12);cursor:pointer}
+.ul-chip.past{opacity:.7}
 .ul-actions .btn{min-height:50px;display:flex;align-items:center;justify-content:center;font-weight:600;margin:0}
 .ul-actions .btn.on{box-shadow:inset 0 0 0 2px var(--accent,#4fb3d9)}
 #ul-edit>summary{list-style:none;font:700 19px var(--f-display);margin:16px 0 2px;cursor:default;pointer-events:none}
@@ -2258,7 +2270,7 @@ body.mapfs-open{overflow:hidden}
     <div role="button" tabindex="0" class="kpi tile s-info" data-view="oepnv" id="k-oepnv"><div class="lbl">ÖPNV</div><div class="val">Abfahrten</div><div class="note">Knopp-Platz · Arena · Taki</div></div>
     <div role="button" tabindex="0" class="kpi tile" data-view="apotheke" id="k-apo"><div class="lbl">Apotheken</div><div class="val">–</div><div class="note">Notdienst</div></div>
     <div role="button" tabindex="0" class="kpi tile" data-view="finanzen" id="k-fin"><div class="lbl">Finanzen</div><div class="val">–</div><div class="note">Börse &amp; Gold</div></div>
-    <div role="button" tabindex="0" class="kpi tile" data-view="urlaub" id="k-urlaub"><div class="lbl">Urlaub</div><div class="val">–</div><div class="note">Wagrain</div></div>
+    <div role="button" tabindex="0" class="kpi tile" data-view="urlaub" id="k-urlaub"><div class="lbl">Urlaub</div><div class="val">–</div><div class="note">nächster Urlaub</div></div>
     <div role="button" tabindex="0" class="kpi tile" data-view="quellen" id="k-src"><div class="lbl">Schnittstellen</div><div class="val">–</div><div class="note">Status der Quellen</div></div>
     <div role="button" tabindex="0" class="kpi tile" data-view="einstellungen" id="k-set"><div class="lbl">Einstellungen</div><div class="val" style="font-size:22px">Orte &amp; mehr</div><div class="note">Haltestelle, Strecken, Schlüssel</div></div>
   </div>
@@ -2644,6 +2656,7 @@ body.mapfs-open{overflow:hidden}
   <section class="card wide"><div class="card-head"><h2>Wetter &amp; Schnee</h2><span class="src">Open-Meteo · Tal und Berg</span></div><div id="ul-wx"><div class="state">wird geladen …</div></div></section>
   <section class="card wide"><div class="card-head"><h2>Webcams</h2><span class="src">feratel</span></div><div id="ul-cams"></div></section>
   <section class="card wide"><div class="card-head"><h2>Hotel &amp; Links</h2></div><div id="ul-links"></div></section>
+  <section class="card wide" id="ul-past-card" hidden><details id="ul-past-d"><summary><span>🗂️ Vergangene Urlaube</span><span class="ul-past-badge" id="ul-past-n">0</span></summary><div class="muted small" style="margin:4px 0 10px">Zur Erinnerung – antippen zum Ansehen, nicht mehr Benötigtes löschen.</div><div id="ul-past"></div></details></section>
   <section class="card wide"><div class="card-head"><h2>Urlaub bearbeiten</h2><span class="src">nur auf diesem Gerät · wird mit „Übertragen“ mitgeschickt</span></div>
     <div class="ul-actions"><button type="button" class="btn" id="ul-edit-btn">✎ Bearbeiten</button><button type="button" class="btn" id="ul-new-btn">＋ Neuer Urlaub</button></div>
     <details id="ul-edit"><summary id="ul-edit-t">Diesen Urlaub bearbeiten</summary>
