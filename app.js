@@ -867,7 +867,9 @@ const isoD=x=>x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+Str
 function ulFromCal(){const c=load("cal_data");if(!c||!c.txt)return[];const ev=[];
   String(c.txt).replace(/\r?\n(?![BbTtRrXx]\s*\|)/g," ").split(/\r?\n/).forEach(l=>{const f=l.split("|").map(x=>x.trim());if(!/^t$/i.test(f[0]||"")||!f[1])return;
     const cal=(f.find(x=>/^#/.test(x))||"").slice(1),ti=f[2]||"";
-    if(!/urlaub|ferien/i.test(cal)&&!/^\s*(urlaub|anreise|heimreise|rückreise)\b/i.test(ti))return;
+    /* 28.12.: nur der gemeinsame Kalender „Conny & Hussi“ (bzw. ein eigener Kalender „Urlaub“) – Urlaube von Mitarbeitenden bleiben draußen */
+    const own=/conny.*hussi|hussi.*conny/i.test(cal),ucal=/^urlaub$/i.test(cal.trim());
+    if(!ucal&&!(own&&/^\s*(urlaub|anreise|hinreise|abreise|heimreise|rückreise|rueckreise)\b/i.test(ti)))return;
     const st=new Date(f[1].length===10?f[1]+"T12:00:00":f[1]);if(isNaN(st))return;
     let en=null;const last=f[f.length-1];if(/^\d{4}-\d\d-\d\d/.test(last)&&last!==f[1]){en=new Date(last.length===10?last+"T12:00:00":last);}
     else{const q=/^(\d{1,2})\.(\d{1,2})\.(\d{2,4})/.exec(last||"");if(q){let y=+q[3];if(y<100)y+=2000;en=new Date(y,+q[2]-1,+q[1],12);}}
@@ -961,11 +963,12 @@ async function ulRead(base){const g=id=>($(id).value||"").trim();const u={...bas
   return u;}
 const ulNewMode=on=>{ULNEW=on;const t=$("ul-edit-t"),sv=$("ulf-save"),cn=$("ulf-cancel"),dl=$("ulf-del");
   if(on){["ulf-title","ulf-place","ulf-from","ulf-to","ulf-hotel","ulf-hin","ulf-rueck","ulf-cams","ulf-links","ulf-berg"].forEach(i=>{const e=$(i);if(e)e.value="";});ulStRows([]);$("ulf-cal-hint").hidden=true;}
-  if(t)t.textContent=on?"Neuer Urlaub":"Diesen Urlaub bearbeiten";if(sv)sv.textContent=on?"Neuen Urlaub speichern":"Speichern";if(cn)cn.hidden=!on;if(dl)dl.hidden=on;$("ulf-msg").textContent="";};
+  if(t)t.textContent=on?"Neuer Urlaub":"Diesen Urlaub bearbeiten";const nb=$("ul-new-btn"),eb=$("ul-edit-btn");if(nb)nb.classList.toggle("on",on);if(eb)eb.classList.toggle("on",!on&&$("ul-edit").open);if(sv)sv.textContent=on?"Neuen Urlaub speichern":"Speichern";if(cn)cn.hidden=!on;if(dl)dl.hidden=on;$("ulf-msg").textContent="";};
 document.addEventListener("click",async e=>{const s=e.target.closest("#ul-seg [data-ul]");if(s){ULSEL=s.dataset.ul;store("urlaub_sel",ULSEL);store("urlaub_sel_manual",ULDAYSTAMP());loadUrlaub();return;}
   if(e.target.closest(".ulf-st-del")){const r=e.target.closest(".ulf-st");const st=ulStRead(1);st.splice([...r.parentNode.children].indexOf(r),1);ulStRows(st);return;}
   const id=e.target.id;
   if(id==="ulf-st-add"){const st=ulStRead(1),l=st[st.length-1];st.push({type:st.length?"stay":"hin",from:l?l.to:"",to:l?l.to:"",place:""});ulStRows(st);const rr=document.querySelectorAll("#ulf-stages .ulf-st");const x=rr[rr.length-1];if(x)x.querySelector('[data-k="place"]').focus();return;}
+  if(id==="ul-edit-btn"){const d=$("ul-edit");if(ULNEW){ulNewMode(false);loadUrlaub();}d.open=!d.open||ULNEW;$("ul-edit-btn").classList.toggle("on",d.open);$("ul-new-btn").classList.remove("on");if(d.open)d.scrollIntoView({behavior:"smooth",block:"start"});return;}
   if(id==="ul-new-btn"){ulNewMode(true);$("ul-edit").open=true;$("ul-edit").scrollIntoView({behavior:"smooth",block:"start"});setTimeout(()=>$("ulf-title").focus(),300);return;}
   if(id==="ulf-cancel"){ulNewMode(false);$("ul-edit").open=false;loadUrlaub();return;}
   if(!/^ulf-(save|del)$/.test(id))return;const cur=ulCur()||{id:"u"+Date.now()};

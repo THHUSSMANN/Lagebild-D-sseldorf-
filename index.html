@@ -2015,6 +2015,14 @@ body.mapfs-open{overflow:hidden}
 .ulf-st-del{grid-column:3;grid-row:1;width:40px;height:40px;border-radius:50%;border:0;background:color-mix(in srgb,var(--fg) 8%,transparent);color:var(--fg);font-size:15px}
 .ul-form input,.ul-form textarea{min-width:0;max-width:100%;box-sizing:border-box}
 #v-urlaub{overflow-x:hidden}
+
+.ul-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ul-actions .btn{min-height:50px;display:flex;align-items:center;justify-content:center;font-weight:600;margin:0}
+.ul-actions .btn.on{box-shadow:inset 0 0 0 2px var(--accent,#4fb3d9)}
+#ul-edit>summary{list-style:none;font:700 19px var(--f-display);margin:16px 0 2px;cursor:default;pointer-events:none}
+#ul-edit>summary::-webkit-details-marker{display:none}
+#ul-edit:not([open])>summary{display:none}
+.ul-form input[type=date]{min-height:46px}
 </style>
 </head>
 <body>
@@ -2628,8 +2636,8 @@ body.mapfs-open{overflow:hidden}
   <section class="card wide"><div class="card-head"><h2>Webcams</h2><span class="src">feratel</span></div><div id="ul-cams"></div></section>
   <section class="card wide"><div class="card-head"><h2>Hotel &amp; Links</h2></div><div id="ul-links"></div></section>
   <section class="card wide"><div class="card-head"><h2>Urlaub bearbeiten</h2><span class="src">nur auf diesem Gerät · wird mit „Übertragen“ mitgeschickt</span></div>
-    <div class="sync-btns" style="margin-bottom:10px"><button type="button" class="btn" id="ul-new-btn">＋ Neuen Urlaub anlegen</button></div>
-    <details id="ul-edit"><summary class="btn" style="display:block;text-align:center" id="ul-edit-t">Diesen Urlaub bearbeiten</summary>
+    <div class="ul-actions"><button type="button" class="btn" id="ul-edit-btn">✎ Bearbeiten</button><button type="button" class="btn" id="ul-new-btn">＋ Neuer Urlaub</button></div>
+    <details id="ul-edit"><summary id="ul-edit-t">Diesen Urlaub bearbeiten</summary>
       <div class="ul-form">
         <p class="hint" id="ulf-cal-hint" hidden>Aus dem Kalender übernommen – Abschnitte und Daten werden bei jeder Kalender-Übertragung aktualisiert. Hotel, Bahn, Webcams und Links ergänzen Sie hier.</p>
         <label>Titel<input id="ulf-title" placeholder="z. B. Urlaub Wagrain"></label>
