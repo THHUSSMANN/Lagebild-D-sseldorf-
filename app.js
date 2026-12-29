@@ -906,14 +906,14 @@ function ulFromCal(){const c={txt:ulUTxt().split(/\r?\n/).filter(l=>/^\s*[Uu]\s*
   return trips.map(t=>{const pl=[...new Set(t.stages.filter(s=>s.type==="stay"&&s.place).map(s=>s.place))];
     return {id:"cal-"+t.from,src:"cal",title:t.umb?t.umb.trim()+(pl.length?" · "+pl.join(" & "):""):"Urlaub "+(pl.length?pl.join(" & "):new Date(t.from+"T12:00:00").getFullYear()),place:pl[0]||"",from:t.from,to:t.to,
       stages:t.stages.map(s=>({type:s.type,from:s.from,to:s.to,place:s.place||(s.type==="home"||s.type==="rueck"?"":pl[0]||""),geo:s.geo,title:s.ti}))};});}
-function ulSyncCal(){{const own=UL.filter(x=>x.src!=="cal"&&x.from&&x.to);const n0=UL.length;UL=UL.filter(x=>x.src!=="cal"||!own.some(o=>o.from<=x.to&&o.to>=x.from));if(UL.length!==n0){store("urlaube",UL);if(!UL.find(x=>x.id===ULSEL)){ULSEL=(own[0]||UL[0]||{}).id;store("urlaub_sel",ULSEL);}}}
+function ulSyncCal(){/* 29.12.: ohne Kalender-Parser (App-Start) nichts anfassen – sonst würden Kalender-Urlaube gelöscht */if(!window.calParse)return;{const own=UL.filter(x=>x.src!=="cal"&&x.from&&x.to);const n0=UL.length;UL=UL.filter(x=>x.src!=="cal"||!own.some(o=>o.from<=x.to&&o.to>=x.from));if(UL.length!==n0){store("urlaube",UL);if(!UL.find(x=>x.id===ULSEL)){ULSEL=(own[0]||UL[0]||{}).id;store("urlaub_sel",ULSEL);}}}
   /* 28.12.: Ignorierliste einmalig leeren – beim Umbau gelöschte Kalender-Urlaube kommen so wieder */
   if(!load("ul_ig_reset1")){store("ul_cal_ignore",[]);store("ul_ig_reset1",1);}
   const ig=load("ul_cal_ignore")||[];const ct=ulFromCal().filter(t=>!ig.includes(t.id));let ch=false;
   /* 28.12.: übernommene Urlaube, die es im Kalender nicht mehr gibt (z. B. reine Ferien-Einträge), entfernen; Ferien-Abschnitte aus eigenen Urlauben streichen */
   {const hasU=/^\s*U\s*\|/m.test(ulUTxt()),t0=isoD(new Date()),n0=UL.length;
    const onlyFer=x=>/ferien/i.test(x.title||"")&&!/wagrain/i.test(x.title||"")&&(x.stages||[]).every(st=>/ferien/i.test(st.title||st.place||""));
-   UL=UL.filter(x=>!onlyFer(x)&&(x.src!=="cal"||!((hasU&&x.to>=t0&&!ct.some(t=>t.id===x.id)))));
+   UL=UL.filter(x=>!onlyFer(x)&&(x.src!=="cal"||!((hasU&&ct.length&&x.to>=t0&&!ct.some(t=>t.id===x.id)))));
    UL.forEach(x=>{if(x.src!=="cal"&&(x.stages||[]).some(s=>/ferien/i.test(s.title||""))){x.stages=x.stages.filter(s=>!/ferien/i.test(s.title||""));delete x.stCal;ch=true;}});
    if(UL.length!==n0){ch=true;if(!UL.find(x=>x.id===ULSEL)){const nx=ulNext();ULSEL=(nx||UL[0]||{}).id;store("urlaub_sel",ULSEL);}}}
   if(!ct.length){if(ch)store("urlaube",UL);return;}
@@ -3817,7 +3817,7 @@ const parse=txt=>{const out=[];String(txt||"").replace(/\r?\n(?![BbTtRrXxUu]\s*\
   const p=old5?[m[1],m[2],r.slice(0,-2).join(" · "),r[r.length-2],r[r.length-1]]:[m[1],m[2],r.filter(Boolean).join(" · "),"",""];if(!p[2].trim())return;let ds=p[1].trim().replace(" ","T");if(/^\d{4}-\d\d-\d\d$/.test(ds))ds+="T00:00:00";const d=new Date(ds);if(isNaN(d))return;
   const allday=/^(ja|yes|true|1|wahr)$/i.test((p[4]||"").trim())||(d.getHours()===0&&d.getMinutes()===0);
   out.push({k:/^b/i.test(p[0].trim())?"B":"T",d,t:p[2].trim(),o:(p[3]||"").trim(),a:allday,c:cal?[cal]:[],tl,e:en});});return out;};
-window.calParse=parse;
+window.calParse=parse;setTimeout(()=>{try{window.loadUrlaub&&window.loadUrlaub();}catch(e){}},0);
 const gebAge=t=>{const m=/(\d+)\.\s*Geburtstag/i.exec(t);return m?+m[1]:0;};
 const gebName=t=>t.replace(/\s*\((\d+\.\s*)?Geburtstag\)\s*$/i,"").replace(/^Geburtstag (von )?/i,"").replace(/[’']?s?\s+(\d+\.\s*)?Geburtstag$/i,"").trim()||t;
 function tmQa(txt){const q=document.querySelector("#qa-termine .qa-tv");if(q)q.textContent=txt||"Termine";}
