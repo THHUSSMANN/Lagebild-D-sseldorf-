@@ -3943,11 +3943,11 @@ async function tmFetch(){const t=load("cal_topic");if(!t||TMBUSY){tmRender();ret
         [c&&c.txt||"",...texts.filter((x,i)=>i!==bi)].forEach(txt=>String(txt).replace(/\r?\n(?![BbTtRrXxUu]\s*\|)/g," ").split(/\r?\n/).forEach(l=>{if(keep(l)&&!have.has(norm(l))){have.add(norm(l));add.push(l);}}));
         if(add.length)msg=add.join("\n")+"\n"+msg;
         /* 28.12.: Urlaubszeilen (U|) immer aus der neuesten Sendung, die welche enthält – so kann ein eigener, seltener laufender Urlaubs-Kurzbefehl sie liefern */
-        {const hasU=t=>/^\s*[Uu]\s*\|/m.test(String(t||""));let src="";for(let i=recent.length-1;i>=0;i--){if(hasU(texts[i])){src=texts[i];break;}}if(!src&&c&&hasU(c.txt))src=c.txt;
+        {/* 29.12.: nur echte Sendungen (nie „X|merged“) als Quelle; letzte echte Urlaubssendung wird separat gemerkt, damit abgelaufene Anhänge nichts löschen */const hasU=t=>/^\s*[Uu]\s*\|/m.test(String(t||""));let src="";for(let i=recent.length-1;i>=0;i--){if(hasU(texts[i])&&!/^\s*X\|merged/.test(texts[i])){src=texts[i];const cu=load("cal_u");if(!cu||recent[i].time*1000>=cu.at)store("cal_u",{at:recent[i].time*1000,txt:src});break;}}{const cu=load("cal_u");if(cu&&cu.txt&&(!src||0))src=cu.txt;}if(!src&&c&&hasU(c.txt))src=c.txt;{const cu=load("cal_u");if(cu&&cu.txt)src=cu.txt;}
          if(src){const uL=String(src).replace(/\r?\n(?![BbTtRrXxUu]\s*\|)/g," ").split(/\r?\n/).filter(l=>/^\s*[Uu]\s*\|/.test(l));msg=msg.split(/\r?\n/).filter(l=>!/^\s*[Uu]\s*\|/.test(l)).join("\n")+"\n"+uL.join("\n");}}
         store("cal_data",{at:Math.max(last.time*1000,c&&c.at||0),base:last.time*1000,txt:msg});
         /* ergänzte Einträge zurück in den Kanal (Kennzeile „X|merged“ → wird nie Basis) */
-        if(add.length&&bi===recent.length-1){try{await fetch("https://ntfy.sh/"+encodeURIComponent(t),{method:"POST",body:"X|merged\n"+msg});}catch(e){}}}}}catch(e){}
+        if(add.length&&bi===recent.length-1){try{await fetch("https://ntfy.sh/"+encodeURIComponent(t),{method:"POST",body:"X|merged\n"+msg.split(/\r?\n/).filter(l=>!/^\s*[Uu]\s*\|/.test(l)).join("\n")});}catch(e){}}}}}catch(e){}
   TMBUSY=0;tmRender();}
 window.tmFetch=tmFetch;
 tmTopic();tmRender();tmFetch();
