@@ -878,7 +878,9 @@ const stType=ti=>/heimreise|rückreise|rueckreise|heimfahrt|rückfahrt|rueckfahr
 const stPlace=(ti,ort)=>{if(ort&&!/^https?:/i.test(ort))return ort.split(",")[0].trim();let t=String(ti).trim();for(let i=0;i<3;i++)t=t.replace(/^([a-zäöüß]*urlaub(sstart|sende)?|anreise|hinreise|abreise|abfahrt|heimreise|rückreise|heimfahrt|rückfahrt|fahrt|reise|aufenthalt)\b\s*/i,"").replace(/^[\/–:-]\s*/,"").replace(/^(nach|in|im|am|an|zur|zum|von|aus|ins)\s+/i,"").replace(/^(der|die|das|den|dem)\s+/i,"").replace(/[\s.,;:!-]+$/,"").trim();return /ferien|^frei|zu ?hause|daheim|^\d|^$/i.test(t)?"":t;};
 const isoD=x=>x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");
 let UL_FER=[];
-function ulFromCal(){const c=load("cal_data");if(!c||!c.txt||!window.calParse)return[];const ev=[],seen=new Set();UL_FER=[];
+/* 29.12.: Urlaubszeilen bevorzugt aus der zuletzt gemerkten echten Urlaubssendung */
+const ulUTxt=()=>{const cu=load("cal_u");if(cu&&cu.txt)return String(cu.txt);const c=load("cal_data");return String(c&&c.txt||"");};
+function ulFromCal(){const c={txt:ulUTxt().split(/\r?\n/).filter(l=>/^\s*[Uu]\s*\|/.test(l)).join("\n")};if(!c.txt||!window.calParse)return[];const ev=[],seen=new Set();UL_FER=[];
   /* U-Zeilen (Urlaubssuche über 12 Monate) wie Termine lesen */
   const L=window.calParse(String(c.txt).replace(/^(\s*)[Uu](\s*\|)/gm,"$1T$2"));
   const travel=[];
@@ -909,7 +911,7 @@ function ulSyncCal(){{const own=UL.filter(x=>x.src!=="cal"&&x.from&&x.to);const 
   if(!load("ul_ig_reset1")){store("ul_cal_ignore",[]);store("ul_ig_reset1",1);}
   const ig=load("ul_cal_ignore")||[];const ct=ulFromCal().filter(t=>!ig.includes(t.id));let ch=false;
   /* 28.12.: übernommene Urlaube, die es im Kalender nicht mehr gibt (z. B. reine Ferien-Einträge), entfernen; Ferien-Abschnitte aus eigenen Urlauben streichen */
-  {const c=load("cal_data"),hasU=c&&/^\s*U\s*\|/m.test(String(c.txt||"")),t0=isoD(new Date()),n0=UL.length;
+  {const hasU=/^\s*U\s*\|/m.test(ulUTxt()),t0=isoD(new Date()),n0=UL.length;
    const onlyFer=x=>/ferien/i.test(x.title||"")&&!/wagrain/i.test(x.title||"")&&(x.stages||[]).every(st=>/ferien/i.test(st.title||st.place||""));
    UL=UL.filter(x=>!onlyFer(x)&&(x.src!=="cal"||!((hasU&&x.to>=t0&&!ct.some(t=>t.id===x.id)))));
    UL.forEach(x=>{if(x.src!=="cal"&&(x.stages||[]).some(s=>/ferien/i.test(s.title||""))){x.stages=x.stages.filter(s=>!/ferien/i.test(s.title||""));delete x.stCal;ch=true;}});
@@ -3945,7 +3947,7 @@ async function tmFetch(){const t=load("cal_topic");if(!t||TMBUSY){tmRender();ret
         /* 28.12.: Urlaubszeilen (U|) immer aus der neuesten Sendung, die welche enthält – so kann ein eigener, seltener laufender Urlaubs-Kurzbefehl sie liefern */
         {/* 29.12.: nur echte Sendungen (nie „X|merged“) als Quelle; letzte echte Urlaubssendung wird separat gemerkt, damit abgelaufene Anhänge nichts löschen */const hasU=t=>/^\s*[Uu]\s*\|/m.test(String(t||""));let src="";for(let i=recent.length-1;i>=0;i--){if(hasU(texts[i])&&!/^\s*X\|merged/.test(texts[i])){src=texts[i];const cu=load("cal_u");if(!cu||recent[i].time*1000>=cu.at)store("cal_u",{at:recent[i].time*1000,txt:src});break;}}{const cu=load("cal_u");if(cu&&cu.txt&&(!src||0))src=cu.txt;}if(!src&&c&&hasU(c.txt))src=c.txt;{const cu=load("cal_u");if(cu&&cu.txt)src=cu.txt;}
          if(src){const uL=String(src).replace(/\r?\n(?![BbTtRrXxUu]\s*\|)/g," ").split(/\r?\n/).filter(l=>/^\s*[Uu]\s*\|/.test(l));msg=msg.split(/\r?\n/).filter(l=>!/^\s*[Uu]\s*\|/.test(l)).join("\n")+"\n"+uL.join("\n");}}
-        store("cal_data",{at:Math.max(last.time*1000,c&&c.at||0),base:last.time*1000,txt:msg});
+        store("cal_data",{at:Math.max(last.time*1000,c&&c.at||0),base:last.time*1000,txt:msg});try{if(window.loadUrlaub)setTimeout(()=>window.loadUrlaub(),50);}catch(e){}
         /* ergänzte Einträge zurück in den Kanal (Kennzeile „X|merged“ → wird nie Basis) */
         if(add.length&&bi===recent.length-1){try{await fetch("https://ntfy.sh/"+encodeURIComponent(t),{method:"POST",body:"X|merged\n"+msg.split(/\r?\n/).filter(l=>!/^\s*[Uu]\s*\|/.test(l)).join("\n")});}catch(e){}}}}}catch(e){}
   TMBUSY=0;tmRender();}
