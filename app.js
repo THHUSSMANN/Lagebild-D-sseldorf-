@@ -943,7 +943,12 @@ async function loadUrlaub(){ulSyncCal();ulAutoSel();ulKpi();const u=ulCur();if(!
     d.textContent="Version "+(document.querySelector(".ft-min")||{}).textContent+"\nU-Zeilen: "+uL.length+" · mit 27.12.2027: "+uL.filter(l=>l.includes("27.12.2027")).length+"\nKalender-Urlaube: "+ct.map(t=>t.id+" "+t.title).join(" | ")+"\nIgnoriert: "+JSON.stringify(load("ul_cal_ignore"))+"\nGespeichert:\n"+UL.map(x=>"- "+x.id+" ["+(x.src||"eigen")+"] "+x.title+" "+x.from+"–"+x.to).join("\n");}catch(e){}}
   const ulShort=x=>{const pl=[...new Set((x.stages||[]).filter(s=>s.type==="stay"&&s.place).map(s=>s.place))];let t=String(x.title||"Urlaub").replace(/\s*·.*$/,"").replace(/\s+\d{4}$/,"").trim();if(/^urlaub$/i.test(t)&&(pl[0]||x.place))t=pl[0]||x.place;const d=x.from?new Date(x.from+"T12:00:00").toLocaleDateString("de-DE",{month:"short",year:"2-digit"}).replace(" ","\u00a0"):"";return '<b>'+esc(t)+'</b><span>'+esc(d)+'</span>';};
   const isPast=x=>x.to&&ulDays(x.to)<0,vis=[...UL].filter(x=>!isPast(x)).sort((a,b)=>(a.from||"")<(b.from||"")?-1:1);
-  $("ul-seg").innerHTML=vis.length>1?vis.map(x=>'<button type="button" data-ul="'+esc(x.id)+'" class="ul-chip'+(x===u?" on":"")+(isPast(x)?" past":"")+'">'+ulShort(x)+'</button>').join(""):"";$("ul-seg").hidden=vis.length<2||(u&&isPast(u));
+  /* 29.12.: Urlaube als übersichtliche Liste (Name, Zeitraum, Restzeit) statt Wischkacheln */
+  const ulRow=x=>{const t=String(x.title||"Urlaub").replace(/\s*·.*$/,"").replace(/\s+\d{4}$/,"").trim(),f=new Date(x.from+"T12:00:00"),e=new Date(x.to+"T12:00:00"),dm=d=>d.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"}),a=ulDays(x.from),b=ulDays(x.to);
+    const ic=/sommer/i.test(t)||[5,6,7,8].includes(f.getMonth())?"☀️":/weihnacht|winter|ski|jahres/i.test(t)||[11,0,1].includes(f.getMonth())?"🎄":"🧳";
+    const badge=a<=0&&b>=0?"jetzt":a===1?"morgen":a+" Tage";
+    return '<button type="button" data-ul="'+esc(x.id)+'" class="ul-chip ul-row'+(x===u?" on":"")+'"><span class="ul-ri">'+ic+'</span><span class="ul-rt"><b>'+esc(t)+'</b><span>'+esc(dm(f))+' – '+esc(dm(e))+e.getFullYear()+'</span></span><span class="ul-rb">'+badge+'</span></button>';};
+  $("ul-seg").innerHTML=vis.length>1?vis.map(ulRow).join(""):"";$("ul-seg").hidden=vis.length<2||(u&&isPast(u));
   /* 28.12.: vergangenen Urlaub als Erinnerung zeigen – ohne die kommenden Urlaube daneben, mit Weg zurück */
   $("ul-back").hidden=!(u&&isPast(u));
   const past=UL.filter(isPast).sort((a,b)=>a.from<b.from?1:-1);$("ul-past-card").hidden=!past.length;$("ul-past-n").textContent=past.length;
