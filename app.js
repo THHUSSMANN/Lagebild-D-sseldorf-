@@ -3090,7 +3090,7 @@ function elFavs(){const F=[["dus","Düsseldorf",51.2254,6.7763],["datteln","Datt
   return F.map(([k,n,la,lo])=>{const H=HOMES[k];return {k,name:n,lat:H&&isFinite(H.lat)?H.lat:la,lon:H&&isFinite(H.lon)?H.lon:lo};});}
 function renderELWhere(){const w=$("el-where");w.style.gridTemplateColumns="1fr";w.innerHTML='<button type="button" data-elw="gps" class="gpsbtn'+(ELP&&ELP.k==="gps"?" on":"")+'"><svg class="pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>An meinem Standort suchen</button>';}
 function renderELSeg(){$("el-seg").innerHTML='<div class="seg s3">'+[[2,"2 km"],[5,"5 km"],[10,"10 km"]].map(([v,l])=>'<button type="button" data-elr="'+v+'" class="'+(ELR==v?"on":"")+'">'+l+'</button>').join("")+'</div><div class="seg">'+
-  [["all","Alle Ladesäulen"],["fast","Schnelllader 50+ kW"]].map(([v,l])=>'<button type="button" data-elf="'+v+'" class="'+(ELF===v?"on":"")+'">'+l+'</button>').join("")+'</div>';}
+  [["all","Alle"],["free","Jetzt frei"],["fast","Schnell 50+ kW"]].map(([v,l])=>'<button type="button" data-elf="'+v+'" class="'+(ELF===v?"on":"")+'">'+l+'</button>').join("")+'</div>';}
 // Ladesäulenregister der Bundesnetzagentur für ganz Deutschland, in 0,5°-Kacheln vom eigenen Server
 let EVIDX=null;const EVC={};
 async function evNear(la,lo,r){try{if(!EVIDX)EVIDX=getJSON("data/ev/index.json?t="+Math.floor(Date.now()/36e5),15000).catch(e=>{EVIDX=null;throw e;});const I=await EVIDX;if(!I||!Array.isArray(I.keys))return null;
@@ -3177,24 +3177,36 @@ async function loadEL(){const box=$("el-list");if(!box)return;const ck=(typeof R
     if(BN.length){const pl=a=>[...new Set(a.map(x=>/combo|ccs/i.test(x)?"CCS":/chademo/i.test(x)?"CHAdeMO":/tesla/i.test(x)?"Tesla":/schuko/i.test(x)?"Schuko":/typ\s?2/i.test(x)?"Typ 2":x))];
       const bn=BN.map(b=>({name:b.name||b.op||"Ladesäule",op:b.op,addr:b.addr,cap:b.n,so:pl(b.plugs||[]),kw:b.kw,fee:null,oh:b.oh,lat:b.lat,lon:b.lon,km:distKm(la,lo,b.lat,b.lon),bn:1}));
       ELD=bn.concat(ELD.filter(x=>!bn.some(b=>distKm(b.lat,b.lon,x.lat,x.lon)<0.04))).sort((a,b)=>a.km-b.km);}
-    renderEL();
+    renderEL();elAvail(la,lo);
   }catch(e){ELD=null;$("el-map").hidden=true;box.innerHTML=stateBox("OpenStreetMap antwortet gerade nicht – "+errText(e)+". Später erneut versuchen oder Google Maps nutzen.")+EGM;}}
 let EGM="";
-function renderEL(){const box=$("el-list");if(!ELD)return;const l=ELF==="fast"?ELD.filter(x=>x.kw>=50):ELD;
+/* 30.12.: Live-Belegung der Ladepunkte über TomTom (Suche nach Ladestationen + chargingAvailability), Stand alle 3 Minuten */
+const ELAV={};let ELAVT=0,ELAVSEQ=0;
+async function elAvail(la,lo){const seq=++ELAVSEQ;if(!TTKEY||!ELD||!ELD.length)return;try{
+  const r=await getJSON("https://api.tomtom.com/search/2/categorySearch/ladestation.json?lat="+la+"&lon="+lo+"&radius="+Math.min(ELR*1000,10000)+"&categorySet=7309&limit=100&language=de-DE&key="+encodeURIComponent(TTKEY));
+  const tt=(r.results||[]).map(x=>({id:x.dataSources&&x.dataSources.chargingAvailability&&x.dataSources.chargingAvailability.id,lat:x.position.lat,lon:x.position.lon})).filter(x=>x.id);
+  const want=[];ELD.slice(0,40).forEach(x=>{let best=null,bd=1;tt.forEach(t=>{const d=distKm(x.lat,x.lon,t.lat,t.lon);if(d<bd){bd=d;best=t;}});if(best&&bd<0.08){x.avId=best.id;if(!want.includes(best.id))want.push(best.id);}});
+  const now=Date.now(),todo=want.filter(id=>!ELAV[id]||now-ELAV[id].t>180000);
+  for(let i=0;i<todo.length;i+=4){await Promise.all(todo.slice(i,i+4).map(async id=>{try{const a=await getJSON("https://api.tomtom.com/search/2/chargingAvailability.json?chargingAvailability="+id+"&key="+encodeURIComponent(TTKEY));
+      const s={free:0,occ:0,oos:0,unk:0,tot:0,t:Date.now()};(a.connectors||[]).forEach(c=>{const v=(c.availability&&c.availability.current)||{};s.free+=v.available||0;s.occ+=(v.occupied||0)+(v.reserved||0);s.oos+=v.outOfService||0;s.unk+=v.unknown||0;s.tot+=c.total||0;});ELAV[id]=s;}catch(e){}}));if(seq!==ELAVSEQ)return;}
+  ELAVT=Date.now();if(seq===ELAVSEQ)renderEL();}catch(e){}}
+const elAv=x=>x.avId&&ELAV[x.avId]?ELAV[x.avId]:null;
+const elAvTxt=a=>!a?'':a.free>0?'<span class="el-av free">● '+a.free+' von '+(a.tot||a.free+a.occ)+' frei</span>':a.occ>0?'<span class="el-av occ">● belegt</span>':a.oos>0&&!a.unk?'<span class="el-av oos">● außer Betrieb</span>':'<span class="el-av unk">● Belegung unbekannt</span>';
+function renderEL(){const box=$("el-list");if(!ELD)return;const l=ELF==="fast"?ELD.filter(x=>x.kw>=50):ELF==="free"?ELD.filter(x=>{const a=elAv(x);return a&&a.free>0;}):ELD;
   const nav=x=>IOS?"comgooglemaps://?daddr="+x.lat+","+x.lon+"&directionsmode=driving":"https://www.google.com/maps/dir/?api=1&travelmode=driving&dir_action=navigate&destination="+x.lat+","+x.lon;
   const info=x=>esc([x.so.join(", "),x.cap?x.cap+" Ladepunkte":"",x.fee==="no"?"kostenlos":"",x.oh==="24/7"?"rund um die Uhr":x.oh||""].filter(Boolean).join(" · "));
   if(typeof L!=="undefined"){$("el-map").hidden=false;if(!ELMAP){ELMAP=L.map("el-map",{scrollWheelZoom:false,dragging:!L.Browser.mobile,tap:!L.Browser.mobile});baseTiles(false).forEach(l=>l.addTo(ELMAP));ELMAP.getContainer().classList.toggle("ttmap",!!TTKEY);ELLAY=L.layerGroup().addTo(ELMAP);mapFS(ELMAP);}
     ELMAP.invalidateSize();ELLAY.clearLayers();
     L.circleMarker([ELP.lat,ELP.lon],{radius:6,color:"#14212b",weight:2,fillColor:"#fff",fillOpacity:1}).bindTooltip(ELP.name).addTo(ELLAY);
-    l.slice(0,300).forEach(x=>L.circleMarker([x.lat,x.lon],{radius:7,color:"#fff",weight:2,fillColor:x.kw>=50?"#0b6e8a":"#2e9d5b",fillOpacity:1}).bindPopup('<b>'+esc(x.name)+'</b><br>'+(x.kw?fmt(x.kw,0)+' kW · ':'')+info(x)+(x.addr?'<br>'+esc(x.addr):'')+'<br><a href="'+nav(x)+'" target="_blank" rel="noopener">Route in Google Maps ↗</a>').addTo(ELLAY));
+    l.slice(0,300).forEach(x=>L.circleMarker([x.lat,x.lon],{radius:7,color:"#fff",weight:2,fillColor:(a=>a?(a.free>0?"#2e9d5b":a.occ>0?"#d83b3b":"#8e8e93"):x.kw>=50?"#0b6e8a":"#5a9e78")(elAv(x)),fillOpacity:1}).bindPopup('<b>'+esc(x.name)+'</b>'+(elAv(x)?'<br>'+elAvTxt(elAv(x)):'')+'<br>'+(x.kw?fmt(x.kw,0)+' kW · ':'')+info(x)+(x.addr?'<br>'+esc(x.addr):'')+'<br><a href="'+nav(x)+'" target="_blank" rel="noopener">Route in Google Maps ↗</a>').addTo(ELLAY));
     ELMAP.fitBounds(L.latLng(ELP.lat,ELP.lon).toBounds(ELR*2000),{padding:[4,4]});}
   else $("el-map").hidden=true;
-  box.innerHTML='<div class="muted small" style="margin-bottom:4px">'+l.length+' Ladestationen'+(ELF==="fast"?" mit mind. 50 kW":"")+' im Umkreis von '+ELR+' km um '+esc(ELP.name)+', die nächste zuerst. In der Karte: blau = Schnelllader, grün = normal. Adresse antippen startet die Navigation in Google Maps.</div>'+
-    (l.length?l.slice(0,80).map(x=>'<a class="el" href="'+nav(x)+'"'+(IOS?'':' target="_blank" rel="noopener"')+' style="text-decoration:none;color:inherit" title="Mit Google Maps hinfahren"><span class="t">'+esc(x.name)+'</span><span class="k">'+fmt(x.km,1)+' km</span>'+
+  box.innerHTML='<div class="muted small" style="margin-bottom:4px">'+l.length+' Ladestationen'+(ELF==="fast"?" mit mind. 50 kW":"")+' im Umkreis von '+ELR+' km um '+esc(ELP.name)+', die nächste zuerst.'+(ELAVT?' Live-Belegung von '+new Date(ELAVT).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})+' Uhr – in der Karte: grün = frei, rot = belegt, grau = unbekannt.':(ELF==="free"?' Live-Belegung wird geladen …':' In der Karte: blau = Schnelllader, grün = normal.'))+' Adresse antippen startet die Navigation in Google Maps.</div>'+
+    (l.length?l.slice(0,80).map(x=>'<a class="el" href="'+nav(x)+'"'+(IOS?'':' target="_blank" rel="noopener"')+' style="text-decoration:none;color:inherit" title="Mit Google Maps hinfahren"><span class="t">'+esc(x.name)+'</span><span class="k">'+fmt(x.km,1)+' km</span>'+(elAv(x)?'<span class="el-avrow">'+elAvTxt(elAv(x))+'</span>':'')+
       '<span class="d">'+(x.kw?'<span class="kw'+(x.kw>=50?" fast":"")+'">'+fmt(x.kw,0)+' kW</span>':'')+info(x)+
       (x.op&&x.op!==x.name?'<br>'+esc(x.op):"")+'</span><span class="el-ad">'+GMICON+esc(x.addr||"Route zur Ladesäule")+' ↗</span></a>').join("")
      :'<div class="state">Keine Ladestationen gefunden – Umkreis vergrößern.</div>')+
-    EGM+'<div class="muted small" style="margin-top:8px">Daten: Ladesäulenregister der Bundesnetzagentur (rund um deine Orte) und OpenStreetMap-Mitwirkende, Ortssuche: Nominatim. Belegung live gibt es dort nicht. Amtliche Liste für Deutschland: <a href="https://www.bundesnetzagentur.de/ladesaeulenkarte" target="_blank" rel="noopener">Ladesäulenkarte der Bundesnetzagentur ↗</a></div>';}
+    EGM+'<div class="muted small" style="margin-top:8px">Daten: Ladesäulenregister der Bundesnetzagentur (rund um deine Orte) und OpenStreetMap-Mitwirkende, Ortssuche: Nominatim. Live-Belegung: TomTom (nicht für alle Säulen verfügbar). Amtliche Liste für Deutschland: <a href="https://www.bundesnetzagentur.de/ladesaeulenkarte" target="_blank" rel="noopener">Ladesäulenkarte der Bundesnetzagentur ↗</a></div>';}
 function elGPS(){const msg=$("el-gpsmsg");let done=false;
   const show=h=>{msg.innerHTML=h;msg.scrollIntoView({behavior:"smooth",block:"nearest"});};
   if(!window.isSecureContext||!navigator.geolocation){show(stateBox("Standort wird hier nicht unterstützt."));return;}
