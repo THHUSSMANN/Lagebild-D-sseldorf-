@@ -270,10 +270,14 @@ async function scanFavAlarms(){
 }
 var WARN_SUM=null;
 // Übersicht aller fünf Orte in der Ansicht „Warnungen“
-function renderWarnAll(){const box=$("warn-all-list");if(!box)return;const short=t=>String(t||"").replace(/^Amtliche (UNWETTER)?WARNUNG vor /i,"").replace(/^Amtliche /i,"");
-  box.innerHTML=favPlaces().map(p=>{const a=FAV_ALARM[p.key];const n=a?a.n:null;const cur=p.key===C.key;
-    return '<button type="button" class="wa'+(n?" hot":"")+(cur?" cur":"")+'" data-wsel="'+esc(p.sel)+'"><i class="dot"'+(n==null?' style="background:#8a9aa5"':'')+'></i><b>'+esc(p.name)+'</b><span class="wt">'+
-      (n==null?"wird geladen …":n?[...new Set(a.all)].map(t=>esc(short(t))).join("<br>"):"keine Warnungen")+'</span></button>';}).join("");}
+function renderWarnAll(){const box=$("warn-all-list");if(!box)return;
+  /* 31.12.: kurze, einheitliche Bezeichnungen (keine GROSSBUCHSTABEN, Hochwasser knapp) als Chips unter dem Ortsnamen */
+  const short=t=>{let x=String(t||"").replace(/^Amtliche (UNWETTER)?WARNUNG vor /i,"").replace(/^Amtliche /i,"").trim();
+    const hw=/^Hochwasser\w*\b.*?Flussgebiet\w*\s+(.+)$/i.exec(x);if(hw)return "Hochwasser · "+hw[1].replace(/\s+und\s+/g,", ");
+    if(x.length>3&&x===x.toUpperCase())x=x.charAt(0)+x.slice(1).toLowerCase();return x;};
+  box.innerHTML=favPlaces().map(p=>{const a=FAV_ALARM[p.key];const n=a?a.n:null;const cur=p.key===C.key;const L=n?[...new Set((a.all||[]).map(short))]:[];
+    return '<button type="button" class="wa'+(n?" hot":"")+(cur?" cur":"")+'" data-wsel="'+esc(p.sel)+'"><span class="wa-h"><i class="dot"'+(n==null?' style="background:#8a9aa5"':'')+'></i><b>'+esc(p.name)+'</b>'+(L.length?'<span class="wa-n">'+L.length+'</span>':'')+'<span class="wa-ch" aria-hidden="true">›</span></span><span class="wt">'+
+      (n==null?'<span class="wa-m">wird geladen …</span>':L.length?L.map(t=>'<span class="wchip">'+esc(t)+'</span>').join(""):'<span class="wa-m">keine Warnungen</span>')+'</span></button>';}).join("");}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-wsel]");if(!b)return;if(b.dataset.wsel!==sel)choose(b.dataset.wsel);setTimeout(()=>{const w=$("warnungen");if(w)w.scrollIntoView({behavior:"smooth",block:"start"});},300);});
 function renderAlarm(){
   const list=favPlaces().filter(p=>FAV_ALARM[p.key]&&FAV_ALARM[p.key].n>0).map(p=>({...FAV_ALARM[p.key],key:p.key,sel:p.sel}));
