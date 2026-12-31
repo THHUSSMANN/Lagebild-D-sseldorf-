@@ -3123,11 +3123,16 @@ function scUrl(u){const m=/^shortcuts:\/\/run-shortcut\?name=([^&]+)/.exec(u||""
 document.addEventListener("click",e=>{const a=e.target.closest("#qa-sonos,#qa-sonos4,#qa-sonosfav,#qa-sonosant,[data-sonos]");if(!a||(typeof HEDIT!=="undefined"&&HEDIT))return;e.preventDefault();sonosAsk(a);});
 /* 18.12.: Sonos erst nach Rückfrage starten – verhindert versehentliches Einschalten zu Hause */
 function sonosGo(a){const k=a.id?a.id.slice(3):"sonos";if(a.id)sonosSet(a.id);location.href=scUrl(load("qa_"+k)||(QA[k]||QA.sonos)[1]);}
-function sonosAsk(a){const d=$("sonos-conf");if(!d){sonosGo(a);return;}
-  const nm=((a.querySelector(".r-tx b,b")||{}).textContent||a.textContent||"Sonos").replace(/\s+/g," ").trim();
-  $("sc-t").textContent=/favorit/i.test(nm)?"Sonos-Favoriten zu Hause starten?":nm+" zu Hause starten?";
+/* 31.12.: Läuft der Sender schon (laut Sonos-Kanal), bietet die Abfrage „Ausschalten“ an statt „Starten“ */
+async function sonosAsk(a){const d=$("sonos-conf");if(!d){sonosGo(a);return;}
+  try{await Promise.race([sonosRemote(),new Promise(r=>setTimeout(r,1500))]);}catch(e){}
+  const nm=((a.querySelector(".r-tx b,b")||{}).textContent||a.textContent||"Sonos").replace(/\s+/g," ").trim().replace(/^Sonos ·\s*/,"").replace(/\s*läuft$/,"");
+  const o=sonosGet(),run=!!(o&&o.id&&o.id===a.id),fav=/favorit/i.test(nm);
+  $("sc-t").textContent=run?(fav?"Sonos-Favoriten laufen gerade":nm+" läuft gerade"):(fav?"Sonos-Favoriten zu Hause starten?":nm+" zu Hause starten?");
+  const p=$("sc-p");if(p)p.textContent=run?"Seit "+new Date(o.at).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})+" Uhr auf den Sonos-Lautsprechern zu Hause.":"Läuft auf allen Sonos-Lautsprechern in der Wohnung – auch wenn Sie unterwegs sind.";
+  const g=$("sc-go");if(g){g.textContent=run?"Ausschalten":"Starten";g.dataset.sc=run?"stop":"go";}
   d._a=a;d.showModal();}
-{const d=$("sonos-conf");if(d){d.addEventListener("click",e=>{const b=e.target.closest("[data-sc]");if(!b){if(e.target===d)d.close();return;}const a=d._a;d.close();if(b.dataset.sc==="go"&&a)sonosGo(a);});}}
+{const d=$("sonos-conf");if(d){d.addEventListener("click",e=>{const b=e.target.closest("[data-sc]");if(!b){if(e.target===d)d.close();return;}const a=d._a;d.close();if(b.dataset.sc==="go"&&a)sonosGo(a);else if(b.dataset.sc==="stop"){sonosSet(null);location.href=scUrl(load("qa_sonosstop")||QA.sonosstop[1]);}});}}
 // Sonos: zuletzt gestarteten Sender als „läuft“ markieren (Sonos meldet keinen Status zurück – gilt 6 Stunden)
 function sonosGet(){const o=load("sonos_now");return o&&o.id&&Date.now()-o.at<6*3600e3?o:null;}
 function sonosSet(id){store("sonos_now",{id:id||null,at:Date.now()});sonosMark();if(typeof radioTile==="function")radioTile();}
@@ -3139,7 +3144,8 @@ function sonosMark(){const o=sonosGet();document.querySelectorAll("#radio .rsono
 const SONOS_CH="lagebild-sonos-3deaf10d947e",SONOS_MAP=[[/wdr ?2/i,"qa-sonos"],[/wdr ?4/i,"qa-sonos4"],[/antenne/i,"qa-sonosant"],[/favorit/i,"qa-sonosfav"]];
 async function sonosRemote(){try{const t=await(await fetch("https://ntfy.sh/"+SONOS_CH+"/json?poll=1&since=8h",{cache:"no-store"})).text();let last=null;
   t.split("\n").forEach(l=>{try{const m=JSON.parse(l);if(m.event==="message")last=m;}catch(e){}});if(!last)return;
-  const at=last.time*1000,cur=load("sonos_now");if(cur&&cur.at>=at)return;const msg=String(last.message||"");
+  /* 31.12.: Der Sonos-Kanal zählt – ein Tipp im Dashboard gilt nur 90 s vorläufig, bis der Kurzbefehl ihn bestätigt (sonst Stand aus dem Kanal) */
+  const at=last.time*1000,cur=load("sonos_now");if(cur&&cur.at>=at&&Date.now()-cur.at<90e3)return;const msg=String(last.message||"");
   if(/\b(aus|stop)\b/i.test(msg))store("sonos_now",{id:null,at});else{const hit=SONOS_MAP.find(([r])=>r.test(msg));if(!hit)return;store("sonos_now",{id:hit[1],at});}
   sonosMark();if(typeof radioTile==="function")radioTile();}catch(e){}}
 sonosRemote();setInterval(()=>{if(!document.hidden)sonosRemote();},120e3);document.addEventListener("visibilitychange",()=>{if(!document.hidden)sonosRemote();});
