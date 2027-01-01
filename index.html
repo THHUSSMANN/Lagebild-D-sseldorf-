@@ -2121,6 +2121,15 @@ body:not(.inview) main.pad{padding-top:0!important;padding-bottom:0!important;mi
 #radio .rlist:not([hidden])>.r-head,#radio #r-ard:not([hidden])>.r-head,body:not(.harrange) header .tools:not([hidden])>.t-head{position:sticky!important;top:calc(-1*(env(safe-area-inset-top) + 18px));z-index:5;
   margin-top:calc(-1*(env(safe-area-inset-top) + 18px))!important;padding:calc(env(safe-area-inset-top) + 18px) 0 10px!important;
   background:rgba(12,20,27,.94);box-shadow:0 0 0 100vmax rgba(12,20,27,.94);clip-path:inset(0 -100vmax);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5)}
+
+/* 01.01.: Tabellen auf dem iPhone ohne abgeschnittene Spalten */
+@media (max-width:600px){
+ .deptab{table-layout:auto}.deptab :is(th,td){padding:9px 4px}.deptab :is(th,td):first-child{padding-left:8px}.deptab :is(th,td):last-child{padding-right:8px}
+ .deptab td.wrap-txt{word-break:break-word;hyphens:auto}.deptab th{letter-spacing:.03em}
+ .wx7 :is(th,td):is(:nth-child(6),:nth-child(8),:nth-child(9)){display:none}.wx7 td:nth-child(2) .muted{display:none}.wx7 :is(th,td){padding:9px 4px}
+ .ubat :is(th,td):nth-child(7){display:none}.ubat :is(th,td){padding:9px 4px}
+ .srct :is(th,td):nth-child(3){display:none}.srct td{word-break:break-word}
+}
 </style>
 </head>
 <body>

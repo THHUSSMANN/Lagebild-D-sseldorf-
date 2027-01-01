@@ -1346,7 +1346,7 @@ function renderWeather(){
   const h=w.hourly,now=Date.now()/1000;let i0=h.time.findIndex(t=>t>=now-3600);if(i0<0)i0=0;
   const T=[],P=[],L=[];for(let i=i0;i<Math.min(i0+24,h.time.length);i++){T.push(h.temperature_2m[i]);P.push(h.precipitation_probability[i]);L.push(h.time[i]);}
   $("wx-24").innerHTML=chart24(T,P,L);
-  let r='<table><thead><tr><th>Tag</th><th>Wetter</th><th class="num">min</th><th class="num">max</th><th class="num">Regen</th><th class="num">Risiko</th><th class="num">Böen km/h</th><th class="num">UV</th><th>Sonne</th></tr></thead><tbody>';
+  let r='<table class="wx7"><thead><tr><th>Tag</th><th>Wetter</th><th class="num">min</th><th class="num">max</th><th class="num">Regen</th><th class="num">Risiko</th><th class="num">Böen</th><th class="num">UV</th><th>Sonne</th></tr></thead><tbody>';
   day.time.forEach((t,i)=>{const[tx,ik]=wmo(day.weather_code[i]);
     r+='<tr><td>'+(i===0?"<b>Heute</b>":dayName(t*1000))+'</td><td>'+icon(ik)+' <span class="muted" style="font-size:13px">'+esc(tx)+'</span></td><td class="num">'+fmt(day.temperature_2m_min[i])+'°</td><td class="num"><b>'+fmt(day.temperature_2m_max[i])+'°</b></td><td class="num">'+fmt(day.precipitation_sum[i],1)+' mm</td><td class="num">'+fmt(day.precipitation_probability_max[i])+' %</td><td class="num">'+fmt(day.wind_gusts_10m_max[i])+'</td><td class="num">'+fmt(day.uv_index_max[i],1)+'</td><td class="muted">'+hhmm(day.sunrise[i]*1000)+' – '+hhmm(day.sunset[i]*1000)+'</td></tr>';});
   $("wx-7").innerHTML=r+'</tbody></table>';
@@ -1396,7 +1396,7 @@ const UBA_IDX=[["sehr gut","ok"],["gut","ok"],["mäßig","warn"],["schlecht","ba
 async function loadUBA(){
   if(!FAVKEYS.includes(C.key)){$("uba").innerHTML=stateBox("Messstationen sind für Düsseldorf und die drei Favoriten hinterlegt. Für "+C.town+":",link("https://www.umweltbundesamt.de/daten/luft/luftdaten/luftqualitaet","UBA-Luftqualität"));setStatus("uba",true,"nur Favoriten");return;}
   try{const d=await getData("uba-"+C.key+".json");const rows=d.data||[];
-    let r='<table><thead><tr><th>Station</th><th>Index</th><th class="num">NO₂</th><th class="num">PM10</th><th class="num">PM2,5</th><th class="num">O₃</th><th>Stand</th></tr></thead><tbody>';
+    let r='<table class="ubat"><thead><tr><th>Station</th><th>Index</th><th class="num">NO₂</th><th class="num">PM10</th><th class="num">PM2,5</th><th class="num">O₃</th><th>Stand</th></tr></thead><tbody>';
     rows.forEach(x=>{const ii=UBA_IDX[x.idx]||["–",""];const cv=id=>x.comps[id]?fmt(x.comps[id].val):"–";
       r+='<tr><td><b>'+esc(x.name)+'</b><br><span class="muted small">'+fmt(x.km,1)+' km · '+esc(x.code)+'</span></td><td><span class="pill p-'+ii[1]+'"><i></i>'+ii[0]+'</span></td><td class="num">'+cv(5)+'</td><td class="num">'+cv(1)+'</td><td class="num">'+cv(9)+'</td><td class="num">'+cv(3)+'</td><td class="muted">'+esc(String(x.time).slice(11,16))+'</td></tr>';});
     $("uba").innerHTML='<div class="tbl-wrap">'+r+'</tbody></table></div><div class="muted small">Nächstgelegene Stationen, Stundenmittel in µg/m³, vorläufige Werte · abgerufen '+dataAge(d)+'</div>';
@@ -2595,8 +2595,15 @@ async function loadEFA(){const EK=ec().key;
 let EFASEQ=0,EFALIVE_T=null,EFAPROXY=(load("efaproxy")||"https://vrr-proxy.thomas-hussmann.workers.dev").trim();const HAFASID=load("hafasid")||{};
 const efaRows=d=>(d.stopEvents||[]).map(e=>{const tr=e.transportation||{};return{planned:e.departureTimePlanned,est:e.departureTimeEstimated,line:tr.disassembledName||tr.number||tr.name||"",dir:tr.destination&&tr.destination.name||"",
   plat:e.location&&e.location.properties&&(e.location.properties.platform||e.location.properties.platformName)||"",cancelled:(e.realtimeStatus||[]).includes("TRIP_CANCELLED")};});
-async function efaFrom(base,id,name){const d=await getJSON(base+"/standard/XML_DM_REQUEST?outputFormat=rapidJSON&language=de&type_dm="+(id?"stop":"any")+"&name_dm="+encodeURIComponent(id||name)+"&mode=direct&useRealtime=1&limit=160&itdDateTimeDepArr=dep&useAllStops=1",7000);
-  const L=d.locations&&d.locations[0];const rows=efaRows(d);if(!rows.length)throw new Error("leer");return{name:L&&(L.disassembledName||L.name),rows};}
+async function efaFrom(base,id,name){const q=base+"/standard/XML_DM_REQUEST?outputFormat=rapidJSON&language=de&type_dm="+(id?"stop":"any")+"&name_dm="+encodeURIComponent(id||name)+"&mode=direct&useRealtime=1&limit=160&itdDateTimeDepArr=dep&useAllStops=1";
+  const d=await getJSON(q,7000);
+  const L=d.locations&&d.locations[0];let rows=efaRows(d);if(!rows.length)throw new Error("leer");
+  /* 01.01.: an großen Haltestellen (Oststraße, Heine-Allee) reichen 160 Abfahrten nur gut eine Stunde – dann ein zweites Fenster ab der letzten Abfahrt nachladen */
+  if((d.stopEvents||[]).length>=150){try{const last=rows.map(r=>r.planned).filter(Boolean).sort().pop();
+    if(last){const p=new Intl.DateTimeFormat("de-DE",{timeZone:"Europe/Berlin",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(new Date(last)).reduce((o,x)=>(o[x.type]=x.value,o),{});
+      const d2=await getJSON(q+"&itdDate="+p.year+p.month+p.day+"&itdTime="+p.hour+p.minute,7000);const seen=new Set(rows.map(r=>r.line+"|"+r.planned+"|"+r.dir));
+      rows=rows.concat(efaRows(d2).filter(r=>!seen.has(r.line+"|"+r.planned+"|"+r.dir)));}}catch(e){}}
+  return{name:L&&(L.disassembledName||L.name),rows};}
 async function hafasDeps(stopName){const TR="https://v6.db.transport.rest";
   let hid=HAFASID[stopName];
   if(!hid){const q=stopName.replace(/\s+U$/,"");const l=await getJSON(TR+"/locations?query="+encodeURIComponent(q.includes("Düsseldorf")?q:"Düsseldorf "+q)+"&results=1&addresses=false&poi=false",7000);
@@ -2672,7 +2679,7 @@ function busTripsHtml(stop){if(!BUSF)return"";const n=normStop(stop);
 function depTable(rows){
   /* 01.01.: Spalte Gleis/Steig nur, wenn eine Abfahrt ein Gleis hat – sonst lief die Tabelle rechts aus dem Bild */
   const hasPl=rows.some(x=>x.plat);
-  let r='<table class="deptab"><thead><tr><th>Zeit</th><th>Linie</th><th>Richtung</th>'+(hasPl?'<th class="num">Gleis</th>':'')+'<th class="num">+min</th></tr></thead><tbody>';
+  let r='<table class="deptab"><thead><tr><th>Zeit</th><th>Linie</th><th>Richtung</th>'+(hasPl?'<th class="num">Gl.</th>':'')+'<th class="num">+min</th></tr></thead><tbody>';
   /* gleiche Fahrt doppelt (z. B. „Neuss Hbf“ und „Neuss Hauptbahnhof“ zur selben Minute) nur einmal zeigen */
   {const sk=new Set();rows=rows.filter(x=>{const k=String(x.line).trim()+"|"+hhmm(x.planned||x.est)+"|"+String(x.dir||"").replace(/Hauptbahnhof/i,"Hbf").replace(/^D-/,"");if(sk.has(k))return false;sk.add(k);return true;});}
   rows.forEach(x=>{const mm=t=>{const d=new Date(t);d.setSeconds(0,0);return d.getTime();};const del=x.delay!=null?x.delay:(x.planned&&x.est?Math.round((mm(x.est)-mm(x.planned))/6e4):null);
@@ -2683,7 +2690,7 @@ function depTable(rows){
     /* U75 gelb: am Knopp-Platz in die Stadt (alles außer Neuss), an Heine-Allee und Oststraße zurück Richtung Neuss */
     const toNeuss=/neuss/i.test(x.dir||"");
     const hl=ec().isDus&&(st.includes("barbarossa")?toNeuss:u75&&(st.includes("knopp")?!toNeuss:toNeuss));
-    const tA=x.est||x.planned;r+='<tr'+(hl?' class="hl"':'')+'><td><b>'+(tA?hhmm(tA):"–")+'</b>'+(del>0&&x.planned&&hhmm(x.planned)!==hhmm(tA)?'<br><s class="muted small">'+hhmm(x.planned)+'</s>':'')+'</td><td><span class="tag">'+esc(x.line)+'</span></td><td class="wrap-txt">'+esc(x.dir)+'</td>'+(hasPl?'<td class="num">'+esc(x.plat||"")+'</td>':'')+'<td class="num">'+
+    const tA=x.est||x.planned;r+='<tr'+(hl?' class="hl"':'')+'><td><b>'+(tA?hhmm(tA):"–")+'</b>'+(del>0&&x.planned&&hhmm(x.planned)!==hhmm(tA)?'<br><s class="muted small">'+hhmm(x.planned)+'</s>':'')+'</td><td><span class="tag">'+esc(x.line)+'</span></td><td class="wrap-txt">'+esc(String(x.dir||"").replace(/^D-/,""))+'</td>'+(hasPl?'<td class="num">'+esc(x.plat||"")+'</td>':'')+'<td class="num">'+
       (x.cancelled?'<span class="pill p-bad"><i></i>fällt aus</span>':del==null?'<span class="muted">–</span>':del>0?'<span style="color:var(--bad);font-weight:600">+'+del+'</span>':'<span style="color:var(--ok)">0</span>')+'</td></tr>';});
   return r+'</tbody></table>';
 }
@@ -2853,7 +2860,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("#press-sw [data-
 
 // ================= Quellen =================
 function renderSources(){
-  let r='<table><thead><tr><th>Bereich</th><th>Anbieter</th><th>Endpunkt</th><th>Status</th></tr></thead><tbody>';
+  let r='<table class="srct"><thead><tr><th>Bereich</th><th>Anbieter</th><th>Endpunkt</th><th>Status</th></tr></thead><tbody>';
   Object.entries(SRC).forEach(([k,s])=>{const st=status[k];
     const pill=!st?(k==="geo"?'<span class="pill"><i></i>nur bei Ortssuche</span>':'<span class="pill"><i></i>'+(k==="einsaetze"?"nur bei Datteln":"lädt beim Öffnen")+'</span>'):st.ok?'<span class="pill p-ok"><i></i>live '+hhmm(st.at)+(st.msg?" · "+esc(st.msg):"")+'</span>':'<span class="pill p-bad"><i></i>'+esc(st.msg)+'</span>';
     r+='<tr><td><b>'+esc(s.name)+'</b></td><td><a href="'+s.url+'" target="_blank" rel="noopener">'+esc(s.prov)+'</a></td><td class="mono">'+esc(s.ep)+'</td><td>'+pill+'</td></tr>';});
