@@ -1252,7 +1252,7 @@ body.t-open{overflow:hidden}
 #wx-seg button{flex:1 1 0;min-height:42px!important;padding:0 6px!important;border:0!important;background:transparent!important;background-image:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;font:600 15px var(--f-body)!important;color:var(--fg);border-radius:999px!important}
 #wx-seg button.on{background:var(--accent)!important;color:var(--panel)!important;box-shadow:0 2px 8px color-mix(in srgb,var(--accent) 40%,transparent)!important}
 /* v307: Alles, was aufgeht, öffnet als Vollbild-Fenster (wie Radio und Tools) */
-#radio #r-ard:not([hidden]){position:fixed;inset:0;z-index:220;margin:0!important;overflow-y:auto;display:flex!important;flex-direction:column;gap:8px;
+#radio #r-ard:not([hidden]){position:fixed;inset:0;z-index:220;margin:0!important;overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;display:flex!important;flex-direction:column;gap:8px;
   padding:calc(env(safe-area-inset-top) + 18px) max(18px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 28px) max(18px,env(safe-area-inset-left))!important;
   background:rgba(12,20,27,.96)!important;-webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5);animation:rIn .22s ease}
 #radio #r-ard>*{width:100%;max-width:560px;margin-left:auto;margin-right:auto;flex:0 0 auto}
@@ -2117,6 +2117,10 @@ body:not(.inview) main.pad{padding-top:0!important;padding-bottom:0!important;mi
 .ul-past-open b{font-size:17px}.ul-past-row .muted.small{font-size:15px}.ul-past-del{font-size:15px;min-height:40px}
 #v-urlaub .ul-trip b{font-size:17px}#v-urlaub .ul-t{font-size:16px}
 #v-urlaub table{font-size:16px}
+/* v640: Kopfzeile mit Schließen-Kreuz bleibt auch in Musik, Rubriken und Werkzeugen stehen (wie bei allen anderen Fenstern) */
+#radio .rlist:not([hidden])>.r-head,#radio #r-ard:not([hidden])>.r-head,body:not(.harrange) header .tools:not([hidden])>.t-head{position:sticky!important;top:calc(-1*(env(safe-area-inset-top) + 18px));z-index:5;
+  margin-top:calc(-1*(env(safe-area-inset-top) + 18px))!important;padding:calc(env(safe-area-inset-top) + 18px) 0 10px!important;
+  background:rgba(12,20,27,.94);box-shadow:0 0 0 100vmax rgba(12,20,27,.94);clip-path:inset(0 -100vmax);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5)}
 </style>
 </head>
 <body>
